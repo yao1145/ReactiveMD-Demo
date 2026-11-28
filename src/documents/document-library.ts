@@ -4,14 +4,19 @@ import {
   folderInTrash,
   normalizeDocumentName,
   normalizeFolderName,
-  parseLibraryText,
-  serializeLibrary,
   type LibraryDocument,
   type LibraryFolder,
   type LibraryLoadResult,
   type LibraryProblem,
   type LibraryState,
 } from './document-library-codec';
+import { makeLibraryChange } from './document-library-merge';
+import {
+  loadLibrary,
+  persistLibraryChange,
+  type LibraryStorage,
+  type ScheduleCompaction,
+} from './document-library-storage';
 
 const DEFAULT_SAVE_DELAY = 500;
 
@@ -35,17 +40,13 @@ export {
 } from './document-library-codec';
 export type { LibraryDocument, LibraryFolder, LibraryLoadResult, LibraryProblem, LibraryState } from './document-library-codec';
 
-export const LIBRARY_STORAGE_KEY = 'reactive-md:documents:v1';
+export { LIBRARY_STORAGE_KEY, scheduleBrowserLibraryCompaction } from './document-library-storage';
+export type { LibraryStorage } from './document-library-storage';
 /** Remembers whether the Playground was last showing the personal library. */
 export const LIBRARY_MODE_STORAGE_KEY = 'reactive-md:documents:mode';
 
 function emptyState(): LibraryState {
   return { documents: [], folders: [], selectedId: null };
-}
-
-export interface LibraryStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
 }
 
 export interface LibrarySnapshot extends LibraryState {
@@ -63,6 +64,7 @@ export interface DocumentLibraryOptions {
   saveDelay?: number;
   setTimer?: (callback: () => void, delay: number) => TimerHandle;
   clearTimer?: (handle: TimerHandle) => void;
+  scheduleCompaction?: ScheduleCompaction;
 }
 
 /**
@@ -102,6 +104,7 @@ export class DocumentLibrary {
   private timer: TimerHandle | null = null;
   private listeners = new Set<() => void>();
   private snapshot: LibrarySnapshot;
+  private baseline: LibraryState;
 
   private readonly storage: () => LibraryStorage | undefined;
   private readonly now: () => number;
@@ -109,6 +112,7 @@ export class DocumentLibrary {
   private readonly saveDelay: number;
   private readonly setTimer: (callback: () => void, delay: number) => TimerHandle;
   private readonly clearTimer: (handle: TimerHandle) => void;
+  private readonly scheduleCompaction?: ScheduleCompaction;
 
   constructor(options: DocumentLibraryOptions = {}) {
     this.storage = options.storage ?? (() => undefined);
@@ -117,6 +121,7 @@ export class DocumentLibrary {
     this.saveDelay = Math.max(0, options.saveDelay ?? DEFAULT_SAVE_DELAY);
     this.setTimer = options.setTimer ?? ((callback, delay) => setTimeout(callback, delay));
     this.clearTimer = options.clearTimer ?? ((handle) => clearTimeout(handle));
+    this.scheduleCompaction = options.scheduleCompaction;
 
     const loaded = this.load();
     this.documents = loaded.documents;
@@ -125,6 +130,7 @@ export class DocumentLibrary {
     this.problem = loaded.problem;
     this.saveStatus = loaded.problem === 'unavailable' ? 'failed' : 'saved';
     this.snapshot = this.makeSnapshot();
+    this.baseline = this.snapshot;
   }
 
   getSnapshot = (): LibrarySnapshot => this.snapshot;
@@ -203,10 +209,11 @@ export class DocumentLibrary {
     if (!document) return null;
     if (this.selectedId === id) return document;
     this.flush();
+    if (!this.getDocument(id)) return null;
     this.selectedId = id;
     this.dirty = true;
     this.write();
-    return document;
+    return this.getDocument(this.selectedId);
   }
 
   rename(id: string, name: string): boolean {
@@ -492,7 +499,7 @@ export class DocumentLibrary {
     }
     if (!storage) return { ...emptyState(), problem: 'unavailable' };
     try {
-      return parseLibraryText(storage.getItem(LIBRARY_STORAGE_KEY), this.now());
+      return loadLibrary(storage, this.now());
     } catch {
       return { ...emptyState(), problem: 'unavailable' };
     }
@@ -536,11 +543,20 @@ export class DocumentLibrary {
     try {
       const storage = this.storage();
       if (!storage) throw new Error('Storage is unavailable');
-      storage.setItem(LIBRARY_STORAGE_KEY, serializeLibrary({
+      const change = makeLibraryChange(this.baseline, {
         documents: this.documents,
         folders: this.folders,
         selectedId: this.selectedId,
-      }));
+      });
+      const { state, conflictCopies } = persistLibraryChange(
+        storage, change, defaultCreateId(), this.now(), this.scheduleCompaction,
+      );
+      this.documents = state.documents;
+      this.folders = state.folders;
+      const selectedId = this.selectedId && (conflictCopies.get(this.selectedId) ?? this.selectedId);
+      const selected = this.getDocument(selectedId);
+      this.selectedId = selected && !documentInTrash(selected, this.folders) ? selected.id : state.selectedId;
+      this.baseline = { documents: this.documents, folders: this.folders, selectedId: this.selectedId };
       this.dirty = false;
       this.saveStatus = 'saved';
       if (this.problem === 'unavailable') this.problem = null;

@@ -41,6 +41,7 @@ import {
   LIBRARY_MODE_STORAGE_KEY,
   activeDocuments,
   documentFileStem,
+  scheduleBrowserLibraryCompaction,
   trashedRoots,
   uniqueDocumentName,
   type LibraryMode,
@@ -105,7 +106,10 @@ const isAuthorScriptDiagnostic = (diagnostic: Diagnostic) => diagnostic.code ===
 export default function App() {
   const [view, setView] = useState<'playground' | 'streaming' | 'guide'>('playground');
   const [language, setLanguage] = useState<Language>(initialLanguage);
-  const [library] = useState(() => new DocumentLibrary({ storage: browserStorage }));
+  const [library] = useState(() => new DocumentLibrary({
+    storage: browserStorage,
+    scheduleCompaction: scheduleBrowserLibraryCompaction,
+  }));
   const libraryState = useSyncExternalStore(library.subscribe, library.getSnapshot);
   const [initial] = useState(() => {
     const snapshot = library.getSnapshot();
@@ -115,17 +119,20 @@ export default function App() {
       && savedItem(LIBRARY_MODE_STORAGE_KEY) === 'documents'
       && documents.length > 0;
     const exampleId = initialExampleId();
-    const document = documents.find((item) => item.id === snapshot.selectedId)
-      ?? documents[0];
     return {
       mode: (reopenDocuments ? 'documents' : 'example') as LibraryMode,
       exampleId,
-      source: reopenDocuments && document ? document.source : savedSource(exampleId, language),
+      source: savedSource(exampleId, language),
     };
   });
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(initial.mode);
   const [selectedExample, setSelectedExample] = useState(initial.exampleId);
-  const [source, setSource] = useState(initial.source);
+  const [exampleDraft, setExampleDraft] = useState(initial.source);
+  const currentDocument = useMemo(() => libraryState.documents.find(
+    item => item.id === libraryState.selectedId,
+  ) ?? null, [libraryState.documents, libraryState.selectedId]);
+  const activeDocument = libraryMode === 'documents' ? currentDocument : null;
+  const source = libraryMode === 'documents' ? activeDocument?.source ?? '' : exampleDraft;
   const [dark, setDark] = useState(() => savedItem('reactive-md:theme') === 'dark');
   const [editorView, setEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
@@ -264,12 +271,6 @@ export default function App() {
     EXAMPLES.find((item) => item.id === selectedExample) ?? DEFAULT_EXAMPLE,
     language,
   );
-  const currentDocument = useMemo(() => {
-    const id = libraryState.selectedId;
-    if (!id) return null;
-    return libraryState.documents.find((item) => item.id === id) ?? null;
-  }, [libraryState.documents, libraryState.selectedId]);
-  const activeDocument = libraryMode === 'documents' ? currentDocument : null;
   const documentKey = activeDocument ? `document:${activeDocument.id}` : `example:${selectedExample}`;
   const documentName = activeDocument?.name ?? currentExample.title;
   // One scope per compiled source generation. The journal keeps history for
@@ -352,11 +353,12 @@ export default function App() {
   }, []);
 
   const replaceSource = useCallback((next: string) => {
-    setSource(next);
     setRuntimeDiagnostics(previous => previous.filter(isAuthorScriptDiagnostic));
     if (libraryMode === 'documents') {
       const id = library.getSnapshot().selectedId;
       if (id) library.updateSource(id, next);
+    } else {
+      setExampleDraft(next);
     }
   }, [library, libraryMode]);
 
@@ -400,7 +402,6 @@ export default function App() {
     setLibraryMode('documents');
     writeLibraryMode('documents');
     resetHtmlOptions();
-    setSource(document.source);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
   }, [
@@ -438,7 +439,7 @@ export default function App() {
     setLibraryMode('example');
     writeLibraryMode('example');
     setSelectedExample(example.id);
-    setSource(next);
+    setExampleDraft(next);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
     try { browserStorage()?.setItem(SELECTION_KEY, example.id); } catch { /* optional storage */ }
@@ -447,7 +448,7 @@ export default function App() {
   const restoreExample = useCallback(() => {
     imageTask.current += 1;
     resetHtmlOptions();
-    setSource(currentExample.source);
+    setExampleDraft(currentExample.source);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
   }, [resetHtmlOptions, currentExample.source, beginPreviewSession]);
@@ -465,7 +466,6 @@ export default function App() {
     setLibraryMode('documents');
     writeLibraryMode('documents');
     resetHtmlOptions();
-    setSource(document.source);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
   }, [flushSourceWrite, library, resetHtmlOptions, beginPreviewSession]);
@@ -477,11 +477,10 @@ export default function App() {
     if (next) {
       setLibraryMode('documents');
       writeLibraryMode('documents');
-      setSource(next.source);
     } else {
       setLibraryMode('example');
       writeLibraryMode('example');
-      setSource(savedSource(selectedExample, language));
+      setExampleDraft(savedSource(selectedExample, language));
     }
     resetHtmlOptions();
     setRuntimeDiagnostics([]);
@@ -498,7 +497,6 @@ export default function App() {
     setLibraryMode('documents');
     writeLibraryMode('documents');
     resetHtmlOptions();
-    setSource(document.source);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
     return document.id;
@@ -554,7 +552,6 @@ export default function App() {
     setLibraryMode('documents');
     writeLibraryMode('documents');
     resetHtmlOptions();
-    setSource(document.source);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
   }, [
@@ -581,7 +578,7 @@ export default function App() {
     const next = savedSource(selectedExample, nextLanguage);
     resetHtmlOptions();
     setLanguage(nextLanguage);
-    setSource(next);
+    setExampleDraft(next);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
   }, [

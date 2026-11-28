@@ -25,6 +25,21 @@ class MemoryStorage implements LibraryStorage {
   }
 }
 
+class JournalStorage extends MemoryStorage {
+  beforeWrite?: () => void;
+  afterWrite?: () => void;
+
+  get length() { return this.values.size; }
+  key(index: number) { return [...this.values.keys()][index] ?? null; }
+  removeItem(key: string) { this.values.delete(key); }
+
+  override setItem(key: string, value: string) {
+    this.beforeWrite?.();
+    super.setItem(key, value);
+    this.afterWrite?.();
+  }
+}
+
 function manualTimers() {
   let callback: (() => void) | null = null;
   return {
@@ -160,6 +175,122 @@ describe('document library persistence', () => {
     expect(library.getSnapshot().documents).toEqual([]);
     expect(library.getSnapshot().selectedId).toBeNull();
     expect(library.remove('missing')).toBe(false);
+  });
+});
+
+describe('concurrent document saves', () => {
+  it('keeps edits to separate documents from two already-open libraries', () => {
+    const { library, storage } = setup();
+    const first = library.createDocument({ name: 'First', source: 'one' })!;
+    const second = library.createDocument({ name: 'Second', source: 'two' })!;
+    const other = reopen(storage);
+
+    library.updateSource(first.id, 'first tab');
+    other.updateSource(second.id, 'second tab');
+    expect(library.flush()).toBe(true);
+    expect(other.flush()).toBe(true);
+
+    const saved = reopen(storage);
+    expect(saved.getDocument(first.id)?.source).toBe('first tab');
+    expect(saved.getDocument(second.id)?.source).toBe('second tab');
+  });
+
+  it('preserves simultaneous edits to the same document as separate drafts', () => {
+    const { library, storage } = setup();
+    const original = library.createDocument({ name: 'Draft', source: 'original' })!;
+    const other = reopen(storage);
+
+    library.updateSource(original.id, 'first edit');
+    other.updateSource(original.id, 'second edit');
+    expect(library.flush()).toBe(true);
+    expect(other.flush()).toBe(true);
+
+    const copy = other.getSnapshot().documents.find(document => document.id !== original.id)!;
+    expect(copy).toMatchObject({ source: 'second edit' });
+    expect(copy.name).toContain('Draft');
+    expect(other.getSnapshot().selectedId).toBe(copy.id);
+    other.updateSource(copy.id, 'second edit continued');
+    expect(other.flush()).toBe(true);
+
+    const saved = reopen(storage);
+    expect(saved.getDocument(original.id)?.source).toBe('first edit');
+    expect(saved.getDocument(copy.id)?.source).toBe('second edit continued');
+  });
+
+  it.each(['edit', 'delete'])('preserves an edited copy when a permanent delete follows or precedes the save (%s first)', first => {
+    const { library, storage } = setup();
+    const original = library.createDocument({ name: 'Draft', source: 'original' })!;
+    const other = reopen(storage);
+
+    library.updateSource(original.id, 'changed concurrently');
+    if (first === 'edit') expect(library.flush()).toBe(true);
+    expect(other.deleteDocument(original.id)).toBe(true);
+    if (first === 'delete') expect(library.flush()).toBe(true);
+
+    const saved = reopen(storage);
+    expect(saved.getDocument(original.id)).toBeNull();
+    expect(saved.getSnapshot().documents).toEqual([
+      expect.objectContaining({ source: 'changed concurrently' }),
+    ]);
+  });
+
+  it('merges a rename and a source edit to the same document', () => {
+    const { library, storage } = setup();
+    const original = library.createDocument({ name: 'Draft', source: 'original' })!;
+    const other = reopen(storage);
+
+    library.rename(original.id, 'New name');
+    other.updateSource(original.id, 'new source');
+    expect(library.flush()).toBe(true);
+    expect(other.flush()).toBe(true);
+
+    const saved = reopen(storage);
+    expect(saved.getSnapshot().documents).toEqual([
+      expect.objectContaining({ id: original.id, name: 'New name', source: 'new source' }),
+    ]);
+  });
+
+  it('recovers two writes that overlap and were left uncheckpointed at page close', () => {
+    const storage = new JournalStorage();
+    const { library } = setup({ storage });
+    const first = library.createDocument({ name: 'First', source: 'one' })!;
+    const second = library.createDocument({ name: 'Second', source: 'two' })!;
+    const other = reopen(storage);
+
+    library.updateSource(first.id, 'first tab');
+    other.updateSource(second.id, 'second tab');
+    storage.beforeWrite = () => {
+      storage.beforeWrite = undefined;
+      expect(other.flush()).toBe(true);
+    };
+    expect(library.flush()).toBe(true);
+    library.dispose();
+    other.dispose();
+
+    const saved = reopen(storage);
+    expect(saved.getDocument(first.id)?.source).toBe('first tab');
+    expect(saved.getDocument(second.id)?.source).toBe('second tab');
+  });
+
+  it('reopens a conflict exactly once while its checkpoint and journal coexist', () => {
+    const storage = new JournalStorage();
+    const compactions: Array<() => void> = [];
+    const library = new DocumentLibrary({ storage: () => storage, scheduleCompaction: compact => compactions.push(compact) });
+    const original = library.createDocument({ name: 'Draft', source: 'original' })!;
+    const other = reopen(storage);
+    library.updateSource(original.id, 'first tab');
+    other.updateSource(original.id, 'second tab');
+    expect(library.flush()).toBe(true);
+    expect(other.flush()).toBe(true);
+    const expected = ['first tab', 'second tab'];
+
+    storage.afterWrite = () => {
+      const reopeningDuringCompaction = reopen(storage).getSnapshot().documents;
+      expect(reopeningDuringCompaction.map(document => document.source)).toEqual(expected);
+    };
+    for (const compact of compactions) compact();
+    expect(reopen(storage).getSnapshot().documents.map(document => document.source)).toEqual(expected);
+    expect([...storage.values.keys()]).toEqual([LIBRARY_STORAGE_KEY]);
   });
 });
 
