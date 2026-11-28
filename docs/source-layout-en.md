@@ -23,7 +23,7 @@
 | `images/` | `image-assets.ts`, `image-assets-panel.tsx`, `image-copy.ts`, `use-document-images.ts`, `example-images.ts` | Image validation and limits, IndexedDB storage, built-in example artwork, the image panel and its labels. |
 | `export/` | `export-dialog.tsx`, `export-html.ts`, `export-pdf.ts`, `export-attempt.ts` | Export dialog, shareable HTML generation, the PDF download and browser-print helpers, and the export attempt that owns the start and terminal trace events. |
 | `preview/` | `local-preview.tsx`, `preview-fullscreen.tsx`, `preview-fullscreen.css` | Runtime-backed preview surface with runtime/session lifecycle, saved component progress and diagnostics; fullscreen preview toggle, native Fullscreen API handling and the viewport fallback overlay. |
-| `network/` | `survey-contract.ts`, `survey-network.ts` | Survey example contract (endpoint paths, participant header and payload validation) and the development-only HTTP submit and SSE results client. |
+| `network/` | `survey-contract.ts`, `survey-network.ts`, `bitcoin-network.ts` | Bitcoin questionnaire contract (endpoint paths, participant header and payload validation) with its development-only HTTP submit and SSE results client, plus the production Binance WebSocket grant for the same article. |
 | `streaming/` | `fake-stream.ts`, `streaming-sample.tsx`, `streaming-sample.css` | Deterministic streaming sample: tokens-per-second pacing, example or host-authored source, stale-result accounting, and a live streaming preview panel. |
 | `content/` | `examples.ts`, `guide-examples.tsx`, `guide-view.tsx`, `guide-code.css` | Example catalog, the guide view and guide rendering, and guide code styles. Markdown sources stay in the top-level `content/examples/` and `content/guides/` directories. |
 | `ui/` | `i18n.tsx`, `icons.tsx`, `use-editor-height.ts`, `use-scroll-container.ts` | Shared typed copy, the icon set and layout hooks. |
@@ -34,7 +34,7 @@
 
 - A feature change goes in the group that already owns the behavior. Put a helper beside the module that uses it.
 - A shared presentational primitive or hook used by two or more groups goes in `ui/`.
-- Document persistence and library operations go in `documents/`; compile scheduling, worker messages, diagnostics and component progress storage in `compilation/`; image validation and storage in `images/`; export rendering and PDF printing in `export/`; example and guide catalogs and the guide view in `content/`; capability switches and component modes in `settings/`; the survey contract and network client in `network/`; the streaming sample and pacing in `streaming/`.
+- Document persistence and library operations go in `documents/`; compile scheduling, worker messages, diagnostics and component progress storage in `compilation/`; image validation and storage in `images/`; export rendering and PDF printing in `export/`; example and guide catalogs and the guide view in `content/`; capability switches and component modes in `settings/`; the survey contract, survey client and Binance channel grant in `network/`; the streaming sample and pacing in `streaming/`.
 - Add a new top-level group only for a real feature area. A single file belongs with its closest existing group.
 - Markdown content stays outside `src/`; `src/content/` holds only the code that catalogs and renders it.
 

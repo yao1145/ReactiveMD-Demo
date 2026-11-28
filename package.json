@@ -24,6 +24,7 @@
     "test:interactions": "node scripts/verify-editor-interactions.mjs",
     "test:export": "node scripts/verify-export.mjs && node scripts/verify-image-assets.mjs",
     "test:runtime-extensions": "node scripts/verify-runtime-extensions.mjs",
+    "test:bitcoin": "node scripts/verify-bitcoin.mjs",
     "test:outline": "node scripts/verify-outline.mjs",
     "test:workbench": "node scripts/verify-compact-workbench.mjs",
     "test:capabilities": "node scripts/verify-document-capabilities.mjs"

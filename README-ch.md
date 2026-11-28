@@ -50,6 +50,8 @@ npm run dev
 
 站点渲染的游戏与主题来自 `plugin/` 与 `theme/` 中的目录。安装的游戏与主题 tarball 用于验证 npm 消费者能发现并编译这些包，站点不导入它们。
 
+`plugin/bitcoin/` 放置从 RMD-Market 接入的 `<bitcoin>` 组件。扩展组中的“比特币问卷”示例把实时行情卡片和联网问卷放在同一页；`src/network/bitcoin-network.ts` 在开发和正式构建中授予 Binance 公开现货行情镜像的 `binance` 订阅通道，表单与计票使用本地 Demo 服务。静态与离线导出没有宿主网络授权，只渲染卡片的静态或未启用状态。
+
 ## 脚本
 
 | 命令 | 用途 |
@@ -68,12 +70,13 @@ npm run dev
 | `npm run test:export` | HTML 和图片导出检查 |
 | `npm run test:capabilities` | 通过预览与 HTML 导出验证文档级创作能力与脚本隔离（未设置 `DEMO_URL` 时自行启动 Vite 服务器） |
 | `npm run test:runtime-extensions` | 站点本地 `plugin/` 扩展与离线导出 bundle |
+| `npm run test:bitcoin` | 在比特币问卷中检查 bitcoin 卡片的浏览器脚本，使用模拟 Binance WebSocket（未设置 `DEMO_URL` 时自行启动 Vite 服务器） |
 | `npm run test:outline` | 文档大纲行为 |
 | `npm run test:workbench` | 紧凑工作台布局 |
 | `npm run test:preview:actions` | 全屏预览操作检查 |
 | `npm run test:preview:slider` | 预览滑块命中目标检查 |
 
-大多数浏览器脚本面向 `http://127.0.0.1:5173`；请先启动 `npm run dev`，或将 `DEMO_URL` 设为另一个正在运行的站点。`test:browser:smoke`、`test:interactions` 和 `test:runtime-extensions` 会自行启动 Vite 服务器。大多数浏览器脚本默认使用 Edge；`test:browser:smoke` 使用内置 Chromium。设置 `PLAYWRIGHT_CHANNEL` 可覆盖两者的默认值。报告和截图输出到 `artifacts/`。
+大多数浏览器脚本面向 `http://127.0.0.1:5173`；请先启动 `npm run dev`，或将 `DEMO_URL` 设为另一个正在运行的站点。`test:browser:smoke`、`test:interactions`、`test:runtime-extensions` 和 `test:bitcoin` 会自行启动 Vite 服务器。大多数浏览器脚本默认使用 Edge；`test:browser:smoke` 使用内置 Chromium。设置 `PLAYWRIGHT_CHANNEL` 可覆盖两者的默认值。报告和截图输出到 `artifacts/`。
 
 ```sh
 npm run dev
@@ -116,8 +119,8 @@ import 'reactive-md/styles.css';
 
 站点是静态构建。`npm run build` 写入 `dist/`；`.github/workflows/site.yml` 将该目录作为 workflow artifact 上传，到此为止。生产部署由维护者手动执行带版本号的符号链接切换。
 
-## 本地联网问卷
+## 本地比特币问卷
 
-运行 `npm run dev`，打开[联网问卷](http://127.0.0.1:5173/?example=network-survey)。两个计票面板共享一条 SSE 连接，票数保存在当前开发服务进程内。运行 `node scripts/verify-network-survey.mjs` 可验证首次响应丢失后重试只计一票，以及最后一个面板隐藏后连接关闭。
+运行 `npm run dev`，打开 Playground 扩展组中的[比特币问卷](http://127.0.0.1:5173/?example=network-questionnaire)。行情卡片读取 Binance 公开现货行情镜像；两块计票面板共享一条 SSE 连接，票数保存在当前开发服务进程内。运行 `node scripts/verify-network-survey.mjs` 可验证首次响应丢失后重试只计一票，以及最后一个面板隐藏后连接关闭。
 
-生产站点可以预览这份示例，提交与实时计票需要本地开发服务。
+生产站点保留实时行情；问卷的提交与计票通道不可用。

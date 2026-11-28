@@ -50,6 +50,8 @@ The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that 
 
 Tetris and 2048 run from local source under `plugin/tetris/` and `plugin/game-2048/`. The committed game and theme tarballs are compatibility fixtures for the installed-package tests.
 
+`plugin/bitcoin/` carries the `<bitcoin>` component adapted from RMD-Market. The Bitcoin questionnaire example in Extensions pairs the live quote card with the network questionnaire; `src/network/bitcoin-network.ts` grants its `binance` subscribe channel from Binance's public spot mirror in development and production, while the form and tallies use the local Demo server. Static and offline exports carry no host network grant and render the card's static or unavailable frame.
+
 ## Scripts
 
 | Command | Purpose |
@@ -68,12 +70,13 @@ Tetris and 2048 run from local source under `plugin/tetris/` and `plugin/game-20
 | `npm run test:export` | HTML and image export checks |
 | `npm run test:capabilities` | Document-scoped author capabilities and script isolation through preview and HTML export (starts its own Vite server unless `DEMO_URL` is set) |
 | `npm run test:runtime-extensions` | Local `plugin/` extensions and the offline export bundle |
+| `npm run test:bitcoin` | Bitcoin card browser check inside the Bitcoin questionnaire, with a mocked Binance WebSocket (starts its own Vite server) |
 | `npm run test:outline` | Document outline behavior |
 | `npm run test:workbench` | Compact workbench layout |
 | `npm run test:preview:actions` | Fullscreen preview action checks |
 | `npm run test:preview:slider` | Preview slider hit-target checks |
 
-Most browser scripts target `http://127.0.0.1:5173`; start `npm run dev` first, or set `DEMO_URL` to another running site. `test:browser:smoke`, `test:interactions` and `test:runtime-extensions` start their own Vite server. Most browser scripts use Edge by default; `test:browser:smoke` uses the bundled Chromium. Set `PLAYWRIGHT_CHANNEL` to override either. Reports and screenshots go to `artifacts/`.
+Most browser scripts target `http://127.0.0.1:5173`; start `npm run dev` first, or set `DEMO_URL` to another running site. `test:browser:smoke`, `test:interactions`, `test:runtime-extensions` and `test:bitcoin` start their own Vite server. Most browser scripts use Edge by default; `test:browser:smoke` uses the bundled Chromium. Set `PLAYWRIGHT_CHANNEL` to override either. Reports and screenshots go to `artifacts/`.
 
 ```sh
 npm run dev
@@ -126,8 +129,8 @@ See [extension authoring](docs/extension-authoring-en.md#6-migrate-host-code-fro
 
 The site is a static build. `npm run build` writes `dist/`; `.github/workflows/site.yml` uploads that directory as a workflow artifact and stops there. Production deployment is a manual, versioned symlink switch performed by the maintainers.
 
-## Local network survey
+## Local bitcoin questionnaire
 
-Start the Demo with `npm run dev` and open the [network survey](http://127.0.0.1:5173/?example=network-survey). The two results panels share an SSE connection. The dev server keeps votes in memory. Run `node scripts/verify-network-survey.mjs` to check that retrying after a lost response records one vote.
+Start the Demo with `npm run dev` and open the [Bitcoin questionnaire](http://127.0.0.1:5173/?example=network-questionnaire) in the Playground's Extensions group. The quote card reads Binance's public spot mirror; the two results panels share an SSE connection, and the dev server keeps votes in memory. Run `node scripts/verify-network-survey.mjs` to check that retrying after a lost response records one vote.
 
-The production site renders the example with its network channel unavailable.
+The production site keeps the live quote and renders the questionnaire with its submission and results channels unavailable.

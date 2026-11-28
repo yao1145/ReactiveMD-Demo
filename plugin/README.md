@@ -10,8 +10,9 @@ The game packages installed from `vendor/` are compatibility fixtures for tests.
 | --- | --- | --- |
 | `tetris/` | `<tetris>` | `index.ts` default package export and notices, `manifests.ts` authored attributes, `components.tsx` React view, `tetris-engine.ts` board rules, `component.css`, `NOTICES.md` |
 | `game-2048/` | `<game-2048>` | `index.ts` default package export and notices, `manifest.ts` authored attributes, `components.tsx` React view, `game-engine.ts` tile rules, `component.css`, `NOTICES.md` |
+| `bitcoin/` | `<bitcoin>` | `index.ts` default package export, `component.css` style shim, `src/manifests.ts` authored attributes, `src/components.tsx` React view, `src/quote.ts` payload guard, `host/binance.ts` host WebSocket adapter |
 
-Discovery inlines local `@import` targets and `url()` assets, collects `component.css` as `directory-plugin/<name>.css`, and registers each manifest with the compiler, the editor catalog and the offline bundle. [extensions.ts](../extensions.ts) supplies the Games example metadata and a host export for tests; registration comes from this directory, not from that file.
+Discovery inlines local `@import` targets and `url()` assets, collects `component.css` as `directory-plugin/<name>.css`, and registers each manifest with the compiler, the editor catalog and the offline bundle. [extensions.ts](../extensions.ts) supplies the Games example metadata and a host export for tests; registration comes from this directory, not from that file. The Demo grants the public Binance `binance` subscribe channel to the Bitcoin questionnaire example from [src/network/bitcoin-network.ts](../src/network/bitcoin-network.ts); its manifest sets `offline: true` for the shared offline bundle, and exported pages without that grant render the static frame.
 
 ## Add a component
 

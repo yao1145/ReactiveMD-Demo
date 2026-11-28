@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 
 const url = new URL('/', process.env.DEMO_URL ?? 'http://127.0.0.1:5173');
-url.searchParams.set('example', 'network-survey');
+url.searchParams.set('example', 'network-questionnaire');
 const channel = process.env.PLAYWRIGHT_CHANNEL;
 const browser = await chromium.launch({
   headless: true,

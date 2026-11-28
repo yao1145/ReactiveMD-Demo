@@ -2,7 +2,7 @@
 
 Add controls to Markdown, and the prose, calculations and charts update as the reader changes them. Open the [online Playground](https://yaozi.raricy.com/) and paste an example into the editor to try it in the preview.
 
-This guide uses the current working tree with syntax revision `local-draft-3`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the separate Open-air cinema document. The complete tag reference is at the end.
+This guide uses the current working tree with syntax revision `local-draft-3`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Extensions group, which pairs the form with a live BTC/USDT quote. The complete tag reference is at the end.
 
 ## 1. Your first interactive document
 
@@ -460,9 +460,9 @@ Network submission needs the optional `reactive-md/plugins/network` package. It 
 
 A submit line looks like `<submit-button channel="answers" fields="choice comment" label="Send response">`. The button shows one of four outcomes: submitting, submitted, rejected with a reason, or unconfirmed. An unconfirmed send may have reached the server; pressing the button again with unchanged fields reuses the same key, so a server that deduplicates by key counts the response once. Editing a field starts a new submission. A required field with no value, or a control holding an invalid draft, stops the send and names the field.
 
-Subscription runs in the other direction. The official plugin ships only the submit button; a host or custom component can subscribe to a channel and receive messages the host has validated. A subscription can also update declared `<external>` values through the host mapping; prose, computations and conditions then read the new values while the reader's inputs keep their state. The Open-air cinema example in the Playground shows the full setup: one submit button, two live tally panels and the host channel configuration behind them.
+Subscription runs in the other direction. The official plugin ships only the submit button; a host or custom component can subscribe to a channel and receive messages the host has validated. A subscription can also update declared `<external>` values through the host mapping; prose, computations and conditions then read the new values while the reader's inputs keep their state. The Bitcoin questionnaire document in the Extensions group of the Playground shows the full setup: a live BTC/USDT quote card, one submit button, two live tally panels and the host channel configuration behind them.
 
-The guide preview leaves the submit button disabled. Start the Demo locally with `npm run dev` and open Open-air cinema to send a reply and see the live tallies. The production site renders the document with its network channel unavailable.
+The guide preview leaves the submit button disabled. Start the Demo locally with `npm run dev` and open the Bitcoin questionnaire document in the Extensions group to send a reply and see the live tallies. The production site keeps the live quote and disables the form and tallies, which need the local Demo server.
 
 ## Common errors
 

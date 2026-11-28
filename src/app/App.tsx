@@ -24,9 +24,10 @@ import {
 import { localCompileOptionsKey, type Diagnostic, type SourceRange } from 'reactive-md';
 import type { LocalObserver } from 'reactive-md/observability';
 import { getDemoHost } from '../settings/component-mode';
+import { getQuestionnaireNetwork } from '../network/questionnaire-network';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
-import { getSurveyNetwork } from '../network/survey-network';
 import type { LocalSourceTarget } from 'reactive-md/react';
+import type { NetworkConfig } from 'reactive-md/runtime';
 import {
   MobileDocBar,
   ReactiveMarkdownEditor,
@@ -102,6 +103,12 @@ function GitHubIcon() {
 }
 
 const isAuthorScriptDiagnostic = (diagnostic: Diagnostic) => diagnostic.code === 'local.author.javascript';
+
+/** Preview network grants stay scoped to the example that owns them. */
+function exampleNetwork(exampleId: string): NetworkConfig | undefined {
+  if (exampleId === SURVEY_EXAMPLE_ID) return getQuestionnaireNetwork();
+  return undefined;
+}
 
 export default function App() {
   const [view, setView] = useState<'playground' | 'streaming' | 'guide'>('playground');
@@ -261,7 +268,7 @@ export default function App() {
   const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, source, language, library);
 
   const { config: demoConfig, reactConfig } = getDemoHost(componentMode);
-  const network = libraryMode === 'example' && selectedExample === SURVEY_EXAMPLE_ID ? getSurveyNetwork() : undefined;
+  const network = libraryMode === 'example' ? exampleNetwork(selectedExample) : undefined;
   const compileOptions = useMemo(() => ({ ...toCompileOptions(htmlOptions), markdownBreaks, strict, config: demoConfig }), [htmlOptions, markdownBreaks, strict, demoConfig]);
   // The engine's stable option signature names the compile configuration. The
   // options object itself never enters a scope, so observers and fresh objects

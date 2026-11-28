@@ -5,12 +5,16 @@ import { DEFAULT_EXAMPLE_ID, EXAMPLES, isFeatureExample, localizedExample, resol
 describe('scenario catalog', () => {
   it('opens with a classroom lesson and collects the old examples into one feature group', () => {
     expect(DEFAULT_EXAMPLE_ID).toBe('classroom');
-    expect(EXAMPLES.filter(item => item.section === 'scenario').map(item => item.id)).toEqual(['classroom', 'proposal', 'minimal-budget', 'survey', 'network-survey', 'blog']);
+    expect(EXAMPLES.filter(item => item.section === 'scenario').map(item => item.id)).toEqual(['classroom', 'proposal', 'minimal-budget', 'survey', 'blog']);
     expect(EXAMPLES.filter(item => item.section === 'feature').map(item => item.id)).toEqual(['features']);
     expect(EXAMPLES.filter(isFeatureExample)).toHaveLength(1);
     expect(resolveExampleId('features')).toBe('features');
     expect(resolveExampleId('tetris')).toBe('games');
     expect(resolveExampleId('game-2048')).toBe('games');
+    expect(resolveExampleId('network-survey')).toBe('network-questionnaire');
+    expect(resolveExampleId('bitcoin')).toBe('network-questionnaire');
+    expect(EXAMPLES.some(item => item.id === 'network-survey')).toBe(false);
+    expect(EXAMPLES.some(item => item.id === 'bitcoin')).toBe(false);
   });
 });
 

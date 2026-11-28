@@ -1,7 +1,7 @@
 import type { Language } from '../ui/i18n';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
-import networkSurveySource from '../../content/examples/local/scenarios/network-survey.reactive.md?raw';
-import networkSurveyZhSource from '../../content/examples/local/scenarios/network-survey-zh.reactive.md?raw';
+import networkQuestionnaireSource from '../../content/examples/local/extensions/network-questionnaire.reactive.md?raw';
+import networkQuestionnaireZhSource from '../../content/examples/local/extensions/network-questionnaire-zh.reactive.md?raw';
 import * as installedExtensions from '../../extensions';
 import featuresSource from '../../content/examples/local/showcase/features.reactive.md?raw';
 import diagnosticsSource from '../../content/examples/local/diagnostics.reactive.md?raw';
@@ -74,11 +74,6 @@ export const EXAMPLES: PlaygroundExample[] = [
     source: lf(surveySource), sourceZh: lf(surveyZhSource),
   },
   {
-    id: SURVEY_EXAMPLE_ID, section: 'scenario',
-    title: 'Open-air cinema', titleZh: '露天电影夜',
-    source: lf(networkSurveySource), sourceZh: lf(networkSurveyZhSource),
-  },
-  {
     id: 'blog', section: 'scenario',
     title: 'Blog', titleZh: '博客长文',
     source: lf(blogSource), sourceZh: lf(blogZhSource),
@@ -109,6 +104,11 @@ export const EXAMPLES: PlaygroundExample[] = [
     source: lf(extendedHtmlSource), sourceZh: lf(extendedHtmlZhSource),
   },
   {
+    id: SURVEY_EXAMPLE_ID, section: 'reference',
+    title: 'Bitcoin questionnaire', titleZh: '比特币问卷',
+    source: lf(networkQuestionnaireSource), sourceZh: lf(networkQuestionnaireZhSource),
+  },
+  {
     id: 'diagnostics',
     section: 'debug',
     title: 'Diagnostics',
@@ -130,9 +130,11 @@ export function isFeatureExample(example: Pick<PlaygroundExample, 'section'>): b
   return example.section === 'feature';
 }
 
-/** Keep old game bookmarks useful after their packages were integrated. */
+/** Keep old bookmarks useful after games and the survey example moved. */
 export function resolveExampleId(id: string | null | undefined): string | undefined {
-  const resolved = id === 'tetris' || id === 'game-2048' ? 'games' : id;
+  const resolved = id === 'tetris' || id === 'game-2048' ? 'games'
+    : id === 'network-survey' || id === 'bitcoin' ? 'network-questionnaire'
+      : id;
   return EXAMPLES.some(example => example.id === resolved) ? resolved! : undefined;
 }
 
