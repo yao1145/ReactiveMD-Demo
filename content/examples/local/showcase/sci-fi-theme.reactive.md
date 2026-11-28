@@ -20,6 +20,8 @@ Monthly total: **{{ crewMonthly }} USD**. Annual total: **{{ crewAnnual }} USD**
 
 ## System readout
 
+<text size="20" font="display">Outpost telemetry</text> · Channel <text font="telemetry">ORB-01</text>
+
 <grid>
 <card title="Crew load">
 Load level: **{{ crewLoad }}**. The theme's square corners and cold palette come from `theme/sci-fi/theme.css`.

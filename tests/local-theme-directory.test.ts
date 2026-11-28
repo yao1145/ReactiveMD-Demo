@@ -14,6 +14,7 @@ interface DiscoveredTheme {
   readonly version: string;
   readonly protocol: string;
   readonly colorSchemes: readonly string[];
+  readonly fonts?: Record<string, string>;
 }
 
 interface HostSnapshot {
@@ -55,6 +56,7 @@ describe('sci-fi local theme directory', () => {
         colorSchemes: ['light', 'dark'],
       });
       expect(host.resources.map(resource => resource.id)).toEqual(['directory-theme/sci-fi.css']);
+      expect(theme.fonts).toEqual({ display: 'Bahnschrift', telemetry: 'Consolas' });
       expect(host.css).not.toContain('@import');
       expect(host.css).toContain('--sf-neutral-0: #ffffff;');
       expect(host.css).toContain('--control-height: 34px;');
@@ -76,6 +78,7 @@ describe('sci-fi local theme directory', () => {
       id: 'reactive-md/theme-sci-fi',
       name: 'sci-fi',
       version: '1.0.0',
+      fonts: { display: 'Bahnschrift', telemetry: 'Consolas' },
     });
     const entry = await readFile(path.join(themeDirectory, 'theme.css'), 'utf8');
     expect(entry).toContain("@import './assets/tokens.css';");

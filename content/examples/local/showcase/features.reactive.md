@@ -213,6 +213,8 @@ The side room is quiet for **{{ quietLength }}** hours, from **{{ quietStart }}:
 
 <section color="#45536f">
 Keep the entrance clear and mark the desk with a number. <text color="#a2273a">**A visitor should see the queue before joining it.**</text>
+
+<text size="20" font="serif">Check in at the front desk</text> · Desk code <text font="mono">FD-01</text>
 </section>
 
 <anchor id="runbook">

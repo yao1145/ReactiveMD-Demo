@@ -20,6 +20,8 @@
 
 ## 系统读数
 
+<text size="20" font="display">前哨站遥测</text> · 频道 <text font="telemetry">ORB-01</text>
+
 <grid>
 <card title="人员负载">
 负载水平：**{{ crewLoad }}**。主题的直角与冷色调来自 `theme/sci-fi/theme.css`。

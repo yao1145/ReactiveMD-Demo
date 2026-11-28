@@ -213,6 +213,8 @@ $$ y = \mathrm{capacity}\frac{x}{\mathrm{promoHalf}+x} $$
 
 <section color="#45536f">
 入口保持畅通，给接待台标一个号码。<text color="#a2273a">**访客应该先看见队伍，再加入队伍。**</text>
+
+<text size="20" font="serif">请到前台登记</text> · 接待台编号 <text font="mono">FD-01</text>
 </section>
 
 <anchor id="runbook">
