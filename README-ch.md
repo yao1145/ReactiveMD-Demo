@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库构建使用 `vendor/` 中锁定的 `reactive-md@0.9.2` 和 `reactive-md-editor@0.2.1`。
+Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库构建使用 `vendor/` 中锁定的 `reactive-md@0.9.3` 和 `reactive-md-editor@0.2.1`。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 
@@ -34,7 +34,7 @@ npm run dev
 
 `npm ci` 需要 `package-lock.json`。在没有 lockfile 的全新检出中，先运行一次 `npm install --legacy-peer-deps`，然后提交结果。
 
-引擎和编辑器以 `vendor/` 下的 tarball 形式提供（`reactive-md` 0.9.2、`reactive-md-editor` 0.2.1）。参阅[包清单与哈希](vendor/README-ch.md)和[候选包更新流程](docs/candidate-package-updates-ch.md)。
+引擎和编辑器以 `vendor/` 下的 tarball 形式提供（`reactive-md` 0.9.3、`reactive-md-editor` 0.2.1）。参阅[包清单与哈希](vendor/README-ch.md)和[候选包更新流程](docs/candidate-package-updates-ch.md)。
 
 科幻主题从 `theme/sci-fi/theme.css` 自动发现，因此声明 `<theme name="sci-fi">` 的文档可以在预览、编辑器与离线导出中正常渲染。
 

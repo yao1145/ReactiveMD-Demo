@@ -18,8 +18,8 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.9.2-7a0757798643.tgz` | `reactive-md` | `0.9.2` |
-| `reactive-md-editor-0.2.1-910d8496099b.tgz` | `reactive-md-editor` | `0.2.1` |
+| `reactive-md-0.9.3-05df77997193.tgz` | `reactive-md` | `0.9.3` |
+| `reactive-md-editor-0.2.1-44392de7de04.tgz` | `reactive-md-editor` | `0.2.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -38,8 +38,8 @@ The game packages declare a `reactive-md` peer range of `^0.8.0-next.0` and a Re
 
 Build the package in its own repository, copy the output here with the versioned, content-addressed filename, update the `file:` path in `package.json` and regenerate the lockfile. [docs/candidate-package-updates-en.md](../docs/candidate-package-updates-en.md) records the current engine and editor procedure.
 
-The engine 0.9.2 candidate was built from `d59f63d` plus the release contract changes. It keeps the two-level diagnostic contract and adds structured observability. Its SHA256 is `7a0757798643b0e88cd22d73ec1d88e36b0801f0ad78c2858cd14e0f3dd716a6`.
+The engine 0.9.3 candidate was built from `3fd30de` plus the authoring attribute requirement fix. Its SHA256 is `05df77997193b3127c147c62f6210cabc74a28585b3a761510bf00c88ea9b9b6`.
 
-The editor 0.2.1 candidate was built from `df11b8c` plus the diagnostic contract changes. Its analysis Worker bundles this engine candidate and its peer range is `reactive-md@^0.9.2`. Its SHA256 is `910d8496099b79ab9ad53598a17b3a3ace64be1e07d5b8cb244ae4d6a102fe7c`.
+The editor 0.2.1 candidate was built from `3b26efe` plus the source completion and component hover changes, including separate groups for required and optional attributes. Its analysis Worker bundles the engine 0.9.3 candidate above. Its peer range is `reactive-md@^0.9.2` and its SHA256 is `44392de7de04a55b1faf2c6955ceab87e3a56a9112e6de3b0f85bfda746e7ed2`.
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.
