@@ -19,7 +19,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
 | `reactive-md-0.9.3-05df77997193.tgz` | `reactive-md` | `0.9.3` |
-| `reactive-md-editor-0.2.1-44392de7de04.tgz` | `reactive-md-editor` | `0.2.1` |
+| `reactive-md-editor-0.2.1-0c6679730560.tgz` | `reactive-md-editor` | `0.2.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -40,6 +40,6 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 引擎 0.9.3 候选包以 `3fd30de` 为基础，包含作者工具的必写属性判断修正。SHA256 为 `05df77997193b3127c147c62f6210cabc74a28585b3a761510bf00c88ea9b9b6`。
 
-编辑器 0.2.1 候选包以 `3b26efe` 为基础，包含源码补全和组块悬停提示，属性按必写和可选分组。分析 Worker 使用上面的引擎 0.9.3 候选包，peer 范围为 `reactive-md@^0.9.2`。SHA256 为 `44392de7de04a55b1faf2c6955ceab87e3a56a9112e6de3b0f85bfda746e7ed2`。
+编辑器 0.2.1 候选包来自更新诊断悬停卡片的提交 `4617489`。分析 Worker 使用上面的引擎 0.9.3 候选包，peer 范围为 `reactive-md@^0.9.2`。SHA256 为 `0c667973056064998976b0a3b2b03eb8bc32faa4d092c8a5c803bbabd5dca190`。
 
 主题夹具由提交 `351b341` 构建，SHA256 为 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`。

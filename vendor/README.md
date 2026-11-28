@@ -19,7 +19,7 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 | File | Package | Version |
 | --- | --- | --- |
 | `reactive-md-0.9.3-05df77997193.tgz` | `reactive-md` | `0.9.3` |
-| `reactive-md-editor-0.2.1-44392de7de04.tgz` | `reactive-md-editor` | `0.2.1` |
+| `reactive-md-editor-0.2.1-0c6679730560.tgz` | `reactive-md-editor` | `0.2.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -40,6 +40,6 @@ Build the package in its own repository, copy the output here with the versioned
 
 The engine 0.9.3 candidate was built from `3fd30de` plus the authoring attribute requirement fix. Its SHA256 is `05df77997193b3127c147c62f6210cabc74a28585b3a761510bf00c88ea9b9b6`.
 
-The editor 0.2.1 candidate was built from `3b26efe` plus the source completion and component hover changes, including separate groups for required and optional attributes. Its analysis Worker bundles the engine 0.9.3 candidate above. Its peer range is `reactive-md@^0.9.2` and its SHA256 is `44392de7de04a55b1faf2c6955ceab87e3a56a9112e6de3b0f85bfda746e7ed2`.
+The editor 0.2.1 candidate was built from `4617489`, which adds the diagnostic hover cards. Its analysis Worker bundles the engine 0.9.3 candidate above. Its peer range is `reactive-md@^0.9.2` and its SHA256 is `0c667973056064998976b0a3b2b03eb8bc32faa4d092c8a5c803bbabd5dca190`.
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.
