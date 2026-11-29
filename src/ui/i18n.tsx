@@ -40,6 +40,11 @@ export interface DemoCopy {
     title: string;
     back: string;
   };
+  content: {
+    loading: string;
+    failed: string;
+    reload: string;
+  };
   authorTools: {
     ariaLabel: string;
     lightTheme: string;
@@ -192,6 +197,11 @@ const ENGLISH: DemoCopy = {
   guide: {
     title: 'User Guide',
     back: 'Back to Playground',
+  },
+  content: {
+    loading: 'Loading content…',
+    failed: 'Could not load this content.',
+    reload: 'Reload page',
   },
   authorTools: {
     ariaLabel: 'Document tools',
@@ -359,6 +369,11 @@ const CHINESE: DemoCopy = {
   guide: {
     title: '使用指南',
     back: '返回 Playground',
+  },
+  content: {
+    loading: '正在加载内容…',
+    failed: '内容加载失败。',
+    reload: '重新加载页面',
   },
   authorTools: {
     ariaLabel: '文档工具',

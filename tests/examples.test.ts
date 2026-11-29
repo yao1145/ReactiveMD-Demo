@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { compileLocal, createLocalRuntime } from 'reactive-md';
-import { EXAMPLES, DEFAULT_EXAMPLE_ID, localizedExample, localizedExamples } from '../src/content/examples';
+import { EXAMPLES, DEFAULT_EXAMPLE_ID, exampleSource, localizedExample, localizedExamples } from '../src/content/examples';
 import { host, examples as extensionExamples } from '../extensions';
 
 const BUILTIN_COUNT = 12;
 
-function exampleSource(id: string) {
+function loadExample(id: string, language: 'en' | 'zh') {
   const example = EXAMPLES.find((item) => item.id === id);
   if (!example) throw new Error(`Missing example ${id}`);
-  return example.source;
+  return exampleSource(example, language);
 }
 
 function flatten<T extends { children?: T[] }>(nodes: T[]): T[] {
@@ -27,16 +27,11 @@ describe('playground local documents consumed through the public package', () =>
     expect(builtins.filter((example) => example.section === 'reference').map((example) => example.id)).toEqual(['sci-fi-theme', 'author-css', 'author-javascript', 'extended-html', 'network-questionnaire']);
     expect(builtins.filter((example) => example.section === 'debug').map((example) => example.id)).toEqual(['diagnostics']);
     expect(EXAMPLES.some((example) => example.id === DEFAULT_EXAMPLE_ID)).toBe(true);
-    for (const example of EXAMPLES) {
-      expect(example.source.trim().length).toBeGreaterThan(0);
-      expect(example.source).not.toContain('```reactive-md');
-      expect(example.source).not.toContain(':::');
-    }
   });
 
   for (const example of EXAMPLES) {
-    it(`${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, () => {
-      const result = compileLocal(example.source, { config: host.config });
+    it(`${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, async () => {
+      const result = compileLocal(await exampleSource(example, 'en'), { config: host.config });
       if (example.id === 'diagnostics') {
         expect(result.ok).toBe(false);
         expect(result.diagnostics.length).toBeGreaterThanOrEqual(8);
@@ -54,8 +49,8 @@ describe('playground local documents consumed through the public package', () =>
     });
   }
 
-  it('runs the sci-fi theme example through its public bindings', () => {
-    const result = compileLocal(exampleSource('sci-fi-theme'), { config: host.config });
+  it('runs the sci-fi theme example through its public bindings', async () => {
+    const result = compileLocal(await loadExample('sci-fi-theme', 'en'), { config: host.config });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     const runtime = createLocalRuntime(result.document);
     const nodes = flatten(result.document.nodes);
@@ -76,21 +71,24 @@ describe('playground local documents consumed through the public package', () =>
 });
 
 describe('localized playground examples', () => {
-  it('ships English and Chinese metadata and sources for every example', () => {
+  it('ships English and Chinese metadata and sources for every example', async () => {
     expect(EXAMPLES).toHaveLength(BUILTIN_COUNT + extensionExamples.length);
     for (const example of EXAMPLES) {
+      const [en, zh] = await Promise.all([exampleSource(example, 'en'), exampleSource(example, 'zh')]);
       expect(example.title.trim().length, example.id).toBeGreaterThan(0);
-      expect(example.source.trim().length, example.id).toBeGreaterThan(0);
       expect(example.titleZh.trim().length, example.id).toBeGreaterThan(0);
-      expect(example.sourceZh.trim().length, example.id).toBeGreaterThan(0);
-      expect(example.sourceZh, example.id).not.toBe(example.source);
+      expect(zh, example.id).not.toBe(en);
       expect(example.titleZh, example.id).not.toBe(example.title);
-      expect(example.sourceZh, example.id).not.toContain('```reactive-md');
-      expect(example.sourceZh, example.id).not.toContain(':::');
+      for (const source of [en, zh]) {
+        expect(source.trim().length, example.id).toBeGreaterThan(0);
+        expect(source, example.id).not.toContain('```reactive-md');
+        expect(source, example.id).not.toContain(':::');
+        expect(source, example.id).not.toContain('\r');
+      }
     }
   });
 
-  it('resolves English metadata and sources unchanged', () => {
+  it('resolves English catalog metadata without loading source', () => {
     const localized = localizedExamples('en');
     expect(localized).toHaveLength(EXAMPLES.length);
     localized.forEach((example, index) => {
@@ -99,13 +97,12 @@ describe('localized playground examples', () => {
         id: source.id,
         section: source.section,
         title: source.title,
-        source: source.source,
       });
       expect(localizedExample(source, 'en')).toEqual(example);
     });
   });
 
-  it('resolves Chinese metadata and sources from the same ids', () => {
+  it('resolves Chinese catalog metadata from the same ids', () => {
     const localized = localizedExamples('zh');
     expect(localized).toHaveLength(EXAMPLES.length);
     localized.forEach((example, index) => {
@@ -114,15 +111,14 @@ describe('localized playground examples', () => {
         id: source.id,
         section: source.section,
         title: source.titleZh,
-        source: source.sourceZh,
       });
       expect(localizedExample(source, 'zh')).toEqual(example);
     });
   });
 
   for (const example of EXAMPLES) {
-    it(`zh ${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, () => {
-      const result = compileLocal(example.sourceZh, { config: host.config });
+    it(`zh ${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, async () => {
+      const result = compileLocal(await exampleSource(example, 'zh'), { config: host.config });
       if (example.id === 'diagnostics') {
         expect(result.ok).toBe(false);
         if (result.ok) return;
@@ -146,9 +142,9 @@ describe('localized playground examples', () => {
 });
 
 describe.each(['en', 'zh'] as const)('%s feature tour outcomes', (language) => {
-  it('keeps the expandable key source runnable as a small standalone example', () => {
+  it('keeps the expandable key source runnable as a small standalone example', async () => {
     for (const example of EXAMPLES.filter(example => example.section === 'feature')) {
-      const source = localizedExample(example, language).source.match(/```markdown\r?\n([\s\S]*?)\r?\n```/)?.[1];
+      const source = (await exampleSource(example, language)).match(/```markdown\r?\n([\s\S]*?)\r?\n```/)?.[1];
       expect(source, example.id).toBeTruthy();
       const result = compileLocal(source!);
       expect(result.diagnostics, example.id).toEqual([]);
@@ -163,16 +159,14 @@ describe.each(['en', 'zh'] as const)('%s feature tour outcomes', (language) => {
 });
 
 describe.each(['en', 'zh'] as const)('%s author capability examples', language => {
-  function compileExample(id: string, options?: Parameters<typeof compileLocal>[1]) {
-    const example = EXAMPLES.find(item => item.id === id);
-    if (!example) throw new Error(`Missing example ${id}`);
-    const result = compileLocal(localizedExample(example, language).source, { ...options, config: host.config });
+  async function compileExample(id: string, options?: Parameters<typeof compileLocal>[1]) {
+    const result = compileLocal(await loadExample(id, language), { ...options, config: host.config });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     return result.document;
   }
 
-  it('demonstrates document and component CSS with a bound slider', () => {
-    const document = compileExample('author-css');
+  it('demonstrates document and component CSS with a bound slider', async () => {
+    const document = await compileExample('author-css');
     expect(document.capabilities?.styles[0].text).toContain('h1');
     expect(Object.values(document.capabilities?.componentStyles ?? {})).toEqual([
       'max-width: 24rem; border-inline-start: 4px solid #0f766e; padding-inline-start: 1rem',
@@ -180,15 +174,15 @@ describe.each(['en', 'zh'] as const)('%s author capability examples', language =
     expect(document.bindings.copies.initial).toBe(2);
   });
 
-  it('keeps JavaScript and extended HTML behind their own switches', () => {
-    expect(compileExample('author-javascript').capabilities?.scripts).toEqual([]);
-    const scripted = compileExample('author-javascript', { enableJavaScript: true });
+  it('keeps JavaScript and extended HTML behind their own switches', async () => {
+    expect((await compileExample('author-javascript')).capabilities?.scripts).toEqual([]);
+    const scripted = await compileExample('author-javascript', { enableJavaScript: true });
     expect(scripted.capabilities?.scripts[0].text).toContain('rmd.handleAction');
     expect(scripted.capabilities?.actionTargets['stamp-card']).toBeDefined();
     expect(scripted.bindings.stamps.initial).toBe(1);
 
-    expect(flatten(compileExample('extended-html').nodes).some(node => node.type === 'extendedHtml')).toBe(false);
-    const extended = compileExample('extended-html', { enableExtendedHtml: true });
+    expect(flatten((await compileExample('extended-html')).nodes).some(node => node.type === 'extendedHtml')).toBe(false);
+    const extended = await compileExample('extended-html', { enableExtendedHtml: true });
     expect(flatten(extended.nodes).filter(node => node.type === 'extendedHtml')).toHaveLength(2);
     expect(extended.bindings.reminder.initial).toBe(false);
   });

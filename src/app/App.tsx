@@ -1,7 +1,6 @@
 import { LocalPreview } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
-import { GuideView } from '../content/guide-view';
-import { StreamingSample } from '../streaming/streaming-sample';
+import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
 import { DiagnosticList } from '../compilation/diagnostic-list';
 import { dedupeDiagnostics } from '../compilation/diagnostics';
 import {
@@ -9,9 +8,10 @@ import {
   createDiagnosticScope,
   type ScopedObservation,
 } from '../compilation/diagnostic-scope';
-import { DEFAULT_EXAMPLE, SELECTION_KEY, browserStorage, savedItem, initialLanguage, initialExampleId, savedSource, writeLibraryMode } from '../documents/workspace-storage';
+import { SELECTION_KEY, browserStorage, savedItem, initialLanguage, initialExampleId, savedDraft, writeLibraryMode } from '../documents/workspace-storage';
 import { useDraftPersistence } from '../documents/use-draft-persistence';
 import {
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -62,7 +62,9 @@ import {
   type DemoHtmlOptions,
 } from '../settings/html-options';
 import {
+  DEFAULT_EXAMPLE,
   EXAMPLES,
+  exampleSource,
   localizedExample,
   localizedExamples,
 } from '../content/examples';
@@ -74,6 +76,10 @@ import {
 } from '../ui/i18n';
 import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { PreviewStateSession } from '../compilation/preview-state';
+
+const GuideView = lazy(() => import('../content/guide-view').then(({ GuideView }) => ({ default: GuideView })));
+const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(({ StreamingSample }) => ({ default: StreamingSample })));
+
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement('a');
@@ -129,17 +135,38 @@ export default function App() {
     return {
       mode: (reopenDocuments ? 'documents' : 'example') as LibraryMode,
       exampleId,
-      source: savedSource(exampleId, language),
     };
   });
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(initial.mode);
   const [selectedExample, setSelectedExample] = useState(initial.exampleId);
-  const [exampleDraft, setExampleDraft] = useState(initial.source);
+  const [exampleDraft, setExampleDraft] = useState(() => ({
+    source: initial.mode === 'example' ? savedDraft(initial.exampleId, language) : null,
+    failed: false,
+  }));
+  const setExampleSource = useCallback((source: string | null) => setExampleDraft({ source, failed: false }), []);
+  const example = EXAMPLES.find(item => item.id === selectedExample) ?? DEFAULT_EXAMPLE;
+  useEffect(() => {
+    if (view !== 'playground' || libraryMode !== 'example' || exampleDraft.source !== null || exampleDraft.failed) return;
+    let cancelled = false;
+    async function load() {
+      let next;
+      try {
+        next = { source: await exampleSource(example, language), failed: false };
+      } catch {
+        next = { source: null, failed: true };
+      }
+      if (!cancelled) setExampleDraft(current => current === exampleDraft ? next : current);
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [view, libraryMode, example, language, exampleDraft]);
   const currentDocument = useMemo(() => libraryState.documents.find(
     item => item.id === libraryState.selectedId,
   ) ?? null, [libraryState.documents, libraryState.selectedId]);
   const activeDocument = libraryMode === 'documents' ? currentDocument : null;
-  const source = libraryMode === 'documents' ? activeDocument?.source ?? '' : exampleDraft;
+  const activeSource = libraryMode === 'documents' ? activeDocument?.source ?? '' : exampleDraft.source;
+  const sourceReady = activeSource !== null;
+  const source = activeSource ?? '';
   const [dark, setDark] = useState(() => savedItem('reactive-md:theme') === 'dark');
   const [editorView, setEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
@@ -265,7 +292,7 @@ export default function App() {
     imagePicker.current?.click();
   }, []);
 
-  const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, source, language, library);
+  const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, activeSource, language, library);
 
   const { config: demoConfig, reactConfig } = getDemoHost(componentMode);
   const network = libraryMode === 'example' ? exampleNetwork(selectedExample) : undefined;
@@ -274,10 +301,7 @@ export default function App() {
   // options object itself never enters a scope, so observers and fresh objects
   // cannot split or merge generations by identity.
   const compileKey = useMemo(() => localCompileOptionsKey(compileOptions), [compileOptions]);
-  const currentExample = localizedExample(
-    EXAMPLES.find((item) => item.id === selectedExample) ?? DEFAULT_EXAMPLE,
-    language,
-  );
+  const currentExample = localizedExample(example, language);
   const documentKey = activeDocument ? `document:${activeDocument.id}` : `example:${selectedExample}`;
   const documentName = activeDocument?.name ?? currentExample.title;
   // One scope per compiled source generation. The journal keeps history for
@@ -312,7 +336,7 @@ export default function App() {
     journal.record(observation);
     setJournalVersion(version => version + 1);
   }, [journal]);
-  const compilation = useLocalCompilation(source, compileOptions, true, editHint.current, observer);
+  const compilation = useLocalCompilation(activeSource, compileOptions, true, editHint.current, observer);
   const compiled = compilation.result;
   const exampleOptions = useMemo(() => localizedExamples(language), [language]);
   const activeDocumentCount = useMemo(() => activeDocuments(libraryState).length, [libraryState]);
@@ -365,9 +389,9 @@ export default function App() {
       const id = library.getSnapshot().selectedId;
       if (id) library.updateSource(id, next);
     } else {
-      setExampleDraft(next);
+      setExampleSource(next);
     }
-  }, [library, libraryMode]);
+  }, [library, libraryMode, setExampleSource]);
 
   const beginPreviewSession = useCallback(() => {
     setPreviewSession(new PreviewStateSession(retainPreviewState));
@@ -420,14 +444,16 @@ export default function App() {
   ]);
 
   const exportSource = useCallback(() => {
-    download(`${exportBaseName}.reactive.md`, source, 'text/markdown;charset=utf-8');
-  }, [exportBaseName, source]);
+    if (activeSource !== null) download(`${exportBaseName}.reactive.md`, activeSource, 'text/markdown;charset=utf-8');
+  }, [exportBaseName, activeSource]);
 
   const changeComponentMode = useCallback((mode: EditorComponentMode) => {
     setRuntimeDiagnostics([]);
     setComponentMode(mode);
   }, []);
-  const openExportDialog = useCallback(() => setExportOpen(true), []);
+  const openExportDialog = useCallback(() => {
+    if (sourceReady) setExportOpen(true);
+  }, [sourceReady]);
   const closeExportDialog = useCallback(() => setExportOpen(false), []);
 
   const focusDiagnostic = useCallback((range: SourceRange) => {
@@ -441,24 +467,24 @@ export default function App() {
     imageTask.current += 1;
     if (example.section === 'debug') setEditorView('split');
     flushSourceWrite();
-    const next = savedSource(example.id, language);
+    const next = savedDraft(example.id, language);
     resetHtmlOptions();
     setLibraryMode('example');
     writeLibraryMode('example');
     setSelectedExample(example.id);
-    setExampleDraft(next);
+    setExampleSource(next);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
     try { browserStorage()?.setItem(SELECTION_KEY, example.id); } catch { /* optional storage */ }
-  }, [flushSourceWrite, resetHtmlOptions, beginPreviewSession, language]);
+  }, [flushSourceWrite, resetHtmlOptions, beginPreviewSession, language, setExampleSource]);
 
   const restoreExample = useCallback(() => {
     imageTask.current += 1;
     resetHtmlOptions();
-    setExampleDraft(currentExample.source);
+    setExampleSource(null);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
-  }, [resetHtmlOptions, currentExample.source, beginPreviewSession]);
+  }, [resetHtmlOptions, setExampleSource, beginPreviewSession]);
 
   const resetInstance = useCallback(() => {
     setRuntimeDiagnostics([]);
@@ -487,12 +513,12 @@ export default function App() {
     } else {
       setLibraryMode('example');
       writeLibraryMode('example');
-      setExampleDraft(savedSource(selectedExample, language));
+      setExampleSource(savedDraft(selectedExample, language));
     }
     resetHtmlOptions();
     setRuntimeDiagnostics([]);
     beginPreviewSession();
-  }, [library, selectedExample, language, resetHtmlOptions, beginPreviewSession]);
+  }, [library, selectedExample, language, resetHtmlOptions, beginPreviewSession, setExampleSource]);
 
   const createDocument = useCallback((folderId: string | null) => {
     flushSourceWrite();
@@ -547,13 +573,14 @@ export default function App() {
   // Copy the example exactly as it currently appears in the editor, including
   // any unpublished edits in the draft.
   const copyExampleToDocuments = useCallback(() => {
+    if (activeSource === null) return;
     flushSourceWrite();
     const documents = library.getSnapshot().documents;
     const name = uniqueDocumentName(
       documents.map((item) => item.name),
       `${currentExample.title}${treeCopy.copySuffix}`,
     );
-    const document = library.createDocument({ name, source });
+    const document = library.createDocument({ name, source: activeSource });
     if (!document) return;
     setEditorView('split');
     setLibraryMode('documents');
@@ -566,7 +593,7 @@ export default function App() {
     library,
     currentExample.title,
     treeCopy.copySuffix,
-    source,
+    activeSource,
     resetHtmlOptions,
     beginPreviewSession,
   ]);
@@ -581,21 +608,21 @@ export default function App() {
       setLanguage(nextLanguage);
       return;
     }
-    flushSourceWrite({ exampleId: selectedExample, source, language });
-    const next = savedSource(selectedExample, nextLanguage);
+    flushSourceWrite(activeSource === null ? undefined : { exampleId: selectedExample, source: activeSource, language });
     resetHtmlOptions();
     setLanguage(nextLanguage);
-    setExampleDraft(next);
+    setExampleSource(savedDraft(selectedExample, nextLanguage));
     setRuntimeDiagnostics([]);
     beginPreviewSession();
   }, [
     language,
     libraryMode,
     selectedExample,
-    source,
+    activeSource,
     flushSourceWrite,
     resetHtmlOptions,
     beginPreviewSession,
+    setExampleSource,
   ]);
 
   const currentDiagnostics = useMemo(
@@ -637,7 +664,9 @@ export default function App() {
     : null;
   const canFullscreenPreview = Boolean(editorView !== 'edit' && previewDocument && !previewFailed);
   const previewFullscreen = usePreviewFullscreen(canFullscreenPreview);
-  const statusLabel = compiling
+  const statusLabel = !sourceReady
+    ? (exampleDraft.failed ? copy.content.failed : copy.content.loading)
+    : compiling
     ? (compilation.mode === 'fallback' ? copy.status.compilingMainThread : copy.status.compiling)
     : compiled
       ? (compiled.ok
@@ -669,7 +698,7 @@ export default function App() {
   );
   const exportButton = (
     <button type="button" className="icon-button" title={copy.authorTools.exportDocument}
-      aria-label={copy.authorTools.exportDocument} onClick={openExportDialog}>
+      aria-label={copy.authorTools.exportDocument} onClick={openExportDialog} disabled={!sourceReady}>
       <DownloadIcon />
     </button>
   );
@@ -784,6 +813,7 @@ export default function App() {
                       <span>{copy.masthead.repository}</span>
                     </a>
                     <button type="button" role="menuitem" className="mobile-menu-item"
+                      disabled={!sourceReady}
                       onClick={() => { openExportDialog(); setMobileMenuOpen(false); }}>
                       <DownloadIcon />
                       <span>{copy.authorTools.exportDocument}</span>
@@ -830,10 +860,10 @@ export default function App() {
           </nav>
         </header>
 
-        {view === 'guide' ? (
-          <GuideView onBack={() => setView('playground')} />
-        ) : view === 'streaming' ? (
-          <StreamingSample />
+        {view !== 'playground' ? (
+          <ContentLoadBoundary key={view === 'guide' ? `guide:${language}` : view}>
+            {view === 'guide' ? <GuideView onBack={() => setView('playground')} /> : <StreamingSample />}
+          </ContentLoadBoundary>
         ) : (
         <main className="workbench">
           <MobileDocBar
@@ -895,6 +925,7 @@ export default function App() {
               onRunAgain={resetInstance}
               onRestoreExample={restoreExample}
               onSaveCopy={copyExampleToDocuments}
+              sourceReady={sourceReady}
               activeKind={libraryMode}
               activeName={activeDocument?.name ?? currentExample.title}
               documentCount={activeDocumentCount}
@@ -919,7 +950,7 @@ export default function App() {
                 event.preventDefault();
                 void addImages(files);
               }}>
-              <ReactiveMarkdownEditor
+              {sourceReady ? <ReactiveMarkdownEditor
                 compileOptions={compileOptions}
                 ref={(handle:ReactiveMarkdownEditorHandle|null)=>{editorHandle.current=handle;}}
                 analysis={compilation.analysis}
@@ -982,9 +1013,12 @@ export default function App() {
                 mobileBar
                 toolbarLeading={editorView === 'preview' ? undefined : sidebarToggle(sidebarOpen)}
                 toolbarStatus={editorView === 'preview' ? undefined : statusChip}
-              />
+              /> : <>
+                {editorToolbar && !sidebarOpen ? sidebarToggle(false) : null}
+                {exampleDraft.failed ? <ContentLoadError /> : <ContentLoading />}
+              </>}
 
-              <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
+              {sourceReady ? <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
                 <div className="diagnostics-head">
                   <h3>{copy.editor.diagnosticsHeading}</h3>
                   <span>
@@ -1000,7 +1034,7 @@ export default function App() {
                   focusDiagnostic={focusDiagnostic}
                   emptyText={compiling ? copy.editor.diagnosticsEmptyCompiling : undefined}
                 />
-              </section>
+              </section> : null}
             </section>
 
           </OutlineWorkspace>
@@ -1021,7 +1055,7 @@ export default function App() {
           imageStorageError={documentImages.storageError}
           onImageFiles={addImages}
           onRemoveImage={removeImage}
-          open={exportOpen}
+          open={exportOpen && sourceReady}
           componentMode={componentMode}
           source={source}
           baseName={exportBaseName}

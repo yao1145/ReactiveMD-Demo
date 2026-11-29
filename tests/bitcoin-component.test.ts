@@ -7,7 +7,7 @@ import { reactiveMd } from 'reactive-md/vite';
 import { fileURLToPath } from 'node:url';
 import bitcoinPackage from '../plugin/bitcoin';
 import { parseBinanceTicker } from '../plugin/bitcoin/host/binance';
-import { EXAMPLES } from '../src/content/examples';
+import { EXAMPLES, exampleSource } from '../src/content/examples';
 import { getQuestionnaireNetwork } from '../src/network/questionnaire-network';
 import { host } from '../extensions';
 
@@ -68,11 +68,11 @@ describe('bitcoin component package', () => {
 });
 
 describe('Demo bitcoin host registration', () => {
-  it('keeps the bitcoin card inside the merged questionnaire example', () => {
+  it('keeps the bitcoin card inside the merged questionnaire example', async () => {
     const questionnaire = EXAMPLES.find(example => example.id === 'network-questionnaire');
     if (!questionnaire) throw new Error('Missing the Bitcoin questionnaire example.');
-    expect(questionnaire.source).toContain('<bitcoin label="BTC/USDT">');
-    expect(questionnaire.sourceZh).toContain('<bitcoin label="BTC/USDT">');
+    expect(await exampleSource(questionnaire, 'en')).toContain('<bitcoin label="BTC/USDT">');
+    expect(await exampleSource(questionnaire, 'zh')).toContain('<bitcoin label="BTC/USDT">');
     expect(EXAMPLES.some(example => example.id === 'bitcoin')).toBe(false);
   });
 

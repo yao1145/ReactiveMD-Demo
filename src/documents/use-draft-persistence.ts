@@ -10,7 +10,7 @@ interface PendingExampleDraft { exampleId: string; source: string; language: Lan
 export function useDraftPersistence(
   libraryMode: LibraryMode,
   selectedExample: string,
-  source: string,
+  source: string | null,
   language: Language,
   library: Pick<DocumentLibrary, 'flush'>,
 ) {
@@ -34,7 +34,7 @@ export function useDraftPersistence(
   }, []);
 
   useEffect(() => {
-    if (libraryMode !== 'example') return;
+    if (libraryMode !== 'example' || source === null) return;
     pendingSourceWrite.current = { exampleId: selectedExample, source, language };
     if (sourceWriteTimer.current !== null) clearTimeout(sourceWriteTimer.current);
     sourceWriteTimer.current = setTimeout(() => {

@@ -229,6 +229,7 @@ export interface DeveloperToolsProps {
   onRunAgain(): void;
   onRestoreExample(): void;
   onSaveCopy(): void;
+  sourceReady: boolean;
   activeKind: 'example' | 'documents';
   activeName: string;
   documentCount: number;
@@ -308,8 +309,8 @@ function DevToggle({ label, checked, onChange }: {
   </button>;
 }
 
-function DevAction({ label, icon, onClick }: { label: string; icon: ReactNode; onClick(): void }) {
-  return <button type="button" className="dev-action" onClick={onClick}>
+function DevAction({ label, icon, onClick, disabled }: { label: string; icon: ReactNode; onClick(): void; disabled?: boolean }) {
+  return <button type="button" className="dev-action" onClick={onClick} disabled={disabled}>
     <span className="dev-action-icon" aria-hidden="true">{icon}</span>
     <span>{label}</span>
     <ChevronRightIcon size={14} />
@@ -469,15 +470,15 @@ export function DeveloperTools(props: DeveloperToolsProps) {
 
         <DevCard title={copy.cards.export.title}
           icon={<DownloadIcon />} tone="cyan">
-          <DevAction label={copy.cards.export.open} icon={<DownloadIcon />} onClick={props.onExport} />
-          <DevAction label={copy.cards.export.markdown} icon={<FileIcon />} onClick={props.onDownloadMarkdown} />
+          <DevAction label={copy.cards.export.open} icon={<DownloadIcon />} onClick={props.onExport} disabled={!props.sourceReady} />
+          <DevAction label={copy.cards.export.markdown} icon={<FileIcon />} onClick={props.onDownloadMarkdown} disabled={!props.sourceReady} />
         </DevCard>
 
         <DevCard title={copy.cards.document.title}
           icon={<FileIcon />} tone="purple">
           <DevAction label={copy.cards.document.import} icon={<UploadIcon />} onClick={() => file.current?.click()} />
           {props.activeKind === 'example' ? <>
-            <DevAction label={copy.cards.document.saveCopy} icon={<CopyIcon />} onClick={props.onSaveCopy} />
+            <DevAction label={copy.cards.document.saveCopy} icon={<CopyIcon />} onClick={props.onSaveCopy} disabled={!props.sourceReady} />
             <DevAction label={copy.cards.document.restoreExample} icon={<RestoreIcon />} onClick={props.onRestoreExample} />
           </> : null}
           <DevAction label={copy.cards.document.runAgain} icon={<PlayIcon />} onClick={props.onRunAgain} />

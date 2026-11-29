@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { openWorkbench, clickWorkbenchAction, replaceWorkbenchSource, openDeveloperCard } from './workbench-ui.mjs';
+import { verifyOnDemandContent } from './verify-on-demand-content.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const server = process.env.DEMO_URL ? null : await createServer({ root, server: { host: '127.0.0.1', port: 0 } });
@@ -14,6 +15,7 @@ const browser = await chromium.launch({ channel: channel === 'chromium' ? undefi
 await mkdir('artifacts/browser-smoke', { recursive: true });
 
 try {
+  await verifyOnDemandContent(browser, baseURL);
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);

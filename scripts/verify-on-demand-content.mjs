@@ -1,0 +1,92 @@
+import { expect } from '@playwright/test';
+import { restoreWorkbenchExample, switchWorkbenchLanguage } from './workbench-ui.mjs';
+
+function contentAsset(name) {
+  return url => {
+    const file = new URL(url).pathname.split('/').at(-1);
+    return file.startsWith(`${name}.`) || file.startsWith(`${name}-`);
+  };
+}
+
+export async function verifyOnDemandContent(browser, baseURL) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const requests = [];
+  const errors = [];
+  page.on('request', request => requests.push(request.url()));
+  page.on('pageerror', error => errors.push(error.message));
+  const requested = name => requests.some(contentAsset(name));
+  const nav = page.locator('.view-switch');
+  const preview = page.locator('.preview-stage > .local-document');
+
+  try {
+    await page.goto(baseURL);
+    await expect(preview.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
+    expect(requested('classroom.reactive')).toBe(true);
+    for (const name of ['proposal.reactive', 'blog.reactive', 'classroom-zh.reactive', 'games-source', 'local-guide-en', 'local-guide-ch', 'streaming-sample']) {
+      expect(requested(name), name).toBe(false);
+    }
+
+    // Hold one source request past another selection. Its response must never
+    // replace or persist the active example's draft.
+    const proposal = contentAsset('proposal.reactive');
+    const { promise: release, resolve: releaseProposal } = Promise.withResolvers();
+    await page.route(proposal, async route => {
+      await release;
+      await route.continue();
+    });
+    try {
+      await page.getByText('Scenarios', { exact: true }).click();
+      const requestedProposal = page.waitForRequest(request => proposal(request.url()));
+      await page.locator('[data-tree-id="proposal"]').click();
+      await requestedProposal;
+      await page.locator('[data-tree-id="blog"]').click();
+      await expect(preview).toContainText('Rereading The Back View');
+      const response = page.waitForResponse(response => proposal(response.url()));
+      releaseProposal();
+      await (await response).finished();
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:blog')))
+        .toContain('Rereading The Back View');
+      expect(await page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:proposal'))).toBeNull();
+      await expect(preview).toContainText('Rereading The Back View');
+    } finally {
+      releaseProposal();
+    }
+
+    await nav.getByRole('button', { name: 'User Guide' }).click();
+    await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
+    expect(requested('local-guide-en')).toBe(true);
+    expect(requested('local-guide-ch')).toBe(false);
+    await switchWorkbenchLanguage(page);
+    await expect(page.getByRole('heading', { name: 'Reactive MD 新用户指南' })).toBeVisible();
+    expect(requested('local-guide-ch')).toBe(true);
+    expect(requested('blog-zh.reactive')).toBe(false);
+
+    await nav.getByRole('button', { name: '流式', exact: true }).click();
+    await page.getByTestId('streaming-start').click();
+    await expect(page.getByTestId('streaming-preview').locator('.local-document')).toBeVisible();
+    expect(requested('streaming-sample')).toBe(true);
+    await nav.getByRole('button', { name: 'Playground' }).click();
+    await expect(preview).toContainText('重读《背影》');
+    expect(requested('blog-zh.reactive')).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+  }
+
+  const saved = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    const savedRequests = [];
+    saved.on('request', request => savedRequests.push(request.url()));
+    await saved.addInitScript(() => {
+      localStorage.setItem('reactive-md:local:source:classroom', '# Saved draft');
+    });
+    await saved.goto(baseURL);
+    await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
+    expect(savedRequests.some(contentAsset('classroom.reactive'))).toBe(false);
+    await restoreWorkbenchExample(saved);
+    await expect(saved.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
+    expect(savedRequests.some(contentAsset('classroom.reactive'))).toBe(true);
+  } finally {
+    await saved.close();
+  }
+}

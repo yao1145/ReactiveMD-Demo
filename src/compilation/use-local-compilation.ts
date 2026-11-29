@@ -46,7 +46,7 @@ function createCompileWorker(): LocalCompileWorker {
 }
 
 export function useLocalCompilation(
-  source: string,
+  source: string | null,
   options?: LocalCompileOptions,
   includeAuthorAnalysis = false,
   editHint?: LocalCompileEditHint,
@@ -75,11 +75,14 @@ export function useLocalCompilation(
   const optionsKeyRef = useRef(optionsKey);
   optionsKeyRef.current = optionsKey;
   const schedulerRef = useRef<LocalCompileScheduler | null>(null);
+  const sourceReady = source !== null;
 
   // The scheduler captures the routing options for each request. Rebuilding it
   // when a permission primitive changes (rather than reusing it for the same
   // source) keeps stale results out of the current result and diagnostics.
   useEffect(() => {
+    const initialSource = sourceRef.current;
+    if (initialSource === null) return;
     const scheduledOptionsKey = optionsKey;
     const scheduler = new LocalCompileScheduler({
       includeAuthorAnalysis,
@@ -123,24 +126,24 @@ export function useLocalCompilation(
       },
     });
     schedulerRef.current = scheduler;
-    scheduler.schedule(sourceRef.current, optionsRef.current);
+    scheduler.schedule(initialSource, optionsRef.current);
     return () => {
       schedulerRef.current = null;
       scheduler.dispose();
     };
-  }, [optionsKey, previewKey, includeAuthorAnalysis, observer]);
+  }, [sourceReady, optionsKey, previewKey, includeAuthorAnalysis, observer]);
 
   useEffect(() => {
-    schedulerRef.current?.schedule(source, optionsRef.current, editHint);
+    if (source !== null) schedulerRef.current?.schedule(source, optionsRef.current, editHint);
   }, [source]);
 
   const sameRoute = state.resultOptionsKey === optionsKey;
-  const result = state.resultSource === source && sameRoute ? state.result : null;
+  const result = source !== null && state.resultSource === source && sameRoute ? state.result : null;
   // Keep the runtime while capability-only compilation catches up. The
   // preview applies the current mount grants to any retained document.
-  const previewDocument = state.previewKey === previewKey ? state.previewDocument : null;
+  const previewDocument = sourceReady && state.previewKey === previewKey ? state.previewDocument : null;
   return {
-    analysis: result && state.analysis ? {source, optionsKey, analysis: state.analysis} : null,
+    analysis: source !== null && result && state.analysis ? {source, optionsKey, analysis: state.analysis} : null,
     result,
     duration: result ? state.duration : 0,
     previewDocument,

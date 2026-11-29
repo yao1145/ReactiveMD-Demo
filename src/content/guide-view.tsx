@@ -1,7 +1,7 @@
+import { lazy } from 'react';
 import { useCopy, useLanguage, type Language } from '../ui/i18n';
 import { GuideDocument } from './guide-examples';
-import guideEnSource from '../../content/guides/local-guide-en.md?raw';
-import guideZhSource from '../../content/guides/local-guide-ch.md?raw';
+import './guide-code.css';
 
 const GUIDE_REPOSITORY = 'https://github.com/yao1145/ReactiveMD/blob/main';
 
@@ -13,9 +13,16 @@ function rewriteGuideLinks(source: string): string {
   });
 }
 
-const GUIDE_SOURCES: Record<Language, string> = {
-  en: rewriteGuideLinks(guideEnSource),
-  zh: rewriteGuideLinks(guideZhSource),
+function lazyGuide(language: Language, load: () => Promise<{ default: string }>) {
+  return lazy(async () => {
+    const source = rewriteGuideLinks((await load()).default);
+    return { default: () => <GuideDocument source={source} language={language} /> };
+  });
+}
+
+const guides = {
+  en: lazyGuide('en', () => import('../../content/guides/local-guide-en.md?raw')),
+  zh: lazyGuide('zh', () => import('../../content/guides/local-guide-ch.md?raw')),
 };
 
 interface GuideViewProps {
@@ -25,6 +32,7 @@ interface GuideViewProps {
 export function GuideView({ onBack }: GuideViewProps) {
   const language = useLanguage();
   const copy = useCopy();
+  const Document = guides[language];
   return (
     <main className="guide-view">
       <div className="guide-toolbar">
@@ -38,7 +46,7 @@ export function GuideView({ onBack }: GuideViewProps) {
         </div>
       </div>
       <div className="guide-paper">
-        <GuideDocument source={GUIDE_SOURCES[language]} language={language} />
+        <Document />
       </div>
     </main>
   );

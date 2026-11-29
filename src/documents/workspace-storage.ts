@@ -1,8 +1,7 @@
-import { DEFAULT_EXAMPLE_ID, EXAMPLES, exampleSource, resolveExampleId } from '../content/examples';
+import { DEFAULT_EXAMPLE_ID, resolveExampleId } from '../content/examples';
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from '../ui/i18n';
 import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
 
-export const DEFAULT_EXAMPLE = EXAMPLES.find((item) => item.id === DEFAULT_EXAMPLE_ID) ?? EXAMPLES[0];
 const SOURCE_PREFIX = 'reactive-md:local:source:';
 export const SELECTION_KEY = 'reactive-md:selection';
 export function browserStorage(): Storage | undefined {
@@ -19,7 +18,7 @@ export function initialLanguage(): Language {
 
 export function initialExampleId() {
   const requested = new URLSearchParams(window.location.search).get('example');
-  return resolveExampleId(requested) ?? resolveExampleId(savedItem(SELECTION_KEY)) ?? DEFAULT_EXAMPLE.id;
+  return resolveExampleId(requested) ?? resolveExampleId(savedItem(SELECTION_KEY)) ?? DEFAULT_EXAMPLE_ID;
 }
 
 // Language-specific drafts live beside the original English draft key so
@@ -32,17 +31,9 @@ function legacyDraftKey(id: string) {
   return `${SOURCE_PREFIX}${id}`;
 }
 
-function readDraft(language: Language, id: string) {
+export function savedDraft(id: string, language: Language): string | null {
   const current = savedItem(draftKey(language, id));
-  if (current !== null && current !== undefined) return current;
-  return language === 'en' ? savedItem(legacyDraftKey(id)) : undefined;
-}
-
-export function savedSource(id: string, language: Language) {
-  const draft = readDraft(language, id);
-  if (draft !== null && draft !== undefined) return draft;
-  const example = EXAMPLES.find((item) => item.id === id) ?? DEFAULT_EXAMPLE;
-  return exampleSource(example, language);
+  return current ?? (language === 'en' ? savedItem(legacyDraftKey(id)) ?? null : null);
 }
 
 export function writeDraft(storage: Storage, language: Language, id: string, text: string) {

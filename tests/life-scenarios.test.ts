@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compileLatex, compileLocal, createLocalRuntime, type LocalValue } from 'reactive-md';
-import { DEFAULT_EXAMPLE_ID, EXAMPLES, isFeatureExample, localizedExample, resolveExampleId } from '../src/content/examples';
+import { DEFAULT_EXAMPLE_ID, EXAMPLES, exampleSource, isFeatureExample, resolveExampleId } from '../src/content/examples';
 
 describe('scenario catalog', () => {
   it('opens with a classroom lesson and collects the old examples into one feature group', () => {
@@ -19,9 +19,9 @@ describe('scenario catalog', () => {
 });
 
 describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
-  function start(id: string) {
+  async function start(id: string) {
     const example = EXAMPLES.find(item => item.id === id)!;
-    const source = localizedExample(example, language).source;
+    const source = await exampleSource(example, language);
     const result = compileLocal(source);
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     expect(result.diagnostics).toEqual([]);
@@ -29,8 +29,8 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
     return { source, runtime, set(name: string, value: LocalValue) { expect(runtime.setParameter(name, value)).toEqual([]); } };
   }
 
-  it('uses odd Fourier coefficients and makes every partial sum zero at the jump', () => {
-    const { source, runtime, set } = start('classroom');
+  it('uses odd Fourier coefficients and makes every partial sum zero at the jump', async () => {
+    const { source, runtime, set } = await start('classroom');
     try {
       set('terms', 1);
       set('probe', 1);
@@ -51,8 +51,8 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
     } finally { runtime.dispose(); }
   });
 
-  it('keeps procurement, contingency and budget decisions on the same estimate', () => {
-    const { runtime, set } = start('proposal');
+  it('keeps procurement, contingency and budget decisions on the same estimate', async () => {
+    const { runtime, set } = await start('proposal');
     try {
       expect(runtime.evaluate('total')).toBeCloseTo(4356);
       expect(runtime.evaluate('budget - total')).toBeCloseTo(644);
@@ -65,8 +65,8 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
     } finally { runtime.dispose(); }
   });
 
-  it('keeps the brief, budget, room plan and runbook independent in the same runtime', () => {
-    const { runtime, set } = start('features');
+  it('keeps the brief, budget, room plan and runbook independent in the same runtime', async () => {
+    const { runtime, set } = await start('features');
     const budget = language === 'zh'
       ? { initial: 3600, atThirty: 3660, withoutRefreshments: 3390 }
       : { initial: 490, atThirty: 498, withoutRefreshments: 462 };
@@ -102,8 +102,8 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
     } finally { runtime.dispose(); }
   });
 
-  it('builds an individual survey response from preferences and handles a blank nickname', () => {
-    const { runtime, set } = start('survey');
+  it('builds an individual survey response from preferences and handles a blank nickname', async () => {
+    const { runtime, set } = await start('survey');
     try {
       set('name', '  River  ');
       set('topics', ['photos', 'writing']);
@@ -116,8 +116,8 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
     } finally { runtime.dispose(); }
   });
 
-  it('keeps the literary reading choice and personal note as independent inputs', () => {
-    const { runtime, set } = start('blog');
+  it('keeps the literary reading choice and personal note as independent inputs', async () => {
+    const { runtime, set } = await start('blog');
     try {
       expect(runtime.evaluate('detail')).toBe('steps');
       set('detail', 'dust');

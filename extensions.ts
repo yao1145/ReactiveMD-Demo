@@ -6,33 +6,8 @@ import type { PlaygroundExample } from './src/content/examples';
 export const examples: readonly PlaygroundExample[] = [{
   id: 'games', section: 'reference',
   title: 'Games', titleZh: '小游戏',
-  source: gamesSource(false), sourceZh: gamesSource(true),
+  async loadSource(language) {
+    const { gamesSource } = await import('./src/content/games-source');
+    return gamesSource(language === 'zh');
+  },
 }];
-
-function gamesSource(zh: boolean): string {
-  const t = (en: string, cn: string) => zh ? cn : en;
-  return `# ${t('Games', '小游戏')}
-
-${t('Two games share this page. Their controls and progress are independent; click a board before using its keyboard controls.', '两款小游戏放在同一页中，操作和进度各自独立。使用键盘前，先点击要玩的棋盘。')}
-
-## ${t('Tetris', '俄罗斯方块')}
-
-${t('Use the arrows to move and rotate, Space to drop, P to pause and R to restart. The buttons also work with touch, and switching tabs pauses the game.', '方向键移动与旋转，空格键落下，P 暂停，R 重新开始；也可以使用棋盘旁的触控按钮。切换到其他标签页时游戏会暂停。')}
-
-<checkbox bind="showTetris" label="${t('Show tetris', '显示俄罗斯方块')}" initial="true">
-<checkbox bind="lockTetris" label="${t('Lock tetris', '锁定俄罗斯方块')}">
-<if when="{{ showTetris }}">
-<tetris label="${t('Tetris', '俄罗斯方块')}" width="10" height="20" speed="600" seed="7" disabled="{{ lockTetris }}">
-</if>
-
-## 2048
-
-${t('Use the arrows, W A S D or swipe to slide tiles. Equal tiles combine; try to reach 2048. Press R to restart.', '用方向键、W A S D 或滑动来移动方块，让相同数字合并，试着拼出 2048。R 重新开始。')}
-
-<checkbox bind="show2048" label="${t('Show 2048', '显示 2048')}" initial="true">
-<checkbox bind="lock2048" label="${t('Lock 2048', '锁定 2048')}">
-<if when="{{ show2048 }}">
-<game-2048 label="2048" size="4" seed="7" disabled="{{ lock2048 }}">
-</if>
-`;
-}
