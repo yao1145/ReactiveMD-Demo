@@ -1,4 +1,4 @@
-<computed name="displayName" value="{{ trim(name) == '' ? 'This participant' : trim(name) }}">
+<computed name="displayName" value="{{ ifBlank(name, 'This participant') }}">
 <computed name="sessionMinutes" value="{{ pace == 'guided' ? 90 : 120 }}">
 
 # What shall we learn this weekend?
@@ -42,7 +42,7 @@ The fee covers the room and materials. If you choose an online session, keep you
 <checkbox bind="volunteer" label="I can help with check-in or materials">
 <textarea bind="notes" label="Anything else to arrange?" placeholder="For example: bringing your own photos, or needing larger-print materials">
 
-<data-table label="Your preparation list" rows="{{ topics }}" key="{{ item }}" max-rows="2">
+<data-table label="Your preparation list" empty="Choose a topic you want to try; the preparation list will appear here." rows="{{ topics }}" key="{{ item }}" max-rows="2">
 <column label="Topic" value="{{ item == 'photos' ? 'Phone photo organisation' : item == 'budget' ? 'Monthly spending sheet' : 'Personal essay' }}">
 <column label="Bring along" value="{{ item == 'photos' ? '10 photos you want to organise' : item == 'budget' ? 'A week of spending records' : 'A small moment you want to describe' }}">
 </data-table>
@@ -56,16 +56,12 @@ Topics selected: {{ len(topics) }}. Preferred approach: {{ pace == 'guided' ? 'a
 
 Materials: {{ written ? 'Please send written steps beforehand.' : 'An explanation during the session is enough.' }}
 
-Notes: {{ trim(notes) == '' ? 'None.' : trim(notes) }}
+Notes: {{ ifBlank(notes, 'None.') }}
 
 <if when="{{ volunteer }}">
 I can help with check-in or materials. Please let me know when to arrive.
 </if>
 </card>
-
-<if when="{{ len(topics) == 0 }}">
-<alert title="One more small choice">Choose the topic you most want to try so the organiser can prepare materials.</alert>
-</if>
 
 ## How will the session be confirmed?
 

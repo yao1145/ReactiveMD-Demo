@@ -1,4 +1,4 @@
-<computed name="displayName" value="{{ trim(name) == '' ? '这位同学' : trim(name) }}">
+<computed name="displayName" value="{{ ifBlank(name, '这位同学') }}">
 <computed name="sessionMinutes" value="{{ pace == 'guided' ? 90 : 120 }}">
 
 # 这个周末，一起学点什么？
@@ -42,7 +42,7 @@
 <checkbox bind="volunteer" label="愿意帮忙签到或整理材料">
 <textarea bind="notes" label="还有什么需要提前知道" placeholder="例如：想带自己的照片，或需要更大字号的材料">
 
-<data-table label="你的内容准备单" rows="{{ topics }}" key="{{ item }}" max-rows="2">
+<data-table label="你的内容准备单" empty="选一个感兴趣的主题，这里就会列出准备材料。" rows="{{ topics }}" key="{{ item }}" max-rows="2">
 <column label="内容" value="{{ item == 'photos' ? '手机照片整理' : item == 'budget' ? '月度开支表' : '生活小记' }}">
 <column label="建议带来" value="{{ item == 'photos' ? '10 张想整理的照片' : item == 'budget' ? '一周的开支记录' : '一个想记录的小片段' }}">
 </data-table>
@@ -56,16 +56,12 @@
 
 材料安排：{{ written ? '希望提前收到书面步骤。' : '现场讲解即可。' }}
 
-补充：{{ trim(notes) == '' ? '暂无。' : trim(notes) }}
+补充：{{ ifBlank(notes, '暂无。') }}
 
 <if when="{{ volunteer }}">
 我也愿意协助签到或整理材料，请组织者提前告诉我到场时间。
 </if>
 </card>
-
-<if when="{{ len(topics) == 0 }}">
-<alert title="还差一个小选择">选一项最想做的内容，组织者就能据此准备材料。</alert>
-</if>
 
 ## 接下来怎么定活动
 

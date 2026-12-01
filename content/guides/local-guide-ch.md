@@ -152,7 +152,7 @@
 可读日期：{{ formatDate('2026-02-02', 'zh-CN') }}
 ```
 
-`formatCurrency` 的参数依次是数值、货币代码、小数位和地区。`formatNumber`、`formatPercent`、`formatScientific` 的写法类似。`number(text)` 解析十进制或科学计数法文本，`string(value)` 把单个值转回文本。`join` 合并字符串或数字数组，`split` 生成数组，`range(start, end)` 生成不含终点的数字数组，`round(value, digits)` 按数值四舍五入，`dateAdd` 按天数或其他时间单位相加，`formatDate` 按支持的地区输出可读日期。
+`formatCurrency` 的参数依次是数值、货币代码、小数位和地区。`formatNumber`、`formatPercent`、`formatScientific` 的写法类似。`number(text)` 解析十进制或科学计数法文本，`string(value)` 把单个值转回文本。`join` 合并字符串或数字数组，`split` 生成数组，`range(start, end)` 生成不含终点的数字数组，`round(value, digits)` 按数值四舍五入，`dateAdd` 按天数或其他时间单位相加，`formatDate` 按支持的地区输出可读日期。`ifBlank(text, fallback)` 去除首尾空白后为空时返回 `fallback`，否则返回去除空白后的文本；`??` 只在左侧为 null 时取右侧，`0`、`false` 和空字符串照常保留。
 
 除零、类型错误或结果不是有限数字时，对应位置显示“无法计算”，其他内容继续更新。在 Markdown 表格中写逻辑或 `||` 时，要转义为 `\|\|`。
 
@@ -617,7 +617,7 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 | `computed` | `name`、`value` 必填 | 顶层计算值；可读控件、常量和其他计算值；不渲染 |
 | `const` | `name`、`value` 必填 | 顶层常量；只能读常量和内置常量；不渲染 |
 | `validation` | `when`、`message`、`fields` 必填 | 跨字段校验；失败时显示提示 |
-| `data-table` | `label`、`rows`、`key`、`searchable=false`、`sortable=false`、`page-size`、`max-rows=100`、`align=center`、`row-align`、`bind`、`initial`；子项 `column` | 从本地数组生成表格行；行内可用 `item`、`index`；`row-align` 设置正文行对齐 |
+| `data-table` | `label`、`rows`、`key`、`searchable=false`、`sortable=false`、`page-size`、`max-rows=100`、`align=center`、`row-align`、`empty`、`bind`、`initial`；子项 `column` | 从本地数组生成表格行；行内可用 `item`、`index`；`row-align` 设置正文行对齐；`empty` 替换数据为空时的默认占位文字 |
 | `column` | `label`、`value` 必填；`format=plain`、`digits`、`currency`、`locale`、`summary`、`align` | 生成表格或图表的列；单元格只输出文本；`summary=sum/average/count` 与 `align` 作用于生成表格 |
 
 ### 可视化

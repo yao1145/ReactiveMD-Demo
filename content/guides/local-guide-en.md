@@ -152,7 +152,7 @@ Due: {{ dateAdd('2026-01-30', 3) }}
 Readable: {{ formatDate('2026-02-02') }}
 ```
 
-`formatCurrency` takes a value, currency code, number of decimal places and locale. `formatNumber`, `formatPercent` and `formatScientific` follow the same pattern. `number(text)` parses decimal or scientific text, and `string(value)` converts a scalar to text. `join` combines a string or numeric array, `split` creates one, and `range(start, end)` creates a numeric array without the end value. `round(value, digits)` rounds numerically, `dateAdd` adds days or another supported time unit, and `formatDate` uses a supported locale.
+`formatCurrency` takes a value, currency code, number of decimal places and locale. `formatNumber`, `formatPercent` and `formatScientific` follow the same pattern. `number(text)` parses decimal or scientific text, and `string(value)` converts a scalar to text. `join` combines a string or numeric array, `split` creates one, and `range(start, end)` creates a numeric array without the end value. `round(value, digits)` rounds numerically, `dateAdd` adds days or another supported time unit, and `formatDate` uses a supported locale. `ifBlank(text, fallback)` returns `fallback` when the trimmed text is empty and the trimmed text otherwise; `??` takes the right side only when the left side is null, so `0`, `false` and empty strings pass through.
 
 Division by zero, a type error or a non-finite result shows "Unable to calculate" in that spot while other content keeps updating. In a Markdown table, escape logical OR `||` as `\|\|`.
 
@@ -617,7 +617,7 @@ Most interactive controls support `label`, optional `bind`, optional `initial` a
 | `computed` | `name`, `value` required | Top-level computed value; can read controls, constants and other computed values; not rendered |
 | `const` | `name`, `value` required | Top-level constant; can read only constants and built-in constants; not rendered |
 | `validation` | `when`, `message`, `fields` required | Cross-field validation; shows a message when it fails |
-| `data-table` | `label`, `rows`, `key`, `searchable=false`, `sortable=false`, `page-size`, `max-rows=100`, `align=center`, `row-align`, `bind`, `initial`; child `column` | Generates table rows from a local array; `item` and `index` are available in each row; `row-align` sets body-row alignment |
+| `data-table` | `label`, `rows`, `key`, `searchable=false`, `sortable=false`, `page-size`, `max-rows=100`, `align=center`, `row-align`, `empty`, `bind`, `initial`; child `column` | Generates table rows from a local array; `item` and `index` are available in each row; `row-align` sets body-row alignment; `empty` replaces the default placeholder when there are no rows |
 | `column` | `label`, `value` required; `format=plain`, `digits`, `currency`, `locale`, `summary`, `align` | A generated `data-table` or `chart` column; cells output text only; `summary=sum/average/count` and `align` apply to generated tables |
 
 ### Visualizations
