@@ -27,7 +27,6 @@ describe('document outline', () => {
     const headings = flattenOutline(outline(source));
     expect(new Set(headings.map(item => item.key)).size).toBe(3);
     expect(headings.map(item => source.slice(item.range.start, item.range.end))).toEqual(['# Same', '## Same', '## Same']);
-    expect(headings.map(item => item.index)).toEqual([0, 1, 2]);
   });
 
   it('tracks the enclosing section and handles documents without headings', () => {
@@ -53,6 +52,7 @@ describe('document outline', () => {
     ].join('\n');
     const headings = flattenOutline(outline(source)).slice(1);
     expect(headings.map(heading => heading.title)).toEqual(['North', 'South']);
+    expect(new Set(headings.map(heading => heading.nodeId)).size).toBe(2);
     expect(headings.map(({range}) => source.slice(range.start, range.end))).toEqual(calls);
   });
 });

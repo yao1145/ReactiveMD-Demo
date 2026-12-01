@@ -2,10 +2,10 @@ import { createLocalRuntime, type LocalDocument, type LocalNode, type LocalRunti
 
 export interface OutlineHeading {
   key: string;
+  nodeId: string;
   title: string;
   depth: number;
   range: SourceRange;
-  index: number;
   children: OutlineHeading[];
 }
 
@@ -38,7 +38,6 @@ function collectHeadings(nodes: readonly LocalNode[], runtime?: LocalRuntime): O
   const parents: OutlineHeading[] = [];
   const occurrences = new Map<string, number>();
   const pending = [...nodes].reverse();
-  let index = 0;
   while (pending.length) {
     const node = pending.pop()!;
     if (node.type === 'heading') {
@@ -50,7 +49,7 @@ function collectHeadings(nodes: readonly LocalNode[], runtime?: LocalRuntime): O
       const occurrence = occurrences.get(base) ?? 0;
       occurrences.set(base, occurrence + 1);
       const heading: OutlineHeading = {
-        key: `${base}:${occurrence}`, title, depth, range: node.macroUseRange ?? node.range, index: index++, children: [],
+        key: `${base}:${occurrence}`, nodeId: node.id, title, depth, range: node.macroUseRange ?? node.range, children: [],
       };
       (parent?.children ?? roots).push(heading);
       parents.push(heading);

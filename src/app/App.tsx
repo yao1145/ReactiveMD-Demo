@@ -8,7 +8,7 @@ import {
   createDiagnosticScope,
   type ScopedObservation,
 } from '../compilation/diagnostic-scope';
-import { SELECTION_KEY, browserStorage, savedItem, initialLanguage, initialExampleId, savedDraft, writeLibraryMode } from '../documents/workspace-storage';
+import { SELECTION_KEY, browserStorage, clearSavedDraft, savedItem, initialLanguage, initialExampleId, savedDraft, writeLibraryMode } from '../documents/workspace-storage';
 import { useDraftPersistence } from '../documents/use-draft-persistence';
 import {
   lazy,
@@ -480,11 +480,13 @@ export default function App() {
 
   const restoreExample = useCallback(() => {
     imageTask.current += 1;
+    flushSourceWrite();
+    clearSavedDraft(selectedExample, language);
     resetHtmlOptions();
     setExampleSource(null);
     setRuntimeDiagnostics([]);
     beginPreviewSession();
-  }, [resetHtmlOptions, setExampleSource, beginPreviewSession]);
+  }, [flushSourceWrite, selectedExample, language, resetHtmlOptions, setExampleSource, beginPreviewSession]);
 
   const resetInstance = useCallback(() => {
     setRuntimeDiagnostics([]);
@@ -1002,7 +1004,8 @@ export default function App() {
                           enableJavaScript: htmlOptions.enableJavaScript,
                         }}
                         reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
-                        onSourceNavigate={editorView === 'split' ? revealSource : undefined} />
+                        onSourceNavigate={editorView === 'split' ? revealSource : undefined}
+                        trackOutlineHeadings={sidebarOpen && sidebarTab === 'outline'} />
                     ) : !previewFailed && (
                       <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
                     )}

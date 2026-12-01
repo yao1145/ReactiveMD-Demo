@@ -128,6 +128,34 @@ try {
     await expect.poll(() => page.locator('#source-editor').evaluate(element => window.rmdEditorProbe.snapshot(element).start)).toBe(duplicateSource.lastIndexOf('## Same'));
     await closeSidebar();
 
+    if (width > 600) {
+      const macroCalls = [
+        '<use macro="heading" title="North">',
+        '<use macro="heading" title="South">',
+      ];
+      await replaceWorkbenchSource(page, [
+        '<!-- reactive-md: local-draft-4 + macros -->',
+        '# Rooms', '', ...macroCalls, '',
+        '<macro name="heading" params="title">', '## {{ title }}', '</macro>',
+      ].join('\n'));
+      await mode('Split').click();
+      await expect(stage.getByRole('heading', { name: 'South' })).toBeVisible();
+      const selection = () => page.locator('#source-editor').evaluate(element => {
+        const state = window.rmdEditorProbe.snapshot(element);
+        return state.value.slice(state.start, state.end);
+      });
+      await stage.getByRole('heading', { name: 'South' }).click();
+      await expect.poll(selection).toBe(macroCalls[1]);
+      await openOutline();
+      await outline.getByRole('button', { name: 'North', exact: true }).click();
+      await expect.poll(selection).toBe(macroCalls[0]);
+      await mode('Preview').click();
+      await outline.getByRole('button', { name: 'South', exact: true }).click();
+      await expect(stage.getByRole('heading', { name: 'South' })).toBeFocused();
+      await closeSidebar();
+      await mode('Edit').click();
+    }
+
     await replaceWorkbenchSource(page, source);
     await expect(stage).toHaveAttribute('aria-busy', 'false');
     await switchWorkbenchLanguage(page);

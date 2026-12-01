@@ -36,6 +36,14 @@ export function savedDraft(id: string, language: Language): string | null {
   return current ?? (language === 'en' ? savedItem(legacyDraftKey(id)) ?? null : null);
 }
 
+export function clearSavedDraft(id: string, language: Language) {
+  try {
+    const storage = browserStorage();
+    storage?.removeItem(draftKey(language, id));
+    if (language === 'en') storage?.removeItem(legacyDraftKey(id));
+  } catch { /* optional storage */ }
+}
+
 export function writeDraft(storage: Storage, language: Language, id: string, text: string) {
   storage.setItem(draftKey(language, id), text);
   // Mirror English drafts to the pre-localization key for older builds and

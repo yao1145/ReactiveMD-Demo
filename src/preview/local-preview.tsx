@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { notifyLocalRuntime, type Diagnostic, type LocalHtmlOptions, type LocalRuntime } from 'reactive-md';
 import { LocalDocumentView, type LocalReactConfig, type LocalSourceTarget } from 'reactive-md/react';
 import type { NetworkConfig } from 'reactive-md/runtime';
@@ -27,9 +27,10 @@ interface LocalPreviewProps {
   reactConfig?: LocalReactConfig;
   network?: NetworkConfig;
   onSourceNavigate?(target: LocalSourceTarget): void;
+  trackOutlineHeadings?: boolean;
 }
 
-export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, onDiagnostics, images, network, reactConfig = demoReactConfig, onSourceNavigate }: LocalPreviewProps) {
+export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, onDiagnostics, images, network, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
   const language = useLanguage();
   const copy = useCopy();
   const imageProps = useMemo(() => imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl]))), [images]);
@@ -94,6 +95,22 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
     flush: () => activeRef.current?.lease.runtime.services?.state.flush(),
   }), []);
 
+  const navigateToSource = useCallback((target: LocalSourceTarget) => {
+    if (!onSourceNavigate) return;
+    if (target.nodeType === 'heading' && instance?.document.macroConfigKey) {
+      const pending = [...instance.document.nodes];
+      while (pending.length) {
+        const node = pending.pop()!;
+        if (node.id === target.nodeId) {
+          onSourceNavigate({ ...target, range: node.macroUseRange ?? target.range });
+          return;
+        }
+        if (node.children) pending.push(...node.children);
+      }
+    }
+    onSourceNavigate(target);
+  }, [instance, onSourceNavigate]);
+
   if (initError) {
     return <div className="preview-error" role="alert">
       <h3>{copy.preview.startErrorTitle}</h3>
@@ -114,7 +131,7 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
       authorScriptPaused={authorScriptPaused || instance.document !== document}
       onDiagnostics={onDiagnostics}
       locale={language}
-      onSourceNavigate={onSourceNavigate}
+      onSourceNavigate={onSourceNavigate || trackOutlineHeadings ? navigateToSource : undefined}
     />
   );
 });

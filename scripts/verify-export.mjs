@@ -158,6 +158,7 @@ try {
     await clickWorkbenchAction(page, /^Export/);
     const output = page.getByRole('dialog');
     await output.getByRole('radio', { name: /^Static HTML/ }).check();
+    await expect(output.getByText('Static HTML uses the author initial values for private macro controls.', { exact: false })).toBeVisible();
     await output.getByRole('radio', { name: /Current preview state/ }).check();
     const staticDownload = page.waitForEvent('download');
     await output.getByRole('button', { name: 'Export HTML', exact: true }).click();

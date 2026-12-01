@@ -59,21 +59,9 @@ export function OutlineWorkspace({
 
   function previewHeadings(): Map<string, HTMLElement> {
     const article = root.current?.querySelector('.preview-stage > .local-document');
-    const elements = Array.from(article?.querySelectorAll<HTMLElement>('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]') ?? [])
+    const elements = Array.from(article?.querySelectorAll<HTMLElement>('[data-rmd-source-type="heading"][data-rmd-source-node]') ?? [])
       .filter(element => element.closest('.local-document') === article);
-    const ranges = new Map(elements.map(element => [element.dataset.rmdSourceStart, element]));
-    // Components may add their own headings. Only document anchors correspond
-    // to source headings, and a changed/conditional tree must never shift indices.
-    const anchored = elements.filter(element => element.id.startsWith('local-heading-'));
-    const result = new Map<string, HTMLElement>();
-    for (const heading of flat) {
-      const exact = ranges.get(String(heading.range.start));
-      const matches = anchored.length === flat.length ? [anchored[heading.index]]
-        : anchored.filter(element => element.tagName === `H${heading.depth}` && element.textContent?.trim() === heading.title);
-      const element = exact ?? (matches.length === 1 ? matches[0] : undefined);
-      if (element) result.set(heading.key, element);
-    }
-    return result;
+    return new Map(elements.map(element => [element.dataset.rmdSourceNode!, element]));
   }
 
   const sourcePosition = () => {
@@ -94,7 +82,7 @@ export function OutlineWorkspace({
       let next: string | null = flat[0]?.key ?? null;
       const elements = previewHeadings();
       for (const heading of flat) {
-        const element = elements.get(heading.key);
+        const element = elements.get(heading.nodeId);
         if (!element || !element.getClientRects().length) continue;
         if (element.getBoundingClientRect().top > top) break;
         next = heading.key;
@@ -127,8 +115,8 @@ export function OutlineWorkspace({
     setActive(heading.key);
     if (mode !== 'preview') editor.current?.selectRange(heading.range);
     if (mode !== 'edit') {
-      const element = previewHeadings().get(heading.key);
-      if (element) {
+      const element = previewHeadings().get(heading.nodeId);
+      if (element && !element.closest('[hidden]')) {
         for (let parent = element.parentElement; parent && parent !== root.current; parent = parent.parentElement) {
           if (parent instanceof HTMLDetailsElement) parent.open = true;
         }

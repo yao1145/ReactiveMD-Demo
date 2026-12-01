@@ -242,6 +242,8 @@ export function ExportDialog({
   const effectiveBaseline: BaselineChoice = currentState && compiledDocument
     ? baseline
     : 'initial';
+  const staticMacroState = format === 'static' && compiledDocument?.macroConfigKey
+    && Object.keys(compiledDocument.bindings).some(name => name.startsWith('@'));
   const compileProblem = compiledDocument
     ? null
     : pending
@@ -474,7 +476,9 @@ export function ExportDialog({
             />
             <span className="export-option-copy">
               <strong>{copy.currentPreview}</strong>
-              {currentState ? null : <span className="export-option-hint">{copy.currentUnavailable}</span>}
+              {!currentState
+                ? <span className="export-option-hint">{copy.currentUnavailable}</span>
+                : staticMacroState && <span className="export-option-hint">{copy.staticMacroState}</span>}
             </span>
           </label>
         </fieldset>

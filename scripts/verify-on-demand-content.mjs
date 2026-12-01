@@ -83,7 +83,24 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await saved.goto(baseURL);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
     expect(savedRequests.some(contentAsset('classroom.reactive'))).toBe(false);
-    await restoreWorkbenchExample(saved);
+    const classroom = contentAsset('classroom.reactive');
+    const { promise: release, resolve: releaseClassroom } = Promise.withResolvers();
+    await saved.route(classroom, async route => {
+      await release;
+      await route.continue();
+    });
+    try {
+      const requestedClassroom = saved.waitForRequest(request => classroom(request.url()));
+      await restoreWorkbenchExample(saved);
+      await requestedClassroom;
+      const drafts = await saved.evaluate(() => [
+        localStorage.getItem('reactive-md:local:source:classroom'),
+        localStorage.getItem('reactive-md:local:source:en:classroom'),
+      ]);
+      expect(drafts).toEqual([null, null]);
+    } finally {
+      releaseClassroom();
+    }
     await expect(saved.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
     expect(savedRequests.some(contentAsset('classroom.reactive'))).toBe(true);
   } finally {
