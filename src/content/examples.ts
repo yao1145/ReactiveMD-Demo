@@ -60,6 +60,14 @@ export const EXAMPLES: readonly PlaygroundExample[] = [
     ),
   },
   {
+    id: 'repair-desks', section: 'scenario',
+    title: 'Repair desks', titleZh: '维修工位',
+    loadSource: rawSources(
+      () => import('../../content/examples/local/scenarios/repair-desks.reactive.md?raw'),
+      () => import('../../content/examples/local/scenarios/repair-desks-zh.reactive.md?raw'),
+    ),
+  },
+  {
     id: 'features', section: 'feature',
     title: 'Repair day', titleZh: '社区维修日',
     loadSource: rawSources(
