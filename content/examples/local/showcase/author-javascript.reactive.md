@@ -1,4 +1,4 @@
-<!-- reactive-md: local-draft-3 -->
+<!-- reactive-md: local-draft-4 -->
 # Author JavaScript
 
 Try the stamp counter, then turn on **JavaScript** under **Developer tools → HTML**. The script sets the count to 3 and makes the increase button add two stamps. The decrease button still removes one.

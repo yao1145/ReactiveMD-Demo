@@ -8,6 +8,7 @@
 
 <const name="promoHalf" value="{{ 8 }}">
 <const name="volunteerSeats" value="{{ 4 }}">
+<const name="reminderDays" value="{{ ['7', '3', '1'] }}">
 <computed name="visitorSeats" value="{{ capacity - volunteerSeats }}">
 <computed name="datesReady" value="{{ signupClose != '' && eventDate != '' }}">
 <computed name="registrationInTime" value="{{ datesReady && dateCompare(signupClose, eventDate) <= 0 }}">
@@ -39,6 +40,7 @@
 <option value="dropin">直接到场</option>
 <option value="partner">合作机构转介</option>
 </select>
+<select bind="reminderLead" label="提前几天提醒访客" options="{{ reminderDays }}"></select>
 <date bind="eventDate" label="活动日期" initial="2026-11-14">
 <date bind="signupClose" label="报名截止" initial="2026-11-07">
 <slider bind="capacity" label="场地容量" initial="24" min="8" max="60">
@@ -54,8 +56,11 @@
 <badge tone="{{ registrationInTime ? 'success' : 'warning' }}">{{ !datesReady ? '请先选择两个日期' : registrationInTime ? '报名按计划截止' : '报名截止得太晚' }}</badge>
 
 <if when="{{ datesReady }}">
-从报名截止到开门，中间有 **{{ dateDiff(eventDate, signupClose) }}** 天。
+从报名截止到开门，中间有 **{{ dateDiff(eventDate, signupClose) }}** 天；场地会保留到 **{{ formatDate(dateAdd(eventDate, 1), 'zh-CN') }}**。提醒会在开门前 **{{ reminderLead }}** 天发出。
 </if>
+<else>
+两个日期都选好后，这里会显示倒计时和场地保留的最后一天。
+</else>
 
 <if when="{{ booking == 'form' }}">
 <alert title="提前发提醒">活动前一天发邮件，写清地址，并请访客尽量带上出故障的那个零件。</alert>
@@ -111,13 +116,13 @@
 <checkbox bind="toolKit" label="摆出共用工具箱" color="#167875">
 </panel>
 
-<data-table label="工位安排" rows="{{ stations }}" key="{{ item }}" max-rows="3">
+<data-table label="工位安排" rows="{{ stations }}" key="{{ item }}" bind="stationPick" initial="bikes" max-rows="3" searchable sortable page-size="2">
 <column label="工位" value="{{ item == 'bikes' ? '自行车' : item == 'electronics' ? '小家电' : item == 'textiles' ? '衣物与布艺' : '木家具' }}">
-<column label="负责人" value="{{ item == 'bikes' ? 'Sam' : item == 'electronics' ? 'Iris' : item == 'textiles' ? 'Noor' : 'Theo' }}">
+<column label="负责人" value="{{ item == 'bikes' ? 'Sam' : item == 'electronics' ? 'Iris' : item == 'textiles' ? 'Noor' : 'Theo' }}" summary="count">
 <column label="准备" value="{{ item == 'electronics' ? '给工位做 PAT 测试，并给备用线材贴标签' : item == 'textiles' ? '开门前穿好三台缝纫机' : item == 'furniture' ? '铺好防尘布，备齐夹具' : '检查停车架、打气筒和备用内胎' }}">
 </data-table>
 
-场上有 **{{ stationCount }}** 个工位。{{ pace == 'guided' ? '每位负责人照着同一份清单带教，访客能看见下一步做什么。' : '负责人会在工位之间走动，由分诊台记录谁还在等。' }}{{ toolKit ? '共用的工具箱摆在屋子中间。' : '各工位自带工具。' }}
+场上有 **{{ stationCount }}** 个工位，编号为 {{ stationCount == 0 ? '暂无' : join(range(1, stationCount + 1), '、') }}。当前选中：**{{ stationPick }}**。{{ pace == 'guided' ? '每位负责人照着同一份清单带教，访客能看见下一步做什么。' : '负责人会在工位之间走动，由分诊台记录谁还在等。' }}{{ toolKit ? '共用的工具箱摆在屋子中间。' : '各工位自带工具。' }}
 
 <if when="{{ contains(stations, 'electronics') }}">
 <alert tone="warning" title="预约 PAT 测试仪">小家电进工位前要先做便携电器安全测试。</alert>
@@ -152,15 +157,13 @@
 
 发出 **{{ formatNumber(promoReach * 100, 0, 'zh-CN') }}** 份传单时，模型预计会来 **{{ expectedVisitors }}** 位访客，占场地的 **{{ formatPercent(expectedVisitors / capacity, 0, 'zh-CN') }}**。宣传花费 **{{ formatCurrency(promoSpend, 'CNY', 2, 'zh-CN') }}**；茶点{{ refreshments ? '按计划人数' : '已关闭，因此' }}再增加 **{{ formatCurrency(refreshmentSpend, 'CNY', 2, 'zh-CN') }}**。
 
+<const name="costItems" value="{{ ['场地', '材料', '宣传', '茶点'] }}">
+
 <grid columns="2">
 <card title="图表">
-<chart bind="costRow" key="项目" kind="bar" title="各项支出" y-label="元">
-| 项目 | 费用 |
-| --- | ---: |
-| 场地 | {{ venueCost }} |
-| 材料 | {{ materialsCost }} |
-| 宣传 | {{ promoSpend }} |
-| 茶点 | {{ refreshmentSpend }} |
+<chart bind="costRow" key="项目" kind="bar" title="各项支出" y-label="元" rows="{{ costItems }}">
+<column label="项目" value="{{ item }}">
+<column label="费用" value="{{ item == '场地' ? venueCost : item == '材料' ? materialsCost : item == '宣传' ? promoSpend : refreshmentSpend }}" format="currency" digits="0">
 </chart>
 </card>
 <card title="明细表">
@@ -193,7 +196,7 @@ $$ y = \mathrm{capacity}\frac{x}{\mathrm{promoHalf}+x} $$
 <coordinate label="接待台位置（米）" bind-x="deskX" bind-y="deskY" initial-x="3" initial-y="4" x-min="0" x-max="10" y-min="0" y-max="10" step="0.5" color="#2563eb">
 </panel>
 
-接待台离入口 **{{ formatNumber(deskDistance, 1, 'zh-CN') }}** 米。靠近门口能让队伍留在室外，也给维修工位腾出空间。
+接待台离入口 **{{ round(deskDistance, 1) }}** 米。靠近门口能让队伍留在室外，也给维修工位腾出空间。
 
 <quiz type="number" label="把接待台放在 (3, 4)，它离入口有多远？" answer="5" tolerance="0.01" explanation="用勾股定理：3² + 4² 的平方根是 5。">
 </quiz>
@@ -207,9 +210,9 @@ $$ y = \mathrm{capacity}\frac{x}{\mathrm{promoHalf}+x} $$
 <if when="{{ quietLength >= 2 }}">
 <alert tone="success" title="预订侧屋">两个小时够做倾听陪伴，也能让一件布艺活慢慢收尾。</alert>
 </if>
-<if when="{{ quietLength < 2 }}">
+<else>
 <alert tone="warning" title="缩短侧屋安排">这个时段一次只约一位访客，把倾听陪伴挪到门厅。</alert>
-</if>
+</else>
 
 <section color="#45536f">
 入口保持畅通，给接待台标一个号码。<text color="#a2273a">**访客应该先看见队伍，再加入队伍。**</text>
@@ -299,6 +302,9 @@ $$ y = \mathrm{capacity}\frac{x}{\mathrm{promoHalf}+x} $$
 <if when="{{ openingReady }}">
 <alert tone="success" title="可以开门">开场检查全部完成；第一位访客坐下时启动工位计时器。</alert>
 </if>
+<else>
+<alert title="还在准备">开门前还有 {{ 4 - openingDoneCount }} 项开场检查要做。</alert>
+</else>
 
 <data-table label="已完成的开场检查" rows="{{ openingDone }}" key="{{ item }}" max-rows="4">
 <column label="检查" value="{{ item == 'item-1' ? '摆出工具箱' : item == 'item-2' ? '测试 PAT 工位' : item == 'item-3' ? '穿好缝纫机' : '标好接待台' }}">

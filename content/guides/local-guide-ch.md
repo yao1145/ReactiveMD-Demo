@@ -2,7 +2,7 @@
 
 在 Markdown 中加入控件，正文、计算结果和图表就会随读者的操作更新。打开[在线 Playground](https://yaozi.raricy.com/)，把示例粘贴到编辑器，在预览中直接试用。
 
-本文对应当前工作区，语法修订为 `local-draft-3`。多数章节先给一份可运行的示例，再解释其中的写法；联网提交需要宿主开放通道，示例放在 Playground 扩展组中的“比特币问卷”文档里，同一页还带 BTC/USDT 实时行情卡片。文末汇总全部组块。
+本文对应当前工作区，语法修订为 `local-draft-4`。多数章节先给一份可运行的示例，再解释其中的写法；联网提交需要宿主开放通道，示例放在 Playground 扩展组中的“比特币问卷”文档里，同一页还带 BTC/USDT 实时行情卡片。文末汇总全部组块。
 
 ## 1. 第一份交互文档
 
@@ -58,7 +58,7 @@
 
 输入控件都需要 `label`。需要读取控件的值时加 `bind`；控件不需要被正文或其他组件读取时，可以省略 `bind`，例如 `<timer label="专注计时" duration="60">` 仍然可以独立使用。
 
-参数名由英文字母、数字和下划线组成，以字母或下划线开头，区分大小写。`x`、`y`、`pi`、`e` 和内置函数名是保留名称。中文显示文字放在 `label` 中。
+参数名由英文字母、数字和下划线组成，以字母或下划线开头，区分大小写。`x`、`y`、`pi`、`e` 和较早的内置函数名是保留名称。draft-4 新增的七个辅助函数（`number`、`string`、`range`、`join`、`split`、`dateAdd`、`formatDate`）也可以用作参数名；写成 `name(` 时调用函数，单独写名称时读取参数。中文显示文字放在 `label` 中。
 
 多个控件共享参数时，类型必须相同。数字控件的 `min`、`max` 和 `step` 要一致，同一个参数只写一次显式 `initial`。
 
@@ -143,9 +143,16 @@
 四舍五入：{{ round(2.6) }}
 较小值：{{ min(3, 8) }}
 格式化金额：{{ formatCurrency(1234.5, 'CNY', 2, 'zh-CN') }}
+解析文本：{{ number('12.5') * 2 }}
+转回文本：{{ string(3) }}
+保留两位：{{ round(1.2345, 2) }}
+月份列表：{{ join(range(1, 4), '、') }}
+第二段：{{ split('甲,乙,丙', ',')[1] }}
+三天后：{{ dateAdd('2026-01-30', 3) }}
+可读日期：{{ formatDate('2026-02-02', 'zh-CN') }}
 ```
 
-`formatCurrency` 的参数依次是数值、货币代码、小数位和地区。`formatNumber`、`formatPercent`、`formatScientific` 的写法类似。
+`formatCurrency` 的参数依次是数值、货币代码、小数位和地区。`formatNumber`、`formatPercent`、`formatScientific` 的写法类似。`number(text)` 解析十进制或科学计数法文本，`string(value)` 把单个值转回文本。`join` 合并字符串或数字数组，`split` 生成数组，`range(start, end)` 生成不含终点的数字数组，`round(value, digits)` 按数值四舍五入，`dateAdd` 按天数或其他时间单位相加，`formatDate` 按支持的地区输出可读日期。
 
 除零、类型错误或结果不是有限数字时，对应位置显示“无法计算”，其他内容继续更新。在 Markdown 表格中写逻辑或 `||` 时，要转义为 `\|\|`。
 
@@ -188,6 +195,8 @@
 
 `option` 的 `value` 是公开给表达式的值，标签文字只负责显示。可以用 `initial` 指定默认选项的 `value`。
 
+选择类控件也可以用 `options="{{ 表达式 }}"` 从字符串数组读取选项，替代 `<option>` 子项。每个字符串同时作为值和显示文字，两种写法不能混用；第 6 节有一个例子。
+
 `multi-select` 的 `label` 必填，`max-selected` 限制最多选择几项。`checklist` 用 `[ ]` 和 `[x]` 标记初始状态，公开值是已勾选条目的数组。
 
 需要区间时用 `range-slider`，需要二维坐标时用 `coordinate`。它们分别用 `bind-start`/`bind-end` 和 `bind-x`/`bind-y` 公开两个数字。
@@ -209,9 +218,34 @@
 </chart>
 ```
 
-`kind` 默认为 `bar`，还支持 `line`、`area`、`scatter` 和 `donut`。单位放在 `y-label` 或表头中，单元格只写数字。
+`kind` 默认为 `bar`，还支持 `line`、`area`、`scatter`、`donut` 和 `pie`。单位放在 `y-label` 或表头中，单元格只写数字。
 
 图表会自动更新。需要搜索、排序和分页时，把同样的 Markdown 表格放进 `<table label="目录">...</table>`。
+
+### 生成行、格式与动态选项
+
+生成数据来自数组，而不是 Markdown 表格单元格。`data-table` 生成表格；`chart` 加上 `rows` 后也按同样方式生成。两者都为每一行提供 `item`（当前值）和 `index`（从 0 开始的位置）。
+
+```markdown
+<const name="months" value="{{ ['一月', '二月', '三月'] }}">
+
+<select bind="month" label="重点月份" options="{{ months }}"></select>
+
+<data-table label="费用计划" rows="{{ months }}" key="{{ item }}" bind="picked" searchable sortable page-size="2">
+<column label="月份" value="{{ item }}">
+<column label="费用" value="{{ index * 100 + 100 }}" format="currency" currency="CNY" digits="0" align="right">
+<column label="占比" value="{{ (index + 1) / 3 }}" format="percent" summary="average">
+</data-table>
+
+<chart kind="bar" title="每月费用" rows="{{ months }}">
+<column label="月份" value="{{ item }}">
+<column label="费用" value="{{ index * 100 + 100 }}" format="currency" currency="CNY" digits="0">
+</chart>
+```
+
+`data-table` 用 `searchable` 开启搜索、`sortable` 开启排序、`page-size` 开启分页。`key` 指定稳定的行值，选中一行会把该值写入 `picked`。带 `rows` 的 `chart` 读取 `<column>` 子项，不再读 Markdown 表格。列的 `format` 只改变显示文字，排序、图表数值和计算仍使用原始数字。`align` 为整张表或某一列设置固定对齐（`left`、`center`、`right`），表格默认 `center`；`row-align` 用完整 `{{ }}` 插值按正文行选择对齐，作用域内有 `item` 和 `index`。优先级为列 `align` 高于 `row-align`，`row-align` 高于表格 `align`；选择列单元格始终居中。给列加 `summary="sum"`、`summary="average"` 或 `summary="count"` 会按列格式显示汇总，没有数值单元格时平均值不显示。`options` 从字符串数组生成选择项：每个字符串同时作为值和显示文字，不能与 `<option>` 子项混用；单选控件在列表可用后自动选中第一项。
+
+这一版会格式化生成表格的列和图表读数；静态 Markdown 表格单元格和图表坐标轴仍按原文显示。
 
 ### 函数曲线
 
@@ -366,11 +400,16 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 人数达到 5 人，可以申请团体价格。
 </alert>
 </if>
+<else>
+<alert title="小团体">少于 5 人按标准价格计算。</alert>
+</else>
 ```
 
 `if` 的 `when` 必须是完整的布尔插值，写成 `when="{{ people >= 5 }}"`。条件为真时显示内部内容，为假时隐藏。
 
-`alert` 是一块提示，`tone` 可取 `info`、`success` 或 `warning`，默认 `info`。`title` 可选，正文继续使用 Markdown。
+`else` 是 else 分支，必须紧跟在同一个容器中的 `<if>` 之后；注释和空行可以隔开，其他内容不行。一个 `<if>` 最多配一个 `<else>`，需要更多分支时在分支内部再嵌套 `<if>`。
+
+`alert` 是一块提示，`tone` 可取 `info`、`success`、`warning` 或 `error`，默认 `info`。`title` 可选，正文继续使用 Markdown。
 
 ### accordion 与 disclosure
 
@@ -491,7 +530,7 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 ## 组块全集
 
-下面按用途列出 `local-draft-3` 基础预设的全部 49 个标签。无正文组件不写结束标签，容器必须显式闭合，行内组件可以放进句子，子项只能出现在指定父容器内，声明不渲染为界面。
+下面按用途列出 `local-draft-4` 基础预设的全部 52 个标签。无正文组件不写结束标签，容器必须显式闭合，行内组件可以放进句子，子项只能出现在指定父容器内，声明不渲染为界面。
 
 多数交互控件都支持 `label`、可选 `bind`、可选 `initial` 和动态 `disabled`。表中只列出常用的关键属性。
 
@@ -509,10 +548,10 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 | `checkbox` | `label`、`bind`、`initial`、`color` | 勾选框；布尔值，默认 `false` |
 | `date` | `label`、`bind`、`initial`、`min`、`max`、`required`（三者均可动态） | 日期；值为 `YYYY-MM-DD` 或空字符串 |
 | `counter` | `label`、`bind`、`initial`、`min=0`、`max`、`step=1` | 数字加减；自带减、加、恢复 |
-| `select` | `label`、`bind`、`initial`、`color`；子项 `option` | 下拉单选；默认第一项 |
-| `choices` | `label`、`bind`、`initial`、`color`；子项 `option` | 选项卡片单选 |
-| `radio-group` | `label`、`bind`、`initial`、`color`；子项 `option` | 单选按钮组 |
-| `multi-select` | `label`、`bind`、`initial`、`max-selected`、`color`；子项 `option` | 多选；值为字符串数组 |
+| `select` | `label`、`bind`、`initial`、`options`、`color`；子项 `option` | 下拉单选；默认第一项 |
+| `choices` | `label`、`bind`、`initial`、`options`、`color`；子项 `option` | 选项卡片单选 |
+| `radio-group` | `label`、`bind`、`initial`、`options`、`color`；子项 `option` | 单选按钮组 |
+| `multi-select` | `label`、`bind`、`initial`、`options`、`max-selected`、`color`；子项 `option` | 多选；值为字符串数组 |
 | `option` | `value` 必填；正文为显示文字 | 用于 `select`、`choices`、`radio-group`、`multi-select` 和 `quiz` |
 
 ### 自带操作与进度
@@ -537,6 +576,7 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 | `accordion` | `label`；子项 `disclosure` | 折叠条目组 |
 | `disclosure` | `label` 必填、`open=false` | 可展开条目；多个可同时打开 |
 | `if` | `when` 必填，完整布尔插值 | 条件显示；条件为假时隐藏 |
+| `else` | 无 | 另一分支；紧跟同一容器中的 `if` |
 
 ### 跳转与文字样式
 
@@ -559,7 +599,7 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 | 标签 | 主要属性 | 用途 |
 | --- | --- | --- |
-| `alert` | `title`、`tone=info/success/warning` | 提示块 |
+| `alert` | `title`、`tone=info/success/warning/error` | 提示块 |
 | `badge` | `tone=neutral/success/warning`、`color` | 状态标签；`tone` 可静态或动态 |
 | `tooltip` | `text` 必填 | 行内说明；悬停或键盘聚焦时显示 |
 
@@ -571,32 +611,32 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 | `computed` | `name`、`value` 必填 | 顶层计算值；可读控件、常量和其他计算值；不渲染 |
 | `const` | `name`、`value` 必填 | 顶层常量；只能读常量和内置常量；不渲染 |
 | `validation` | `when`、`message`、`fields` 必填 | 跨字段校验；失败时显示提示 |
-| `data-table` | `label`、`rows`、`key`、`max-rows=100`；子项 `column` | 从本地数组生成表格行；行内可用 `item`、`index` |
-| `column` | `label`、`value` 必填 | `data-table` 的列；单元格只输出文本 |
+| `data-table` | `label`、`rows`、`key`、`searchable=false`、`sortable=false`、`page-size`、`max-rows=100`、`align=center`、`row-align`、`bind`、`initial`；子项 `column` | 从本地数组生成表格行；行内可用 `item`、`index`；`row-align` 设置正文行对齐 |
+| `column` | `label`、`value` 必填；`format=plain`、`digits`、`currency`、`locale`、`summary`、`align` | 生成表格或图表的列；单元格只输出文本；`summary=sum/average/count` 与 `align` 作用于生成表格 |
 
 ### 可视化
 
 | 标签 | 主要属性 | 用途 |
 | --- | --- | --- |
 | `table` | `label`、`searchable=true`、`sortable=true`、`page-size=10`、`key`、`bind`、`initial` | 增强表格；正文为 Markdown 表格 |
-| `chart` | `kind=bar`、`title`、`x`、`y`、`x-label`、`y-label`、`key`、`bind`、`initial` | 图表；正文为 Markdown 表格 |
+| `chart` | `kind=bar`、`title`、`rows`、`max-rows=100`、`x`、`y`、`x-label`、`y-label`、`key`、`bind`、`initial` | 图表；正文为 Markdown 表格，设置 `rows` 后改为 `column` 子项 |
 | `plot` | `min=-10`、`max=10`、`points=200`、`label`、`x-label`、`y-label` | 函数曲线；`$$...$$` 公式块支持显式、参数、极坐标与隐式四种写法 |
 | `timeline` | `title`、`unit="分钟"` | 时间轴；正文表格使用 `事项`、`开始`、`时长`，可选 `说明` |
 | `diagram` | `label`、`bind`、`initial`、`direction=right/down`；子项 `node`、`edge` | 交互图解 |
 | `node` | `id` 必填且唯一、`label` 必填、`tone` 可动态 | 图解节点 |
 | `edge` | `from`、`to` 必填、`label` | 图解连线 |
 
-以上 49 个标签覆盖基础预设。`option`、`tab`、`disclosure`、`node`、`edge`、`step`、`column` 是结构子项，只能放在对应父容器内，不能单独使用。
+以上 52 个标签覆盖基础预设。`option`、`tab`、`gallery-item`、`disclosure`、`node`、`edge`、`step`、`column` 是结构子项，只能放在对应父容器内，不能单独使用。
 
-`table` 和 `chart` 的 `bind`、`initial` 需要同时提供 `key`，用于公开选中行的稳定标识。`plot` 的每个 `$$...$$` 块定义一条曲线，每个 `plot` 最多 16 条曲线。
+`table` 和 `chart` 的 `bind`、`initial` 需要同时提供 `key`，用于公开选中行的稳定标识。`data-table` 必须提供 `key`，其 `bind` 公开选中行的键。带 `rows` 的 `chart` 用 `column` 子项代替 Markdown 表格。`plot` 的每个 `$$...$$` 块定义一条曲线，每个 `plot` 最多 16 条曲线。
 
-另有 `<theme name="default">`，写在正文之前，用于选择整份文档的主题。它是文档级元数据，不计入 49 个标签。
+另有 `<theme name="default">`，写在正文之前，用于选择整份文档的主题。它是文档级元数据，不计入 52 个标签。
 
-默认模式还支持 P0 HTML 的 `div`、`span`、`p`、`h1` 至 `h6` 等元素。其中 `div`、`p` 和 `h1` 至 `h6` 接受静态 `align`（`left`、`center`、`right`、`justify`）。这些是 HTML 元素，不计入上面的 49 个标签。
+默认模式还支持 P0 HTML 的 `div`、`span`、`p`、`h1` 至 `h6` 等元素。其中 `div`、`p` 和 `h1` 至 `h6` 接受静态 `align`（`left`、`center`、`right`、`justify`）。这些是 HTML 元素，不计入上面的 52 个标签。
 
 ### 可选的网络组件
 
-联网提交额外安装 `reactive-md/plugins/network` 后，可使用一个官方可选标签。它可与任意基础预设一起使用，不计入上面的 49 个标签。
+联网提交额外安装 `reactive-md/plugins/network` 后，可使用一个官方可选标签。它可与任意基础预设一起使用，不计入上面的 52 个标签。
 
 | 标签 | 主要属性 | 用途 |
 | --- | --- | --- |

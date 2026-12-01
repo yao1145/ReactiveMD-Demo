@@ -1,4 +1,4 @@
-<!-- reactive-md: local-draft-3 -->
+<!-- reactive-md: local-draft-4 -->
 # 比特币问卷
 
 本页把 BTC/USDT 实时行情和一份联网问卷放在一起。页面涉及宿主开放的三条通道：`binance` 推送行情卡片，`answers` 提交你的回答，`results` 推送两块实时计票板。文档只写通道名；端点、请求头、校验、重连和内存存储都由宿主代码负责。

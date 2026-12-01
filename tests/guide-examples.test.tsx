@@ -17,7 +17,7 @@ describe('user guide live examples', () => {
       if (!result.ok) return;
       const nodes = result.document.nodes;
       const code = flatten(nodes).filter(node => node.type === 'code');
-      expect(code).toHaveLength(25);
+      expect(code).toHaveLength(26);
       expect(Object.values(guide.examples)).toEqual(code.map(node => node.value));
       for (const node of code) {
         const next = nodes[nodes.indexOf(node) + 1];

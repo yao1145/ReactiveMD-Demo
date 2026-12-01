@@ -8,6 +8,7 @@ One Saturday, one shared runbook. Set the brief, choose the programme, balance t
 
 <const name="promoHalf" value="{{ 8 }}">
 <const name="volunteerSeats" value="{{ 4 }}">
+<const name="reminderDays" value="{{ ['7', '3', '1'] }}">
 <computed name="visitorSeats" value="{{ capacity - volunteerSeats }}">
 <computed name="datesReady" value="{{ signupClose != '' && eventDate != '' }}">
 <computed name="registrationInTime" value="{{ datesReady && dateCompare(signupClose, eventDate) <= 0 }}">
@@ -39,6 +40,7 @@ The café borrows a room for one Saturday and runs from ten to three. Decide who
 <option value="dropin">Drop in</option>
 <option value="partner">Partner referral</option>
 </select>
+<select bind="reminderLead" label="Remind visitors (days before)" options="{{ reminderDays }}"></select>
 <date bind="eventDate" label="Event date" initial="2026-11-14">
 <date bind="signupClose" label="Registration closes" initial="2026-11-07">
 <slider bind="capacity" label="Room capacity" initial="24" min="8" max="60">
@@ -54,8 +56,11 @@ The café borrows a room for one Saturday and runs from ten to three. Decide who
 <badge tone="{{ registrationInTime ? 'success' : 'warning' }}">{{ !datesReady ? 'Choose both dates' : registrationInTime ? 'Registration closes in time' : 'Registration closes too late' }}</badge>
 
 <if when="{{ datesReady }}">
-There are **{{ dateDiff(eventDate, signupClose) }}** days between the deadline and the doors opening.
+There are **{{ dateDiff(eventDate, signupClose) }}** days between the deadline and the doors opening, and the room stays booked through **{{ formatDate(dateAdd(eventDate, 1)) }}**. Reminders go out **{{ reminderLead }}** days before the doors open.
 </if>
+<else>
+Choose both dates to see the countdown and the room's last booked day.
+</else>
 
 <if when="{{ booking == 'form' }}">
 <alert title="Send a reminder">Email everyone the day before with the address and a request to bring the part that failed if they have it.</alert>
@@ -111,13 +116,13 @@ Volunteers repair what they know. Pick up to three stations; the table below ass
 <checkbox bind="toolKit" label="Set out a shared tool kit" color="#167875">
 </panel>
 
-<data-table label="Station plan" rows="{{ stations }}" key="{{ item }}" max-rows="3">
+<data-table label="Station plan" rows="{{ stations }}" key="{{ item }}" bind="stationPick" initial="bikes" max-rows="3" searchable sortable page-size="2">
 <column label="Station" value="{{ item == 'bikes' ? 'Bicycles' : item == 'electronics' ? 'Small electronics' : item == 'textiles' ? 'Clothing and textiles' : 'Wooden furniture' }}">
-<column label="Lead" value="{{ item == 'bikes' ? 'Sam' : item == 'electronics' ? 'Iris' : item == 'textiles' ? 'Noor' : 'Theo' }}">
+<column label="Lead" value="{{ item == 'bikes' ? 'Sam' : item == 'electronics' ? 'Iris' : item == 'textiles' ? 'Noor' : 'Theo' }}" summary="count">
 <column label="Preparation" value="{{ item == 'electronics' ? 'PAT test the bench and label spare cables' : item == 'textiles' ? 'Thread three machines before doors open' : item == 'furniture' ? 'Clear a dust sheet and clamps' : 'Check stands, pumps and spare tubes' }}">
 </data-table>
 
-**{{ stationCount }}** station{{ stationCount == 1 ? '' : 's' }} on the floor. {{ pace == 'guided' ? 'Each lead works from the same checklist, so a visitor can see what happens next.' : 'Leads move between benches; the triage desk keeps track of who is waiting.' }} {{ toolKit ? 'The shared tool kit sits in the middle of the room.' : 'Each station brings its own tools.' }}
+**{{ stationCount }}** station{{ stationCount == 1 ? '' : 's' }} on the floor, numbered {{ stationCount == 0 ? 'none yet' : join(range(1, stationCount + 1), ', ') }}. Selection: **{{ stationPick }}**. {{ pace == 'guided' ? 'Each lead works from the same checklist, so a visitor can see what happens next.' : 'Leads move between benches; the triage desk keeps track of who is waiting.' }} {{ toolKit ? 'The shared tool kit sits in the middle of the room.' : 'Each station brings its own tools.' }}
 
 <if when="{{ contains(stations, 'electronics') }}">
 <alert tone="warning" title="Book the PAT tester">Electronics need a portable appliance test before they reach the bench.</alert>
@@ -152,15 +157,13 @@ Spending is **{{ formatCurrency(budgetUsed, 'USD', 2, 'en-US') }}** of the **{{ 
 
 At **{{ formatNumber(promoReach * 100, 0, 'en-US') }}** flyers, the model expects **{{ expectedVisitors }}** visitors: **{{ formatPercent(expectedVisitors / capacity, 0, 'en-US') }}** of the room. Promotion costs **{{ formatCurrency(promoSpend, 'USD', 2, 'en-US') }}**; refreshments add **{{ formatCurrency(refreshmentSpend, 'USD', 2, 'en-US') }}** for {{ refreshments ? 'the planned cups' : 'nothing, because the switch is off' }}.
 
+<const name="costItems" value="{{ ['Venue', 'Materials', 'Promotion', 'Refreshments'] }}">
+
 <grid columns="2">
 <card title="Chart view">
-<chart bind="costRow" key="Item" kind="bar" title="Spending by item" y-label="USD">
-| Item | Cost |
-| --- | ---: |
-| Venue | {{ venueCost }} |
-| Materials | {{ materialsCost }} |
-| Promotion | {{ promoSpend }} |
-| Refreshments | {{ refreshmentSpend }} |
+<chart bind="costRow" key="Item" kind="bar" title="Spending by item" y-label="USD" rows="{{ costItems }}">
+<column label="Item" value="{{ item }}">
+<column label="Cost" value="{{ item == 'Venue' ? venueCost : item == 'Materials' ? materialsCost : item == 'Promotion' ? promoSpend : refreshmentSpend }}" format="currency" digits="0">
 </chart>
 </card>
 <card title="Detail table">
@@ -193,7 +196,7 @@ The entrance is the origin of a ten-metre square. Put the welcome desk somewhere
 <coordinate label="Desk position (metres)" bind-x="deskX" bind-y="deskY" initial-x="3" initial-y="4" x-min="0" x-max="10" y-min="0" y-max="10" step="0.5" color="#2563eb">
 </panel>
 
-The desk sits **{{ formatNumber(deskDistance, 1, 'en-US') }}** metres from the entrance. A desk near the door keeps the queue outside and leaves the repair benches free.
+The desk sits **{{ round(deskDistance, 1) }}** metres from the entrance. A desk near the door keeps the queue outside and leaves the repair benches free.
 
 <quiz type="number" label="Place the desk at (3, 4). How far is it from the entrance?" answer="5" tolerance="0.01" explanation="Use the Pythagorean theorem: the square root of 3² + 4² is 5.">
 </quiz>
@@ -207,9 +210,9 @@ The side room is quiet for **{{ quietLength }}** hours, from **{{ quietStart }}:
 <if when="{{ quietLength >= 2 }}">
 <alert tone="success" title="Book the side room">Two hours is enough for listening help and a slow textile repair.</alert>
 </if>
-<if when="{{ quietLength < 2 }}">
+<else>
 <alert tone="warning" title="Keep the side room short">Use the window for one appointment at a time and move listening help to the foyer.</alert>
-</if>
+</else>
 
 <section color="#45536f">
 Keep the entrance clear and mark the desk with a number. <text color="#a2273a">**A visitor should see the queue before joining it.**</text>
@@ -299,6 +302,9 @@ Ready: **{{ openingDoneCount }} / 4**.
 <if when="{{ openingReady }}">
 <alert tone="success" title="Doors open">Every opening check is done; start the bench timer when the first visitor sits down.</alert>
 </if>
+<else>
+<alert title="Still setting up">{{ 4 - openingDoneCount }} opening check{{ openingDoneCount == 3 ? '' : 's' }} left before the doors open.</alert>
+</else>
 
 <data-table label="Finished opening checks" rows="{{ openingDone }}" key="{{ item }}" max-rows="4">
 <column label="Check" value="{{ item == 'item-1' ? 'Set out the tool kit' : item == 'item-2' ? 'Test the PAT bench' : item == 'item-3' ? 'Thread the sewing machines' : 'Mark the welcome desk' }}">

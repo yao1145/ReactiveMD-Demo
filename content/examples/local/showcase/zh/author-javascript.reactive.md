@@ -1,4 +1,4 @@
-<!-- reactive-md: local-draft-3 -->
+<!-- reactive-md: local-draft-4 -->
 # 作者 JavaScript
 
 先试试集章计数器，再到 **开发者工具 → HTML** 开启 **JavaScript**。脚本会把数量设为 3，并让增加按钮每次加两枚章。减少按钮仍每次减一枚。

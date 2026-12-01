@@ -1,4 +1,4 @@
-<!-- reactive-md: local-draft-3 -->
+<!-- reactive-md: local-draft-4 -->
 # Bitcoin questionnaire
 
 This page combines a live BTC/USDT quote with a network questionnaire. Three host-granted channels meet here: `binance` feeds the quote card, `answers` carries your reply, and `results` feeds the two live tallies. The document contains only the channel names; the host owns endpoints, request headers, validation, reconnect policy and the in-memory store.

@@ -2,7 +2,7 @@
 
 Add controls to Markdown, and the prose, calculations and charts update as the reader changes them. Open the [online Playground](https://yaozi.raricy.com/) and paste an example into the editor to try it in the preview.
 
-This guide uses the current working tree with syntax revision `local-draft-3`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Extensions group, which pairs the form with a live BTC/USDT quote. The complete tag reference is at the end.
+This guide uses the current working tree with syntax revision `local-draft-4`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Extensions group, which pairs the form with a live BTC/USDT quote. The complete tag reference is at the end.
 
 ## 1. Your first interactive document
 
@@ -58,7 +58,7 @@ Tags have two forms:
 
 Every input needs a `label`. Add `bind` when other content needs the value. When nothing reads the control, omit `bind`; for example, `<timer label="Focus" duration="60">` still works on its own.
 
-Parameter names use letters, digits and underscores, start with a letter or underscore, and are case-sensitive. `x`, `y`, `pi`, `e` and built-in function names are reserved. Put display text in `label`.
+Parameter names use letters, digits and underscores, start with a letter or underscore, and are case-sensitive. `x`, `y`, `pi`, `e` and the older built-in function names are reserved. The seven draft-4 helpers (`number`, `string`, `range`, `join`, `split`, `dateAdd`, `formatDate`) may also be parameter names; `name(` calls the function and a bare name reads the parameter. Put display text in `label`.
 
 Controls that share a parameter must have the same type. Numeric controls must also match `min`, `max` and `step`, and the parameter gets only one explicit `initial`.
 
@@ -143,9 +143,16 @@ Common functions work directly in prose:
 Rounded: {{ round(2.6) }}
 Smaller value: {{ min(3, 8) }}
 Formatted amount: {{ formatCurrency(1234.5, 'USD', 2, 'en-US') }}
+Parsed: {{ number('12.5') * 2 }}
+Text: {{ string(3) }}
+Rounded to 2 places: {{ round(1.2345, 2) }}
+Months: {{ join(range(1, 4), ', ') }}
+Second part: {{ split('a,b,c', ',')[1] }}
+Due: {{ dateAdd('2026-01-30', 3) }}
+Readable: {{ formatDate('2026-02-02') }}
 ```
 
-`formatCurrency` takes a value, currency code, number of decimal places and locale. `formatNumber`, `formatPercent` and `formatScientific` follow the same pattern.
+`formatCurrency` takes a value, currency code, number of decimal places and locale. `formatNumber`, `formatPercent` and `formatScientific` follow the same pattern. `number(text)` parses decimal or scientific text, and `string(value)` converts a scalar to text. `join` combines a string or numeric array, `split` creates one, and `range(start, end)` creates a numeric array without the end value. `round(value, digits)` rounds numerically, `dateAdd` adds days or another supported time unit, and `formatDate` uses a supported locale.
 
 Division by zero, a type error or a non-finite result shows "Unable to calculate" in that spot while other content keeps updating. In a Markdown table, escape logical OR `||` as `\|\|`.
 
@@ -188,6 +195,8 @@ When `initial` is omitted, defaults differ by control:
 
 An `option`'s `value` is the value exposed to expressions; the label text is display only. Set `initial` to an option's `value` to choose a different default.
 
+A selector can also take its options from a string array with `options="{{ expression }}"` instead of `<option>` children. Each string is both the value and the label, and the two forms cannot be combined; section 6 shows an example.
+
 `multi-select` requires `label`, and `max-selected` limits how many options the reader can choose. `checklist` uses `[ ]` and `[x]` for initial states and exposes an array of checked item IDs.
 
 Use `range-slider` for a range and `coordinate` for a two-dimensional point. They expose two numbers through `bind-start`/`bind-end` and `bind-x`/`bind-y`.
@@ -209,9 +218,34 @@ A chart reads a Markdown table. Put labels in the first column and write numeric
 </chart>
 ```
 
-`kind` defaults to `bar` and also accepts `line`, `area`, `scatter` and `donut`. Put units in `y-label` or the header; cells contain numbers only.
+`kind` defaults to `bar` and also accepts `line`, `area`, `scatter`, `donut` and `pie`. Put units in `y-label` or the header; cells contain numbers only.
 
 Charts update automatically. For search, sorting and paging, place the same Markdown table inside `<table label="Catalog">...</table>`.
+
+### Generated rows, formats and options
+
+Generated data comes from arrays instead of Markdown table cells. `data-table` builds a table, and `chart` does the same when you add `rows`. Both give each row `item` (the current value) and `index` (its position).
+
+```markdown
+<const name="months" value="{{ ['Jan', 'Feb', 'Mar'] }}">
+
+<select bind="month" label="Focus month" options="{{ months }}"></select>
+
+<data-table label="Fee plan" rows="{{ months }}" key="{{ item }}" bind="picked" searchable sortable page-size="2">
+<column label="Month" value="{{ item }}">
+<column label="Fee" value="{{ index * 100 + 100 }}" format="currency" digits="0" align="right">
+<column label="Share" value="{{ (index + 1) / 3 }}" format="percent" summary="average">
+</data-table>
+
+<chart kind="bar" title="Fee by month" rows="{{ months }}">
+<column label="Month" value="{{ item }}">
+<column label="Fee" value="{{ index * 100 + 100 }}" format="currency" digits="0">
+</chart>
+```
+
+`data-table` adds search with `searchable`, sorting with `sortable` and paging with `page-size`. `key` names the stable row value, and selecting a row writes it to `picked`. A `chart` with `rows` reads `<column>` children instead of a Markdown table. A column's `format` changes display text only; sorting, chart values and calculations still use the raw number. `align` sets a fixed alignment (`left`, `center` or `right`) for the table or one column; tables default to `center`. `row-align` picks each body row's alignment from a complete `{{ }}` expression with `item` and `index`. A column's `align` wins over `row-align`, which wins over the table's `align`; selection cells stay centered. `summary="sum"`, `summary="average"` or `summary="count"` adds a footer value in the column's format, and an average with no numeric cells shows nothing. `options` fills a selector from a string array: each string is both the value and the label, it cannot be combined with `<option>` children, and a single-choice selector takes the first option when the list becomes available.
+
+This version formats generated columns and chart readouts. Static Markdown table cells and chart axes keep their plain display.
 
 ### Function curves
 
@@ -366,11 +400,16 @@ These alignments work in the default mode without enabling CSS or extended HTML.
 At 5 or more people, you can request group pricing.
 </alert>
 </if>
+<else>
+<alert title="Small group">Standard pricing applies below five people.</alert>
+</else>
 ```
 
 `if` requires a complete boolean interpolation in `when`, such as `when="{{ people >= 5 }}"`. It shows its content when the condition is true and hides it when false.
 
-`alert` is a callout block. `tone` accepts `info`, `success` or `warning` and defaults to `info`. `title` is optional, and the body continues to use Markdown.
+`else` is the alternative branch. It must directly follow an `<if>` in the same container; comments and blank lines may separate them, but other content may not. An `<if>` accepts at most one `<else>`; nest another `<if>` inside a branch for more choices.
+
+`alert` is a callout block. `tone` accepts `info`, `success`, `warning` or `error` and defaults to `info`. `title` is optional, and the body continues to use Markdown.
 
 ### accordion and disclosure
 
@@ -491,7 +530,7 @@ Use inline code or code fences to show literal tags and expressions. Write `\{{ 
 
 ## Complete component reference
 
-The following tables list all 49 tags in the base `local-draft-3` presets, grouped by purpose. A no-body component has no closing tag, a container must close explicitly, an inline component can sit inside a sentence, a child tag belongs inside its parent, and a declaration does not render as interface content.
+The following tables list all 52 tags in the base `local-draft-4` presets, grouped by purpose. A no-body component has no closing tag, a container must close explicitly, an inline component can sit inside a sentence, a child tag belongs inside its parent, and a declaration does not render as interface content.
 
 Most interactive controls support `label`, optional `bind`, optional `initial` and dynamic `disabled`. The tables list the key attributes only. `number`/`slider` and `date` bounds and `required` may use one interpolation, such as `max="{{ rooms * 4 }}"`; narrowing a range keeps the current value and shows a field error instead of clamping it.
 
@@ -509,10 +548,10 @@ Most interactive controls support `label`, optional `bind`, optional `initial` a
 | `checkbox` | `label`, `bind`, `initial`, `color` | Checkbox; boolean, default `false` |
 | `date` | `label`, `bind`, `initial`, `min`, `max`, `required` (all three dynamic) | Date; value is `YYYY-MM-DD` or an empty string |
 | `counter` | `label`, `bind`, `initial`, `min=0`, `max`, `step=1` | Number stepper; built-in decrease, increase and reset |
-| `select` | `label`, `bind`, `initial`, `color`; child `option` | Dropdown single choice; first option by default |
-| `choices` | `label`, `bind`, `initial`, `color`; child `option` | Option-card single choice |
-| `radio-group` | `label`, `bind`, `initial`, `color`; child `option` | Radio button group |
-| `multi-select` | `label`, `bind`, `initial`, `max-selected`, `color`; child `option` | Multiple choice; value is an array of strings |
+| `select` | `label`, `bind`, `initial`, `options`, `color`; child `option` | Dropdown single choice; first option by default |
+| `choices` | `label`, `bind`, `initial`, `options`, `color`; child `option` | Option-card single choice |
+| `radio-group` | `label`, `bind`, `initial`, `options`, `color`; child `option` | Radio button group |
+| `multi-select` | `label`, `bind`, `initial`, `options`, `max-selected`, `color`; child `option` | Multiple choice; value is an array of strings |
 | `option` | `value` required; body is display text | Used by `select`, `choices`, `radio-group`, `multi-select` and `quiz` |
 
 ### Built-in actions and progress
@@ -537,6 +576,7 @@ Most interactive controls support `label`, optional `bind`, optional `initial` a
 | `accordion` | `label`; child `disclosure` | Accordion group |
 | `disclosure` | `label` required, `open=false` | Expandable item; multiple items can be open at once |
 | `if` | `when` required, complete boolean interpolation | Conditional display; hidden when the condition is false |
+| `else` | none | Alternative branch; directly follows an `if` in the same container |
 
 ### Jumps and inline text styles
 
@@ -571,32 +611,32 @@ Most interactive controls support `label`, optional `bind`, optional `initial` a
 | `computed` | `name`, `value` required | Top-level computed value; can read controls, constants and other computed values; not rendered |
 | `const` | `name`, `value` required | Top-level constant; can read only constants and built-in constants; not rendered |
 | `validation` | `when`, `message`, `fields` required | Cross-field validation; shows a message when it fails |
-| `data-table` | `label`, `rows`, `key`, `max-rows=100`; child `column` | Generates table rows from a local array; `item` and `index` are available in each row |
-| `column` | `label`, `value` required | A `data-table` column; cells output text only |
+| `data-table` | `label`, `rows`, `key`, `searchable=false`, `sortable=false`, `page-size`, `max-rows=100`, `align=center`, `row-align`, `bind`, `initial`; child `column` | Generates table rows from a local array; `item` and `index` are available in each row; `row-align` sets body-row alignment |
+| `column` | `label`, `value` required; `format=plain`, `digits`, `currency`, `locale`, `summary`, `align` | A generated `data-table` or `chart` column; cells output text only; `summary=sum/average/count` and `align` apply to generated tables |
 
 ### Visualizations
 
 | Tag | Key attributes | Purpose |
 | --- | --- | --- |
 | `table` | `label`, `searchable=true`, `sortable=true`, `page-size=10`, `key`, `bind`, `initial` | Enhanced table; body is a Markdown table |
-| `chart` | `kind=bar`, `title`, `x`, `y`, `x-label`, `y-label`, `key`, `bind`, `initial` | Chart; body is a Markdown table |
+| `chart` | `kind=bar`, `title`, `rows`, `max-rows=100`, `x`, `y`, `x-label`, `y-label`, `key`, `bind`, `initial` | Chart; body is a Markdown table, or `column` children when `rows` is set |
 | `plot` | `min=-10`, `max=10`, `points=200`, `label`, `x-label`, `y-label` | Function curves; `$$...$$` blocks accept explicit, parametric, polar and implicit forms |
 | `timeline` | `title`, `unit="minutes"` | Timeline; body table uses `Task`, `Start`, `Duration`, with optional `Notes` |
 | `diagram` | `label`, `bind`, `initial`, `direction=right/down`; children `node` and `edge` | Interactive diagram |
 | `node` | `id` required and unique, `label` required, `tone` can be dynamic | Diagram node |
 | `edge` | `from`, `to` required, `label` | Diagram edge |
 
-These 49 tags are the full set for the base presets. `option`, `tab`, `disclosure`, `node`, `edge`, `step` and `column` are structural children; they must appear inside their matching parent and cannot be used alone.
+These 52 tags are the full set for the base presets. `option`, `tab`, `gallery-item`, `disclosure`, `node`, `edge`, `step` and `column` are structural children; they must appear inside their matching parent and cannot be used alone.
 
-`table` and `chart` require `key` together with `bind` or `initial`; `key` identifies the selected row. Each `$$...$$` block in a `plot` defines one curve, with up to 16 curves per plot.
+`table` and `chart` require `key` together with `bind` or `initial`; `key` identifies the selected row. `data-table` always requires `key`, and its `bind` exposes the selected row key. A chart with `rows` takes one or more `column` children instead of a Markdown table. Each `$$...$$` block in a `plot` defines one curve, with up to 16 curves per plot.
 
-In addition, `<theme name="default">` before the body selects the document theme. It is document metadata and is not counted among the 49 tags.
+In addition, `<theme name="default">` before the body selects the document theme. It is document metadata and is not counted among the 52 tags.
 
-Default mode also supports P0 HTML elements such as `div`, `span`, `p` and `h1` through `h6`. Among them, `div`, `p` and `h1` through `h6` accept a static `align` value (`left`, `center`, `right` or `justify`). These are HTML elements, not part of the 49 tags above.
+Default mode also supports P0 HTML elements such as `div`, `span`, `p` and `h1` through `h6`. Among them, `div`, `p` and `h1` through `h6` accept a static `align` value (`left`, `center`, `right` or `justify`). These are HTML elements, not part of the 52 tags above.
 
 ### Optional network component
 
-Network submission adds one official optional tag, installed with `reactive-md/plugins/network`. It works with every base preset and is not part of the 49 tags above.
+Network submission adds one official optional tag, installed with `reactive-md/plugins/network`. It works with every base preset and is not part of the 52 tags above.
 
 | Tag | Key attributes | Purpose |
 | --- | --- | --- |
