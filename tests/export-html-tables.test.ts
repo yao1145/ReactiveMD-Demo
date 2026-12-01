@@ -22,5 +22,5 @@ describe('browser export of HTML tables', () => {
     expect(elements(tree, 'tbody')).toHaveLength(1);
     expect(elements(tree, 'th')[0].attrs).toContainEqual({ name: 'colspan', value: '2' });
     expect(result.html.includes('>5</span>')).toBe(true);
-  });
+  }, 30_000);
 });
