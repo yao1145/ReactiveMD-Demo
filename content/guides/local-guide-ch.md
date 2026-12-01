@@ -127,6 +127,7 @@
 | 算术 | `+ - * / %` | `people * 100` |
 | 比较 | `== != < <= > >=` | `people >= 5` |
 | 逻辑 | `! && \|\|` | `people > 0 && people < 10` |
+| 空值合并 | `a ?? b` | `picked ?? '还没有选择'` |
 | 条件 | `条件 ? 成立时的值 : 否则的值` | `annual ? 80 : 100` |
 | 函数 | 数学、字符串、日期和格式化函数 | `round(2.6)`、`len(topics)` |
 
@@ -243,7 +244,7 @@
 </chart>
 ```
 
-`data-table` 用 `searchable` 开启搜索、`sortable` 开启排序、`page-size` 开启分页。`key` 指定稳定的行值，选中一行会把该值写入 `picked`。带 `rows` 的 `chart` 读取 `<column>` 子项，不再读 Markdown 表格。列的 `format` 只改变显示文字，排序、图表数值和计算仍使用原始数字。`align` 为整张表或某一列设置固定对齐（`left`、`center`、`right`），表格默认 `center`；`row-align` 用完整 `{{ }}` 插值按正文行选择对齐，作用域内有 `item` 和 `index`。优先级为列 `align` 高于 `row-align`，`row-align` 高于表格 `align`；选择列单元格始终居中。给列加 `summary="sum"`、`summary="average"` 或 `summary="count"` 会按列格式显示汇总，没有数值单元格时平均值不显示。`options` 从字符串数组生成选择项：每个字符串同时作为值和显示文字，不能与 `<option>` 子项混用；单选控件在列表可用后自动选中第一项。
+`data-table` 用 `searchable` 开启搜索、`sortable` 开启排序、`page-size` 开启分页。静态 `empty` 替换数据为空时的默认占位文字；搜索没有匹配行时仍显示“没有匹配结果”。`key` 指定稳定的行值，选中一行会把该值写入 `picked`。带 `rows` 的 `chart` 读取 `<column>` 子项，不再读 Markdown 表格。列的 `format` 只改变显示文字，排序、图表数值和计算仍使用原始数字。`align` 为整张表或某一列设置固定对齐（`left`、`center`、`right`），表格默认 `center`；`row-align` 用完整 `{{ }}` 插值按正文行选择对齐，作用域内有 `item` 和 `index`。优先级为列 `align` 高于 `row-align`，`row-align` 高于表格 `align`；选择列单元格始终居中。给列加 `summary="sum"`、`summary="average"` 或 `summary="count"` 会按列格式显示汇总，没有数值单元格时平均值不显示。`options` 从字符串数组生成选择项：每个字符串同时作为值和显示文字，不能与 `<option>` 子项混用；单选控件在列表可用后自动选中第一项。
 
 这一版会格式化生成表格的列和图表读数；静态 Markdown 表格单元格和图表坐标轴仍按原文显示。
 

@@ -127,6 +127,7 @@ Common expression forms:
 | Arithmetic | `+ - * / %` | `people * 100` |
 | Comparison | `== != < <= > >=` | `people >= 5` |
 | Logic | `! && \|\|` | `people > 0 && people < 10` |
+| Nullish coalescing | `a ?? b` | `picked ?? 'Nothing picked yet'` |
 | Conditional | `condition ? valueWhenTrue : valueWhenFalse` | `annual ? 80 : 100` |
 | Functions | Math, string, date and formatting functions | `round(2.6)`, `len(topics)` |
 
@@ -243,7 +244,7 @@ Generated data comes from arrays instead of Markdown table cells. `data-table` b
 </chart>
 ```
 
-`data-table` adds search with `searchable`, sorting with `sortable` and paging with `page-size`. `key` names the stable row value, and selecting a row writes it to `picked`. A `chart` with `rows` reads `<column>` children instead of a Markdown table. A column's `format` changes display text only; sorting, chart values and calculations still use the raw number. `align` sets a fixed alignment (`left`, `center` or `right`) for the table or one column; tables default to `center`. `row-align` picks each body row's alignment from a complete `{{ }}` expression with `item` and `index`. A column's `align` wins over `row-align`, which wins over the table's `align`; selection cells stay centered. `summary="sum"`, `summary="average"` or `summary="count"` adds a footer value in the column's format, and an average with no numeric cells shows nothing. `options` fills a selector from a string array: each string is both the value and the label, it cannot be combined with `<option>` children, and a single-choice selector takes the first option when the list becomes available.
+`data-table` adds search with `searchable`, sorting with `sortable` and paging with `page-size`. A static `empty` replaces the default placeholder when there are no rows; a search that matches no row keeps the no-matching-results message. `key` names the stable row value, and selecting a row writes it to `picked`. A `chart` with `rows` reads `<column>` children instead of a Markdown table. A column's `format` changes display text only; sorting, chart values and calculations still use the raw number. `align` sets a fixed alignment (`left`, `center` or `right`) for the table or one column; tables default to `center`. `row-align` picks each body row's alignment from a complete `{{ }}` expression with `item` and `index`. A column's `align` wins over `row-align`, which wins over the table's `align`; selection cells stay centered. `summary="sum"`, `summary="average"` or `summary="count"` adds a footer value in the column's format, and an average with no numeric cells shows nothing. `options` fills a selector from a string array: each string is both the value and the label, it cannot be combined with `<option>` children, and a single-choice selector takes the first option when the list becomes available.
 
 This version formats generated columns and chart readouts. Static Markdown table cells and chart axes keep their plain display.
 
