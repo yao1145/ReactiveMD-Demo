@@ -171,6 +171,49 @@ try {
     await snapshot.close();
   });
 
+  await check('static HTML offers recovery when mixed range values are invalid', async () => {
+    const rangePage = await context.newPage();
+    const rangeSource = [
+      '<!-- reactive-md: local-draft-4 + macros -->',
+      '# Mixed range', '',
+      '<use macro="band" bind-low="lowerBound">', '',
+      '<macro name="band" outputs="low">',
+      '<range-slider label="Band" bind-start="low" bind-end="upperBound" min="0" max="10" initial-start="1" initial-end="3">',
+      '</macro>',
+    ].join('\n');
+    await rangePage.addInitScript(source => localStorage.setItem('reactive-md:local:source:en:classroom', source), rangeSource);
+    await rangePage.goto(`${baseURL}/?example=classroom`);
+    const start = rangePage.getByRole('slider', { name: 'Band Start', exact: true });
+    const end = rangePage.getByRole('slider', { name: 'Band End', exact: true });
+    for (let index = 0; index < 6; index += 1) await end.press('ArrowRight');
+    for (let index = 0; index < 6; index += 1) await start.press('ArrowRight');
+    await expect(start).toHaveAttribute('aria-valuenow', '7');
+    await expect(end).toHaveAttribute('aria-valuenow', '9');
+    await clickWorkbenchAction(rangePage, 'Show source');
+    await clickWorkbenchAction(rangePage, /^Export/);
+    const output = rangePage.getByRole('dialog');
+    await output.getByRole('radio', { name: /^Static HTML/ }).check();
+    await output.getByRole('radio', { name: /Current preview state/ }).check();
+    const download = output.getByRole('button', { name: 'Export HTML', exact: true });
+    await download.click();
+    await expect(output.getByRole('alert')).toContainText('Choose Author initial values for Static HTML or Interactive HTML to keep the current preview state.');
+    await output.getByRole('radio', { name: 'Author initial values', exact: true }).check();
+    const saved = rangePage.waitForEvent('download');
+    await download.click();
+    await saved;
+    await expect(output).toBeHidden();
+    await clickWorkbenchAction(rangePage, /^Export/);
+    await output.getByRole('radio', { name: /Current preview state/ }).check();
+    const interactive = rangePage.waitForEvent('download');
+    await download.click();
+    const interactivePath = path.join(artifacts, 'demo-export-range.html');
+    await (await interactive).saveAs(interactivePath);
+    await rangePage.goto(pathToFileURL(interactivePath).href);
+    await expect(start).toHaveAttribute('aria-valuenow', '7');
+    await expect(end).toHaveAttribute('aria-valuenow', '9');
+    await rangePage.close();
+  });
+
   await writeFile(path.join(artifacts, 'demo-export-results.json'), JSON.stringify({
     baseURL, checks, errors,
   }, null, 2));
@@ -178,7 +221,7 @@ try {
   await context.close();
 } finally {
   await browser.close();
-  for (const name of ['demo-export.state.json', 'demo-export.html', 'demo-export-static.html', 'demo-export-macros.html', 'demo-export-macros-static.html']) {
+  for (const name of ['demo-export.state.json', 'demo-export.html', 'demo-export-static.html', 'demo-export-macros.html', 'demo-export-macros-static.html', 'demo-export-range.html']) {
     await rm(path.join(artifacts, name), { force: true });
   }
 }

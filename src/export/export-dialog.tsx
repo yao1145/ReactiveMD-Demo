@@ -3,6 +3,7 @@ import {
   createLocalMacroStateFile,
   createLocalStateFile,
   localCompileOptionsKey,
+  resolveLocalState,
   serializeLocalState,
   type LocalCompileOptions,
   type LocalDocument,
@@ -285,12 +286,13 @@ export function ExportDialog({
       onObservation,
     });
     activeAttemptRef.current = attempt;
+    let state: LocalStateFile | undefined;
     try {
       const generator = { name: DEMO_GENERATOR_NAME, version: packageVersion };
       const values = effectiveBaseline === 'current' && currentState
         ? currentState
         : compiledDocument.initialState;
-      const state: LocalStateFile = createLocalStateFile(compiledDocument, values, generator);
+      state = createLocalStateFile(compiledDocument, values, generator);
       const macroState = mode === 'interactive' && effectiveBaseline === 'current' && compiledDocument.macroConfigKey
         ? createLocalMacroStateFile(compiledDocument, values)
         : undefined;
@@ -338,7 +340,17 @@ export function ExportDialog({
         ? [diagnostic, ...error.diagnostics]
         : [diagnostic];
       attempt.fail(diagnostic.code, diagnostics);
-      setBuildError(formatBuildError(error));
+      let message = formatBuildError(error);
+      if (staticMacroState && effectiveBaseline === 'current' && currentState && state
+        && diagnostics.some(item => item.messageKey === 'local.runtime.value.range-order')) {
+        try {
+          const macroState = createLocalMacroStateFile(compiledDocument, currentState);
+          if (resolveLocalState(compiledDocument, state, { macroState }).ok) {
+            message += ` ${copy.staticMacroRangeRecovery}`;
+          }
+        } catch { /* Show the original error if the full snapshot cannot be captured. */ }
+      }
+      setBuildError(message);
     } finally {
       if (activeAttemptRef.current === attempt) activeAttemptRef.current = null;
       if (task === taskRef.current) setBusy(false);

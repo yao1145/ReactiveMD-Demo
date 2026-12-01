@@ -66,6 +66,7 @@ export interface DemoCopy {
     currentPreview: string;
     currentUnavailable: string;
     staticMacroState: string;
+    staticMacroRangeRecovery: string;
     summaryLegend: string;
     summaryParameters: string;
     summaryImages: string;
@@ -226,6 +227,7 @@ const ENGLISH: DemoCopy = {
     currentUnavailable:
       'The current preview state is unavailable because no matching document is running.',
     staticMacroState: 'Static HTML uses the author initial values for private macro controls. Public parameters keep their preview values.',
+    staticMacroRangeRecovery: 'Choose Author initial values for Static HTML or Interactive HTML to keep the current preview state.',
     summaryLegend: 'Export summary',
     summaryParameters: 'Parameters',
     summaryImages: 'Images',
@@ -398,6 +400,7 @@ const CHINESE: DemoCopy = {
     currentPreview: '当前预览状态',
     currentUnavailable: '当前没有正在运行且匹配的文档，无法使用预览状态。',
     staticMacroState: '静态 HTML 中，宏内私有控件使用作者初值，公开参数保留当前预览值。',
+    staticMacroRangeRecovery: '请选择“作者初值”导出静态 HTML，或选择“交互 HTML”保留当前预览状态。',
     summaryLegend: '导出摘要',
     summaryParameters: '参数',
     summaryImages: '图片',
