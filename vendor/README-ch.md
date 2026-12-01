@@ -18,7 +18,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.9.3-f540cd38b5c2.tgz` | `reactive-md` | `0.9.3` |
+| `reactive-md-0.9.3-0174421562cf.tgz` | `reactive-md` | `0.9.3` |
 | `reactive-md-editor-0.2.1-335bde474d14.tgz` | `reactive-md-editor` | `0.2.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
@@ -38,7 +38,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 在包所属仓库中构建，使用带版本号和内容哈希的文件名复制到这里，更新 `package.json` 中的 `file:` 路径并重新生成 lockfile。当前的引擎与编辑器更新流程见 [docs/candidate-package-updates-ch.md](../docs/candidate-package-updates-ch.md)。
 
-引擎 0.9.3 候选包包含提交 `40de241` 中的生成数据视图与动态选项、`52a513f` 和 `2b71f67` 中的 `local-draft-4` 分支与表达式辅助函数、`097e61a` 中加固的行内脚本、`0e7b03e` 中的行内文字样式、`825d09a` 中的 `data-table` 平均值汇总、对齐和汇总行背景修复、`42a8897` 中的有界数组变换、`746b5eb` 中的宏功能、`6b4b114` 中的 `??` 空值合并与 `ifBlank` 辅助函数，以及 `3d57e7a` 中的 `data-table` 空状态占位。SHA256 为 `f540cd38b5c22d32e156a22d7b85480be451136d276d1ada1bd0ee26e7e115b1`。
+引擎 0.9.3 候选包包含提交 `40de241` 中的生成数据视图与动态选项、`52a513f` 和 `2b71f67` 中的 `local-draft-4` 分支与表达式辅助函数、`097e61a` 中加固的行内脚本、`0e7b03e` 中的行内文字样式、`825d09a` 中的 `data-table` 平均值汇总、对齐和汇总行背景修复、`42a8897` 中的有界数组变换、`746b5eb` 中的宏功能、`6b4b114` 中的 `??` 空值合并与 `ifBlank` 辅助函数及其 `393af22` 中的指南与 conformance 覆盖，以及 `3d57e7a` 中的 `data-table` 空状态占位。SHA256 为 `0174421562cfce27599545cd6212f8043833653b3ee9a90c12f4eeeaa98065e1`。
 
 编辑器 0.2.1 候选包由提交 `ab34cd6` 构建。分析 Worker 内置 `c50cbf1c2e00` 引擎候选包的字节。peer 范围为 `reactive-md@^0.9.2`。SHA256 为 `335bde474d14a14c9d59a5c3a669a6752bc39c02103991de367d7d0075fd97c1`。
 
