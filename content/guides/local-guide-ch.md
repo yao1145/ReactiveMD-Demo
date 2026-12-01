@@ -389,34 +389,24 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 这些对齐在默认模式下直接可用，不需要开启 CSS 或扩展 HTML。对齐使用 `align` 属性；`style` 和事件属性不会执行。
 
-### 用宏复用一组控件
-
-打开「工作坊教室」示例。文首的 `<!-- reactive-md: local-draft-4 + macros -->` 启用宏。两个 `<use>` 调用同一组控件，各有自己的座位数和场次。西教室通过 `bind-session="west"` 把场次公开给正文。
-
-修改东教室后，导出交互 HTML 并选择「当前预览」。下载的文件可以离线继续操作，重置东教室会恢复它的私有初值。
-
 ## 8. 高级功能
 
-### if 与 alert
+### if 与 else
 
 ```markdown
 <number bind="people" label="人数" initial="3" min="1" max="30">
 
 <if when="{{ people >= 5 }}">
-<alert tone="success" title="团体优惠">
 人数达到 5 人，可以申请团体价格。
-</alert>
 </if>
 <else>
-<alert title="小团体">少于 5 人按标准价格计算。</alert>
+少于 5 人按标准价格计算。
 </else>
 ```
 
 `if` 的 `when` 必须是完整的布尔插值，写成 `when="{{ people >= 5 }}"`。条件为真时显示内部内容，为假时隐藏。
 
 `else` 是 else 分支，必须紧跟在同一个容器中的 `<if>` 之后；注释和空行可以隔开，其他内容不行。一个 `<if>` 最多配一个 `<else>`，需要更多分支时在分支内部再嵌套 `<if>`。
-
-`alert` 是一块提示，`tone` 可取 `info`、`success`、`warning` 或 `error`，默认 `info`。`title` 可选，正文继续使用 Markdown。
 
 ### accordion 与 disclosure
 
@@ -450,6 +440,14 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 `jump` 创建行内跳转，`to` 写目标名称，不带前导 `#`。`appearance` 可取 `link` 或 `button`，默认 `link`。
 
 `anchor` 标记一个显式跳转目标，`id` 必填，在文档内唯一。`jump` 也可以指向标题自动生成的锚点，例如 `## 细节` 对应 `to="细节"`；标题重复时会自动加后缀，显式 `anchor` 的名称更容易控制。目标不存在或 ID 重复会产生编译错误。
+
+### 用宏复用一组控件
+
+打开「工作坊教室」示例。文首的 `<!-- reactive-md: local-draft-4 + macros -->` 启用宏。两个 `<use>` 调用同一组控件，各有自己的座位数和场次。西教室通过 `bind-session="west"` 把场次公开给正文。
+
+修改东教室后，导出交互 HTML 并选择「当前预览」。下载的文件可以离线继续操作，重置东教室会恢复它的私有初值。
+
+「维修工位」示例展示嵌套用法：`desk` 宏两次调用 `repair-counter`，把两个输出映射到文档参数，正文可以汇总每个工位。自行车上限由开关以表达式传入，两个工位各自保留计数。重置一个工位不影响另一个。
 
 ## 9. 其它功能
 
@@ -492,6 +490,16 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 ```
 
 `tooltip` 是行内说明，`text` 必填。读者用指针悬停或键盘聚焦时可以看到说明，适合补充一个短语或名称。
+
+### alert
+
+```markdown
+<alert tone="success" title="团体优惠">
+人数达到 5 人，可以申请团体价格。
+</alert>
+```
+
+`alert` 是一块提示，`tone` 可取 `info`、`success`、`warning` 或 `error`，默认 `info`。`title` 可选，正文继续使用 Markdown。
 
 ## 10. 联网提交
 
