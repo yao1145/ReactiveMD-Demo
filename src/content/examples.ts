@@ -68,6 +68,14 @@ export const EXAMPLES: readonly PlaygroundExample[] = [
     ),
   },
   {
+    id: 'workshop-macros', section: 'reference',
+    title: 'Workshop rooms', titleZh: '工作坊教室',
+    loadSource: rawSources(
+      () => import('../../content/examples/local/showcase/workshop-macros.reactive.md?raw'),
+      () => import('../../content/examples/local/showcase/zh/workshop-macros.reactive.md?raw'),
+    ),
+  },
+  {
     id: 'sci-fi-theme', section: 'reference',
     title: 'Sci-fi theme', titleZh: '科幻主题',
     loadSource: rawSources(

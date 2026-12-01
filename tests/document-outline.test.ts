@@ -44,4 +44,15 @@ describe('document outline', () => {
     const after = flattenOutline(outline('New intro\n\n# Root\n\nMore text\n\n## Child'));
     expect(after.map(item => item.key)).toEqual(before.map(item => item.key));
   });
+
+  it('lists the headings for each macro call under their rendered titles', () => {
+    const calls = ['<use macro="card" title="North">', '<use macro="card" title="South">'];
+    const source = [
+      '<!-- reactive-md: local-draft-4 + macros -->', '# Rooms', '',
+      ...calls, '<macro name="card" params="title">', '## {{ title }}', '</macro>',
+    ].join('\n');
+    const headings = flattenOutline(outline(source)).slice(1);
+    expect(headings.map(heading => heading.title)).toEqual(['North', 'South']);
+    expect(headings.map(({range}) => source.slice(range.start, range.end))).toEqual(calls);
+  });
 });

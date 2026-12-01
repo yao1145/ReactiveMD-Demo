@@ -107,6 +107,69 @@ try {
     await staticPage.close();
   });
 
+  await check('macro state restores before offline hydration and resets to author defaults', async () => {
+    await page.goto(`${baseURL}/?example=workshop-macros`);
+    const east = page.getByRole('region', { name: 'East room', exact: true });
+    const west = page.getByRole('region', { name: 'West room', exact: true });
+    await east.getByLabel('Reserved seats').fill('7');
+    await east.getByLabel('Reserved seats').press('Tab');
+    await expect(east).toContainText('Reserved 7 seats.');
+    await expect(west).toContainText('Reserved 1 seats.');
+    await page.getByLabel('Evening sessions').click();
+    await expect(page.locator('.local-document')).toContainText('West room selected Book repair.');
+    await clickWorkbenchAction(page, 'Show source');
+    await clickWorkbenchAction(page, /^Export/);
+    const macroDialog = page.getByRole('dialog');
+    await macroDialog.getByRole('radio', { name: /^Interactive HTML/ }).check();
+    await macroDialog.getByRole('radio', { name: /Current preview state/ }).check();
+    const downloadPromise = page.waitForEvent('download');
+    await macroDialog.getByRole('button', { name: 'Export HTML', exact: true }).click();
+    const macroPath = path.join(artifacts, 'demo-export-macros.html');
+    await (await downloadPromise).saveAs(macroPath);
+    const url = pathToFileURL(macroPath).href;
+    const staticContext = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const first = await staticContext.newPage();
+      await first.goto(url);
+      await expect(first.getByRole('region', { name: 'East room', exact: true })).toContainText('Reserved 7 seats.');
+    } finally {
+      await staticContext.close();
+    }
+    const restored = await context.newPage();
+    const offlineErrors = [];
+    const network = [];
+    restored.on('pageerror', error => offlineErrors.push(error.message));
+    restored.on('console', message => {
+      if (message.type() === 'error') offlineErrors.push(message.text());
+    });
+    restored.on('request', request => {
+      if (/^https?:/i.test(request.url())) network.push(request.url());
+    });
+    await restored.goto(url);
+    const restoredEast = restored.getByRole('region', { name: 'East room', exact: true });
+    await expect(restoredEast.getByLabel('Reserved seats')).toHaveValue('7');
+    await restored.getByRole('button', { name: 'Reset East room', exact: true }).click();
+    await expect(restoredEast.getByLabel('Reserved seats')).toHaveValue('1');
+    await expect(restored.locator('.local-document')).toContainText('West room selected Book repair.');
+    expect(offlineErrors).toEqual([]);
+    expect(network).toEqual([]);
+    await restored.close();
+
+    await clickWorkbenchAction(page, /^Export/);
+    const output = page.getByRole('dialog');
+    await output.getByRole('radio', { name: /^Static HTML/ }).check();
+    await output.getByRole('radio', { name: /Current preview state/ }).check();
+    const staticDownload = page.waitForEvent('download');
+    await output.getByRole('button', { name: 'Export HTML', exact: true }).click();
+    const staticPath = path.join(artifacts, 'demo-export-macros-static.html');
+    await (await staticDownload).saveAs(staticPath);
+    const snapshot = await context.newPage();
+    await snapshot.goto(pathToFileURL(staticPath).href);
+    await expect(snapshot.getByRole('region', { name: 'East room', exact: true })).toContainText('Reserved 1 seats.');
+    await expect(snapshot.locator('.local-document')).toContainText('West room selected Book repair.');
+    await snapshot.close();
+  });
+
   await writeFile(path.join(artifacts, 'demo-export-results.json'), JSON.stringify({
     baseURL, checks, errors,
   }, null, 2));
@@ -114,7 +177,7 @@ try {
   await context.close();
 } finally {
   await browser.close();
-  for (const name of ['demo-export.state.json', 'demo-export.html', 'demo-export-static.html']) {
+  for (const name of ['demo-export.state.json', 'demo-export.html', 'demo-export-static.html', 'demo-export-macros.html', 'demo-export-macros-static.html']) {
     await rm(path.join(artifacts, name), { force: true });
   }
 }

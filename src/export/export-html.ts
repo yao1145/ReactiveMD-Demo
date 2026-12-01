@@ -1,5 +1,6 @@
 import { createElement } from 'react';
 import {
+  applyLocalState,
   compileLocal,
   createLocalRuntime,
   createShareableHtml,
@@ -7,6 +8,7 @@ import {
   type Diagnostic,
   type LocalCompileOptions,
   type LocalDocument,
+  type LocalMacroStateFile,
   type LocalNode,
   type LocalStateFile,
   type LocalValue,
@@ -32,6 +34,7 @@ export interface ShareableHtmlBuildOptions {
   onStage?: (stage: ShareableHtmlStage) => void;
   source: string;
   state: LocalStateFile;
+  macroState?: LocalMacroStateFile;
   mode: ShareableHtmlMode;
   locale?: 'en' | 'zh';
   colorScheme?: ShareableColorScheme;
@@ -80,7 +83,8 @@ export function documentUsesExtensionBundle(
   if (!document) return false;
   const { config } = getDemoHost(componentMode);
   return Boolean(
-    document.extensions?.components.length
+    document.macroConfigKey
+    || document.extensions?.components.length
     || config.themes.some(theme => theme.name === document.theme),
   );
 }
@@ -498,7 +502,8 @@ export async function buildShareableHtml(
     );
   }
 
-  const baseline = resolveLocalStateBaseline(document, state);
+  const macroState = mode === 'interactive' ? options.macroState : undefined;
+  const baseline = resolveLocalStateBaseline(document, state, macroState);
   if (!baseline.ok) {
     throw new ShareableHtmlBuildError(
       'The selected state does not match this document.',
@@ -536,6 +541,10 @@ export async function buildShareableHtml(
   const runtime = createLocalRuntime(baseline.baseline.document);
   let staticMarkup: string;
   try {
+    if (macroState !== undefined) {
+      const errors = applyLocalState(runtime, state, { macroState });
+      if (errors.length) throw new ShareableHtmlBuildError('The macro state could not be restored.', errors);
+    }
     const { renderToString } = await import('react-dom/server');
     // `staticFirst` keeps the server markup identical to the interactive
     // hydration pass, so the single-file export shows a static first screen.
@@ -568,6 +577,7 @@ export async function buildShareableHtml(
     title,
     source,
     state,
+    macroState,
     staticMarkup,
     css,
     mode,

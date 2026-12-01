@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  createLocalMacroStateFile,
   createLocalStateFile,
   localCompileOptionsKey,
   serializeLocalState,
@@ -288,10 +289,14 @@ export function ExportDialog({
         ? currentState
         : compiledDocument.initialState;
       const state: LocalStateFile = createLocalStateFile(compiledDocument, values, generator);
+      const macroState = mode === 'interactive' && effectiveBaseline === 'current' && compiledDocument.macroConfigKey
+        ? createLocalMacroStateFile(compiledDocument, values)
+        : undefined;
       const colorScheme: ShareableColorScheme = dark ? 'dark' : 'light';
       const result = await buildShareableHtml({
         source,
         state,
+        macroState,
         mode,
         locale: language,
         colorScheme,

@@ -1,4 +1,4 @@
-import type { LocalDocument, LocalNode, SourceRange } from 'reactive-md';
+import { createLocalRuntime, type LocalDocument, type LocalNode, type LocalRuntime, type SourceRange } from 'reactive-md';
 
 export interface OutlineHeading {
   key: string;
@@ -9,18 +9,35 @@ export interface OutlineHeading {
   children: OutlineHeading[];
 }
 
-function headingText(node: LocalNode): string {
+function headingText(node: LocalNode, runtime?: LocalRuntime): string {
   if (node.type === 'image') return node.alt ?? '';
   if (node.type === 'break') return ' ';
-  return (node.value ?? '') + (node.children ?? []).map(headingText).join('');
+  if (node.type === 'interpolation' && runtime) {
+    try {
+      const value = runtime.evaluate(node.value ?? '');
+      return value === null || Array.isArray(value) ? '' : String(value);
+    } catch {
+      return runtime.document.source.slice(node.range.start, node.range.end);
+    }
+  }
+  return (node.value ?? '') + (node.children ?? []).map(child => headingText(child, runtime)).join('');
 }
 
 /** Use the compiled syntax tree so code, escaped headings and fallback text stay out. */
 export function documentOutline(document: LocalDocument | null): OutlineHeading[] {
+  const runtime = document?.macroConfigKey ? createLocalRuntime(document) : undefined;
+  try {
+    return collectHeadings(document?.nodes ?? [], runtime);
+  } finally {
+    runtime?.dispose();
+  }
+}
+
+function collectHeadings(nodes: readonly LocalNode[], runtime?: LocalRuntime): OutlineHeading[] {
   const roots: OutlineHeading[] = [];
   const parents: OutlineHeading[] = [];
   const occurrences = new Map<string, number>();
-  const pending = [...(document?.nodes ?? [])].reverse();
+  const pending = [...nodes].reverse();
   let index = 0;
   while (pending.length) {
     const node = pending.pop()!;
@@ -28,12 +45,12 @@ export function documentOutline(document: LocalDocument | null): OutlineHeading[
       const depth = node.depth ?? 1;
       while (parents.length && parents[parents.length - 1].depth >= depth) parents.pop();
       const parent = parents[parents.length - 1];
-      const title = headingText(node).replace(/\s+/g, ' ').trim();
+      const title = headingText(node, node.macroUseRange ? runtime : undefined).replace(/\s+/g, ' ').trim();
       const base = `${parent?.key ?? ''}/${encodeURIComponent(title)}`;
       const occurrence = occurrences.get(base) ?? 0;
       occurrences.set(base, occurrence + 1);
       const heading: OutlineHeading = {
-        key: `${base}:${occurrence}`, title, depth, range: node.range, index: index++, children: [],
+        key: `${base}:${occurrence}`, title, depth, range: node.macroUseRange ?? node.range, index: index++, children: [],
       };
       (parent?.children ?? roots).push(heading);
       parents.push(heading);

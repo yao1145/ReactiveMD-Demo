@@ -3,7 +3,7 @@ import { compileLocal, createLocalRuntime } from 'reactive-md';
 import { EXAMPLES, DEFAULT_EXAMPLE_ID, exampleSource, localizedExample, localizedExamples } from '../src/content/examples';
 import { host, examples as extensionExamples } from '../extensions';
 
-const BUILTIN_COUNT = 12;
+const BUILTIN_COUNT = 13;
 
 function loadExample(id: string, language: 'en' | 'zh') {
   const example = EXAMPLES.find((item) => item.id === id);
@@ -24,7 +24,7 @@ describe('playground local documents consumed through the public package', () =>
     expect(builtins.filter(example => example.section === 'scenario').map(example => example.id)).toEqual(['classroom', 'proposal', 'minimal-budget', 'survey', 'blog']);
     expect(builtins.filter((example) => example.section === 'feature').map((example) => example.id))
       .toEqual(['features']);
-    expect(builtins.filter((example) => example.section === 'reference').map((example) => example.id)).toEqual(['sci-fi-theme', 'author-css', 'author-javascript', 'extended-html', 'network-questionnaire']);
+    expect(builtins.filter((example) => example.section === 'reference').map((example) => example.id)).toEqual(['workshop-macros', 'sci-fi-theme', 'author-css', 'author-javascript', 'extended-html', 'network-questionnaire']);
     expect(builtins.filter((example) => example.section === 'debug').map((example) => example.id)).toEqual(['diagnostics']);
     expect(EXAMPLES.some((example) => example.id === DEFAULT_EXAMPLE_ID)).toBe(true);
   });

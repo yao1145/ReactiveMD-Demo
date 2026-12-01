@@ -388,6 +388,12 @@ Monthly cost: **{{ people * (annual ? 80 : 100) }} USD**.
 
 These alignments work in the default mode without enabling CSS or extended HTML. Use the `align` attribute; `style` and event attributes do not run.
 
+### Reuse a group of controls with a macro
+
+Open the Workshop rooms example. Its first line, `<!-- reactive-md: local-draft-4 + macros -->`, enables macros. Two calls use the same group of controls, each with its own seat count and session. The west room exposes its session to the rest of the document through `bind-session="west"`.
+
+Change the east room, then export interactive HTML with the current preview selected. The downloaded file retains those values offline. Resetting the east room restores its private defaults.
+
 ## 8. Advanced features
 
 ### if and alert
