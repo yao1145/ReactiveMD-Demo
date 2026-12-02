@@ -2,7 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This repository builds with `reactive-md@0.9.3` and `reactive-md-editor@0.2.1` from the tarballs pinned in `vendor/`.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This repository builds with `reactive-md@0.10.0` and `reactive-md-editor@0.3.0` from the tarballs pinned in `vendor/`.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
@@ -43,7 +43,7 @@ and a downloaded file as `ok`.
 
 The games and the theme that the site renders are the directories in [plugin/](plugin/README.md) and [theme/](theme/README.md). The installed game and theme tarballs verify that an npm consumer discovers and compiles those packages; the site imports none of them.
 
-The engine and editor arrive as tarballs under `vendor/` (`reactive-md` 0.9.3 and `reactive-md-editor` 0.2.1). See the [package inventory and hashes](vendor/README.md) and the [candidate update procedure](docs/candidate-package-updates-en.md).
+The engine and editor arrive as tarballs under `vendor/`. See the [package inventory and hashes](vendor/README.md) and the [candidate update procedure](docs/candidate-package-updates-en.md).
 
 The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that declare
 `<theme name="sci-fi">` render in the preview, the editor and the offline export.

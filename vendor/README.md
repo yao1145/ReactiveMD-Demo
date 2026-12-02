@@ -18,8 +18,8 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.9.3-0174421562cf.tgz` | `reactive-md` | `0.9.3` |
-| `reactive-md-editor-0.2.1-335bde474d14.tgz` | `reactive-md-editor` | `0.2.1` |
+| `reactive-md-0.10.0-3601de2a2ef8.tgz` | `reactive-md` | `0.10.0` |
+| `reactive-md-editor-0.3.0-552d27ee9955.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -38,8 +38,8 @@ The game packages declare a `reactive-md` peer range of `^0.8.0-next.0` and a Re
 
 Build the package in its own repository, copy the output here with the versioned, content-addressed filename, update the `file:` path in `package.json` and regenerate the lockfile. [docs/candidate-package-updates-en.md](../docs/candidate-package-updates-en.md) records the current engine and editor procedure.
 
-The engine 0.9.3 candidate contains the generated data views and dynamic choices from `40de241`, the `local-draft-4` branch and expression helpers from `52a513f` and `2b71f67`, the hardened inline scripts from `097e61a`, the inline typography from `0e7b03e`, the `data-table` average summaries, alignment and summary footer background fix from `825d09a`, the bounded array transforms from `42a8897`, the macro functionality from `746b5eb`, the `??` nullish coalescing and `ifBlank` helper from `6b4b114` with their guide and conformance coverage from `393af22`, and the `data-table` empty placeholder from `3d57e7a`. Its SHA256 is `0174421562cfce27599545cd6212f8043833653b3ee9a90c12f4eeeaa98065e1`.
+The engine 0.10.0 candidate was built from `3c2da4c` plus local changes for Worker scheduling, incremental result publication, public snapshots, row range shifts and binding-level preview updates. Its SHA256 is `3601de2a2ef8031993762a6d967e04274c1a8a141f148efba672cd0bed0024d7`.
 
-The editor 0.2.1 candidate is built from commit `ab34cd6`. Its analysis Worker bundles the `c50cbf1c2e00` engine candidate bytes. Its peer range is `reactive-md@^0.9.2` and its SHA256 is `335bde474d14a14c9d59a5c3a669a6752bc39c02103991de367d7d0075fd97c1`.
+The editor 0.3.0 candidate was built from `97fabce` with its engine dependency pinned to `3601de2a2ef8`. Its analysis Worker bundles that engine candidate. Its peer range is `reactive-md@^0.10.0` and its SHA256 is `552d27ee9955a317974582b7e8c0ea5d9fc5cdaf2d4435432f4d4b98195a8dc7`.
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.
