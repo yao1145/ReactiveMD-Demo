@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { compileLatex, compileLocal, createLocalRuntime, type LocalValue } from 'reactive-md';
-import { DEFAULT_EXAMPLE_ID, EXAMPLES, exampleSource, isFeatureExample, resolveExampleId } from '../src/content/examples';
+import { DEFAULT_EXAMPLE_ID, EXAMPLES, exampleSource, resolveExampleId } from '../src/content/examples';
 
 describe('scenario catalog', () => {
-  it('opens with a classroom lesson and collects the old examples into one feature group', () => {
+  it('opens with a classroom lesson and groups examples by purpose', () => {
     expect(DEFAULT_EXAMPLE_ID).toBe('classroom');
-    expect(EXAMPLES.filter(item => item.section === 'scenario').map(item => item.id)).toEqual(['classroom', 'proposal', 'minimal-budget', 'survey', 'blog', 'repair-desks']);
-    expect(EXAMPLES.filter(item => item.section === 'feature').map(item => item.id)).toEqual(['features']);
-    expect(EXAMPLES.filter(isFeatureExample)).toHaveLength(1);
-    expect(resolveExampleId('features')).toBe('features');
+    expect(EXAMPLES.find(item => item.section === 'scenario')?.id).toBe('classroom');
+    expect(EXAMPLES.find(item => item.id === 'inputs')?.section).toBe('capability');
+    expect(EXAMPLES.find(item => item.id === 'network-questionnaire')?.section).toBe('integration');
+    expect(EXAMPLES.find(item => item.id === 'diagnostics')?.section).toBe('debug');
+    expect(resolveExampleId('features')).toBeUndefined();
     expect(resolveExampleId('tetris')).toBe('games');
     expect(resolveExampleId('game-2048')).toBe('games');
     expect(resolveExampleId('network-survey')).toBe('network-questionnaire');
@@ -62,43 +63,6 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
       expect(runtime.evaluate('total > budget')).toBe(true);
       set('books', 70);
       expect(runtime.evaluate('total <= budget')).toBe(true);
-    } finally { runtime.dispose(); }
-  });
-
-  it('keeps the brief, budget, room plan and runbook independent in the same runtime', async () => {
-    const { runtime, set } = await start('features');
-    const budget = language === 'zh'
-      ? { initial: 3600, atThirty: 3660, withoutRefreshments: 3390 }
-      : { initial: 490, atThirty: 498, withoutRefreshments: 462 };
-    try {
-      expect(runtime.evaluate('visitorSeats')).toBe(20);
-      expect(runtime.evaluate('expectedVisitors')).toBe(14);
-      expect(runtime.evaluate('budgetUsed')).toBe(budget.initial);
-      expect(runtime.evaluate('deskDistance')).toBe(5);
-
-      set('capacity', 30);
-      expect(runtime.evaluate('visitorSeats')).toBe(26);
-      expect(runtime.evaluate('expectedVisitors')).toBe(18);
-      expect(runtime.evaluate('budgetUsed')).toBe(budget.atThirty);
-
-      set('refreshments', false);
-      expect(runtime.evaluate('refreshmentSpend')).toBe(0);
-      expect(runtime.evaluate('budgetUsed')).toBe(budget.withoutRefreshments);
-      expect(runtime.evaluate('expectedVisitors')).toBe(18);
-
-      set('deskX', 6);
-      set('deskY', 8);
-      expect(runtime.evaluate('deskDistance')).toBe(10);
-      expect(runtime.evaluate('budgetUsed')).toBe(budget.withoutRefreshments);
-
-      set('stations', ['bikes', 'electronics']);
-      expect(runtime.evaluate('stationCount')).toBe(2);
-      expect(runtime.evaluate('quietLength')).toBe(2);
-
-      set('openingDone', ['item-1', 'item-2']);
-      expect(runtime.evaluate('openingCompletion')).toBe(0.5);
-      expect(runtime.evaluate('openingReady')).toBe(false);
-      expect(runtime.validate()).toEqual([]);
     } finally { runtime.dispose(); }
   });
 

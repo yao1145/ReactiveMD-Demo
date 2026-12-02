@@ -2,7 +2,7 @@
 
 在 Markdown 中加入控件，正文、计算结果和图表就会随读者的操作更新。打开[在线 Playground](https://yaozi.raricy.com/)，把示例粘贴到编辑器，在预览中直接试用。
 
-本文对应当前工作区，语法修订为 `local-draft-4`。多数章节先给一份可运行的示例，再解释其中的写法；联网提交需要宿主开放通道，示例放在 Playground 扩展组中的“比特币问卷”文档里，同一页还带 BTC/USDT 实时行情卡片。文末汇总全部组块。
+本文对应当前工作区，语法修订为 `local-draft-4`。多数章节先给一份可运行的示例，再解释其中的写法；联网提交需要宿主开放通道，示例放在 Playground 集成组中的“比特币问卷”文档里，同一页还带 BTC/USDT 实时行情卡片。各组件族的演示见 Playground 的“能力演示”组。
 
 ## 1. 第一份交互文档
 
@@ -61,6 +61,8 @@
 参数名由英文字母、数字和下划线组成，以字母或下划线开头，区分大小写。`x`、`y`、`pi`、`e` 和较早的内置函数名是保留名称。draft-4 新增的七个辅助函数（`number`、`string`、`range`、`join`、`split`、`dateAdd`、`formatDate`）也可以用作参数名；写成 `name(` 时调用函数，单独写名称时读取参数。中文显示文字放在 `label` 中。
 
 多个控件共享参数时，类型必须相同。数字控件的 `min`、`max` 和 `step` 要一致，同一个参数只写一次显式 `initial`。
+
+展示标签与表达式原文时使用行内代码或代码围栏；正文中需要字面插值时写 `\{{ people }}`。
 
 ## 3. 常量、变量与数组
 
@@ -389,24 +391,9 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 这些对齐在默认模式下直接可用，不需要开启 CSS 或扩展 HTML。对齐使用 `align` 属性；`style` 和事件属性不会执行。
 
-## 8. 高级功能
+## 8. 多样化展示
 
-### if 与 else
-
-```markdown
-<number bind="people" label="人数" initial="3" min="1" max="30">
-
-<if when="{{ people >= 5 }}">
-人数达到 5 人，可以申请团体价格。
-</if>
-<else>
-少于 5 人按标准价格计算。
-</else>
-```
-
-`if` 的 `when` 必须是完整的布尔插值，写成 `when="{{ people >= 5 }}"`。条件为真时显示内部内容，为假时隐藏。
-
-`else` 是 else 分支，必须紧跟在同一个容器中的 `<if>` 之后；注释和空行可以隔开，其他内容不行。一个 `<if>` 最多配一个 `<else>`，需要更多分支时在分支内部再嵌套 `<if>`。
+用这些标签安排页面的阅读方式：可折叠的细节、带样式的文字、状态标记和简短说明。
 
 ### accordion 与 disclosure
 
@@ -425,7 +412,55 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 `disclosure` 的 `label` 必填。默认收起，加上 `open` 后初始展开。多个条目可以同时打开，条目内部可以继续写 Markdown 和组件。
 
-### anchor 与 jump
+### text、section 与颜色
+
+```markdown
+<slider bind="people" label="人数" initial="4" min="1" max="10" color="#2563eb">
+
+<section color="#45536f">
+当前 **{{ people }}** 人，<text color="#a2273a">**请确认场地容量**</text>。
+</section>
+
+<text size="20" font="serif">前台签到</text> · 工位编号 <text font="mono">FD-01</text>
+```
+
+`color` 可以给 `slider`、`toggle`、`checkbox`、`select`、`choices`、`radio-group`、`checklist` 等交互控件设置强调色，`jump`、`badge` 和 `progress` 也接受 `color`。`section` 设置整段文字颜色，`text` 设置行内文字样式，内层颜色会覆盖外层。
+
+颜色写静态颜色名或 `#RGB`、`#RRGGBB`，不接受表达式、CSS 函数或变量。`<text>` 至少填写 `color`、`size`、`font` 中的一项，省略的样式由上下文继承。`size` 接受主题字号 `sm`、`md`、`lg`、`xl`，或以像素为单位的正数，例如 `size="20"`。`font` 接受 `sans`、`serif`、`mono`。
+
+### badge
+
+```markdown
+<slider bind="people" label="人数" initial="4" min="1" max="10">
+
+当前 <badge>{{ people }} 人</badge>，<badge tone="{{ people >= 8 ? 'warning' : 'success' }}">{{ people >= 8 ? '需要更大场地' : '场地合适' }}</badge>。
+```
+
+`badge` 是行内标签，适合状态和简短标记。`tone` 可取 `neutral`、`success` 或 `warning`，默认 `neutral`。`tone` 可以是静态值，也可以根据条件动态设置。
+
+### alert
+
+```markdown
+<alert tone="success" title="团体优惠">
+人数达到 5 人，可以申请团体价格。
+</alert>
+```
+
+`alert` 是一块提示，`tone` 可取 `info`、`success`、`warning` 或 `error`，默认 `info`。`title` 可选，正文继续使用 Markdown。
+
+### tooltip
+
+```markdown
+<slider bind="people" label="人数" initial="4" min="1" max="10">
+
+人数达到 <tooltip text="8 人以上会提示场地容量。">8 人</tooltip> 时，请确认场地。
+```
+
+`tooltip` 是行内说明，`text` 必填。读者用指针悬停或键盘聚焦时可以看到说明，适合补充一个短语或名称。
+
+## 9. 高级功能
+
+### jump 与 anchor
 
 ```markdown
 <jump to="details" appearance="button">查看细节</jump>
@@ -441,67 +476,77 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 `anchor` 标记一个显式跳转目标，`id` 必填，在文档内唯一。`jump` 也可以指向标题自动生成的锚点，例如 `## 细节` 对应 `to="细节"`；标题重复时会自动加后缀，显式 `anchor` 的名称更容易控制。目标不存在或 ID 重复会产生编译错误。
 
+### if、else 与多分支条件
+
+```markdown
+<number bind="people" label="人数" initial="8" min="1" max="30">
+
+<if when="{{ people < 5 }}">
+小组活动。
+</if>
+<else when="{{ people < 15 }}">
+使用标准教室。
+</else>
+<else>
+使用大教室。
+</else>
+```
+
+`if` 的 `when` 必须是完整的布尔插值，写成 `when="{{ people < 5 }}"`。条件为真时显示内部内容，为假时隐藏。
+
+`else` 是另一个分支，必须紧跟在同一个容器中的 `<if>` 或带条件的 `<else>` 之后；注释和空行可以隔开，其他内容不行。条件按源顺序求值，只显示第一个命中的分支，末尾可以再写一个无条件的 `<else>`。隐藏分支中的控件仍会初始化，所以其中的未知名称或类型错误仍然是编译错误。
+
+### 命名数据集（dataset）
+
+在文档顶层用 `<dataset>` 声明一张只读 Markdown 表格。声明不会显示，正文、生成列和计算可以通过 `lookup`、`row`、`column` 共用同一份行数据。
+
+```markdown
+<dataset name="stations" key="id">
+| id | 工位 | 负责人 |
+| --- | --- | --- |
+| bikes | 自行车 | Sam |
+| electronics | 小家电 | Iris |
+</dataset>
+
+负责人：{{ lookup(stations, 'bikes', '负责人') }}。
+整行：{{ join(row(stations, 'bikes'), '、') }}。
+整列：{{ join(column(stations, '负责人'), '、') }}。
+```
+
+数据集需要设置 `name` 和 `key` 列；表头名称和行键必须非空且唯一，单元格按去空白后的静态文本读取。选择器可以写数字位置，也可以写字符串行键或表头：
+
+- `row(stations, 0)` 或 `row(stations, 'bikes')` 按表头顺序返回整行，包含 key 列。
+- `column(stations, 2)` 或 `column(stations, '负责人')` 按源顺序返回整列。
+- `lookup(stations, 'bikes', '负责人')` 返回一个单元格；`lookup(stations, 0)` 返回一行，`lookup(stations, '负责人')` 返回一列。
+
+行或列不存在时，`lookup` 返回 `null`，`row`、`column` 返回空列表；单元格存在但为空时返回空字符串。数据集名称有独立的命名空间，并支持前向引用。要用绑定做选择时，先取结果再索引，例如 `row(stations, selected)[2]` 或 `column(stations, '负责人')[selectedIndex]`。“能力演示”组中的“站点数据”示例用同一份数据集驱动生成表格、增强表格、图表和函数曲线。
+
 ### 用宏复用一组控件
 
-打开「工作坊教室」示例。文首的 `<!-- reactive-md: local-draft-4 + macros -->` 启用宏。两个 `<use>` 调用同一组控件，各有自己的座位数和场次。西教室通过 `bind-session="west"` 把场次公开给正文。
-
-修改东教室后，导出交互 HTML 并选择「当前预览」。下载的文件可以离线继续操作，重置东教室会恢复它的私有初值。
-
-「维修工位」示例展示嵌套用法：`desk` 宏两次调用 `repair-counter`，把两个输出映射到文档参数，正文可以汇总每个工位。自行车上限由开关以表达式传入，两个工位各自保留计数。重置一个工位不影响另一个。
-
-## 9. 其它功能
-
-### color
-
 ```markdown
-<slider bind="people" label="人数" initial="4" min="1" max="10" color="#2563eb">
+<!-- reactive-md: local-draft-4 + macros -->
 
-<section color="#45536f">
-当前 **{{ people }}** 人，<text color="#a2273a">**请确认场地容量**</text>。
-</section>
+<use macro="seat-card" title="西教室" start="{{ 2 }}" bind-count="west">
+<use macro="seat-card" title="东教室" start="{{ 1 }}">
+
+<macro name="seat-card" params="title, start" outputs="count">
+<panel title="{{ title }}">
+<number bind="count" label="座位" initial="{{ start }}" min="0">
+</panel>
+</macro>
+
+西教室已订 **{{ west }}** 个座位。
 ```
 
-`color` 可以给 `slider`、`toggle`、`checkbox`、`select`、`choices`、`radio-group`、`checklist` 等交互控件设置强调色，`jump`、`badge` 和 `progress` 也接受 `color`。`section` 设置整段文字颜色，`text` 设置行内文字颜色，内层颜色会覆盖外层。
+文首的 `<!-- reactive-md: local-draft-4 + macros -->` 启用宏语法。宏定义写在文档层，调用可以出现在定义之前。参数接收纯文本或一个完整表达式；`initial` 这类静态属性要传对应类型的字面量。
 
-颜色写静态颜色名或 `#RGB`、`#RRGGBB`。它不接受表达式、CSS 函数或变量。
+每个实例拥有自己的绑定。`outputs` 中列出的输出通过 `bind-<输出名>` 共享给调用方。面板的重置只恢复该面板内的绑定，并同步更新共享同一绑定的其他控件。打开“能力演示”组中的“工作坊教室”示例可以看到两次独立调用；“维修工位”示例展示嵌套宏：一个宏调用另一个宏，并把两个输出映射到文档参数。
 
-`<text>` 至少填写 `color`、`size`、`font` 中的一项。省略的样式由上下文继承。`size` 接受主题字号 `sm`、`md`、`lg`、`xl` 或以像素为单位的正数，`size="20"` 表示 20px。`font` 接受 `sans`、`serif`、`mono`。
+## 10. 自定义功能
 
-```markdown
-<text size="20">报名截止</text> · 工单 <text font="mono">REF-24</text>
-```
+文档保持声明式：正文只写页面可以使用什么，具体能力由宿主提供。宿主扩展分三类。
 
-### badge
-
-```markdown
-<slider bind="people" label="人数" initial="4" min="1" max="10">
-
-当前 <badge>{{ people }} 人</badge>，<badge tone="{{ people >= 8 ? 'warning' : 'success' }}">{{ people >= 8 ? '需要更大场地' : '场地合适' }}</badge>。
-```
-
-`badge` 是行内标签，适合状态和简短标记。`tone` 可取 `neutral`、`success` 或 `warning`，默认 `neutral`。`tone` 可以是静态值，也可以根据条件动态设置。
-
-### tooltip
-
-```markdown
-<slider bind="people" label="人数" initial="4" min="1" max="10">
-
-人数达到 <tooltip text="8 人以上会提示场地容量。">8 人</tooltip> 时，请确认场地。
-```
-
-`tooltip` 是行内说明，`text` 必填。读者用指针悬停或键盘聚焦时可以看到说明，适合补充一个短语或名称。
-
-### alert
-
-```markdown
-<alert tone="success" title="团体优惠">
-人数达到 5 人，可以申请团体价格。
-</alert>
-```
-
-`alert` 是一块提示，`tone` 可取 `info`、`success`、`warning` 或 `error`，默认 `info`。`title` 可选，正文继续使用 Markdown。
-
-## 10. 联网提交
+### 网络功能
 
 文档本身不发起网络请求。宿主可以为一份文档开放若干命名通道，并决定每个通道允许的方向：提交、订阅，或两者都允许。文档里只写通道名；端点、请求头、令牌和校验都留在宿主代码里。
 
@@ -514,147 +559,20 @@ $$ (x^2 + y^2)^2 = 2a^2(x^2 - y^2) $$
 
 一行完整的写法是 `<submit-button channel="answers" fields="choice comment" label="提交">`。按钮会显示四种结果：提交中、已提交、被拒绝（附带原因）、未确认。未确认表示请求可能已经到达服务端；保持字段不变再点一次会沿用同一个键，因此按幂等键去重的服务端只会记一次。修改任一字段后再次提交，视为新的提交。必填字段为空，或某个控件保留着无效草稿时，提交会停止并指出对应字段。
 
-订阅是另一个方向。官方插件只提供提交按钮；宿主或自定义组件可以订阅命名通道，接收宿主校验过的消息。订阅消息还可以由宿主映射到已声明的 `<external>` 值，正文插值、计算和条件块随后读取新值，读者自己的输入保持不变。Playground 扩展组中的“比特币问卷”文档展示了完整配置：一张 BTC/USDT 实时行情卡片、一个提交按钮、两块实时计票板，以及它们背后的宿主通道设置。
+订阅是另一个方向。官方插件只提供提交按钮；宿主或自定义组件可以订阅命名通道，接收宿主校验过的消息。订阅消息还可以由宿主映射到已声明的 `<external>` 值，正文插值、计算和条件块随后读取新值，读者自己的输入保持不变。集成组中的“比特币问卷”文档展示了完整配置：一张 BTC/USDT 实时行情卡片、一个提交按钮、两块实时计票板，以及它们背后的宿主通道设置。
 
-本指南预览中的提交按钮处于禁用状态。用 `npm run dev` 启动本地 Demo，再打开扩展组中的“比特币问卷”，即可提交回复并查看实时计票。生产站点保留实时行情，提交与实时计票需要本地开发服务。
+本指南预览中的提交按钮处于禁用状态。用 `npm run dev` 启动本地 Demo，再打开集成组中的“比特币问卷”，即可提交回复并查看实时计票。生产站点保留实时行情，提交与实时计票需要本地开发服务。
 
-## 常见错误
+### 主题
 
-| 现象 | 原因与修改 |
-| --- | --- |
-| 引用了未声明参数 | 检查表达式与 `bind`、`const`、`computed` 名称的拼写和大小写。 |
-| 同名参数写了两次 `initial` | 同一共享参数只保留一个显式初值。 |
-| 数字初值无效 | 确认初值在 `min` / `max` 内，并符合 `step`。 |
-| `if` 条件不生效 | 写成 `when="{{ people >= 5 }}"` 这样的完整布尔插值。 |
-| 图表数值列报错 | 单元格写纯数字或完整插值，单位移到 `y-label` 或表头。 |
-| 数组显示为空白或报错 | 不要直接写 `{{ topics }}`，改用 `len`、索引或 `sum` 等聚合函数。 |
-| 容器内容跑到外面 | 检查结束标签和嵌套顺序，容器必须显式闭合。 |
-| 标签或插值显示为原文 | 检查是否写在代码中或被转义；未知标签会产生降级警告。 |
-| 表格中的逻辑或破坏了分列 | 在 Markdown 表格单元格内将竖线转义为 `\|\|`。 |
-| 绘图拒绝公式 | 检查 LaTeX 是否在可计算范围内，多字母参数写成 `\mathrm{name}`。 |
-| 计算结果显示“无法计算” | 检查除零、类型不匹配或非有限结果；其他内容仍会正常更新。 |
-| 声明没有生效 | 把 `const`、`computed` 放到文档顶层，并确认名称没有与控件重复。 |
-| 提交按钮一直不可用 | 当前页面没有开放提交通道，或 `fields` 列表不合法；请在宿主配置了通道的页面试用。 |
-| 提交被拒绝 | 宿主的校验器拒绝了这次载荷；检查提示中的字段和当前草稿。 |
-| 提交结果显示未确认 | 请求可能已经到达服务端；保持字段不变重试，会沿用同一个幂等键。 |
-| 订阅一直没有内容 | 宿主未开放订阅通道，或连接仍在建立。 |
+文档在正文之前用一个静态声明选择主题：
 
-先修复第一条诊断，再看后续问题。编译错误会阻止预览；未知标签的警告会保留相关源码；运行时计算出错只影响对应内容。
+```markdown
+<theme name="default">
+```
 
-展示标签与表达式原文时，使用行内代码或代码围栏。正文中需要字面插值时写 `\{{ people }}`。
+内置主题只有 `default`。其他主题只有在宿主注册之后才能按名称选择，例如 `<theme name="sci-fi">`；名称未注册时回退到 `default`。这个声明是文档级元数据，不渲染任何可见元素。主题同时提供浅色和深色两套样式，由宿主决定使用哪一套；文档本身不能提供 CSS、样式表地址或脚本。“能力演示”组中的“科幻主题”示例展示了一个注册主题，包含自己的设计令牌和组件样式。
 
-## 组块全集
+### 组件
 
-下面按用途列出 `local-draft-4` 基础预设的全部 52 个标签。无正文组件不写结束标签，容器必须显式闭合，行内组件可以放进句子，子项只能出现在指定父容器内，声明不渲染为界面。
-
-多数交互控件都支持 `label`、可选 `bind`、可选 `initial` 和动态 `disabled`。表中只列出常用的关键属性。
-
-### 输入与选择
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `input` | `label`、`bind`、`initial`、`type=text/email`、`placeholder`、`required`、`min-length`、`max-length` | 单行文本；值为字符串 |
-| `textarea` | `label`、`bind`、`initial`、`placeholder`、`rows=4`、`required`、`min-length`、`max-length` | 多行文本；正文写在 `initial` |
-| `number` | `label`、`bind`、`initial`、`min`、`max`、`step=1` | 数字输入；默认取范围内最接近 0 的合法值 |
-| `slider` | `label`、`bind`、`initial`、`min=0`、`max=100`、`step=1`、`color` | 滑动数字；默认取 `min` |
-| `range-slider` | `label`、`bind-start`、`bind-end`、`initial-start`、`initial-end`、`min`、`max`、`step`、`color` | 两个数字组成区间 |
-| `coordinate` | `label`、`bind-x`、`bind-y`、`initial-x`、`initial-y`、`x-min`、`x-max`、`y-min`、`y-max`、`step`、`color` | 二维坐标 |
-| `toggle` | `label`、`bind`、`initial`、`color` | 开关；布尔值，默认 `false` |
-| `checkbox` | `label`、`bind`、`initial`、`color` | 勾选框；布尔值，默认 `false` |
-| `date` | `label`、`bind`、`initial`、`min`、`max`、`required`（三者均可动态） | 日期；值为 `YYYY-MM-DD` 或空字符串 |
-| `counter` | `label`、`bind`、`initial`、`min=0`、`max`、`step=1` | 数字加减；自带减、加、恢复 |
-| `select` | `label`、`bind`、`initial`、`options`、`color`；子项 `option` | 下拉单选；默认第一项 |
-| `choices` | `label`、`bind`、`initial`、`options`、`color`；子项 `option` | 选项卡片单选 |
-| `radio-group` | `label`、`bind`、`initial`、`options`、`color`；子项 `option` | 单选按钮组 |
-| `multi-select` | `label`、`bind`、`initial`、`options`、`max-selected`、`color`；子项 `option` | 多选；值为字符串数组 |
-| `option` | `value` 必填；正文为显示文字 | 用于 `select`、`choices`、`radio-group`、`multi-select` 和 `quiz` |
-
-### 自带操作与进度
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `checklist` | `label`、`bind`、`color`；正文为 Markdown 任务列表 | 勾选清单；值为已勾选条目 ID 数组 |
-| `timer` | `label`、`bind`、`duration=60` | 倒计时；自带开始、暂停、重置；值为剩余秒数 |
-| `progress` | `label`、`value` 必填、`max=100`、`color` | 进度条；`value` 可使用表达式 |
-
-### 内容组织
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `panel` | `title`、`reset=true` | 控件分组；重置内部状态 |
-| `card` | `title` | 内容卡片；正文继续使用 Markdown |
-| `grid` | `columns=2`（1–4） | 卡片网格；直接子项必须是 `card` |
-| `gallery` | `label` 必填、`item-width=280`（180–480） | 横向画廊；直接子项必须是 `gallery-item` |
-| `gallery-item` | `label` 可选 | 画廊项目；正文支持 Markdown、图片与组件 |
-| `tabs` | `label`、`bind`、`initial`；子项 `tab` | 标签页；默认第一项 |
-| `tab` | `label` 必填、`value` 可选 | 标签页子项；省略 `value` 时按顺序生成 |
-| `accordion` | `label`；子项 `disclosure` | 折叠条目组 |
-| `disclosure` | `label` 必填、`open=false` | 可展开条目；多个可同时打开 |
-| `if` | `when` 必填，完整布尔插值 | 条件显示；条件为假时隐藏 |
-| `else` | 无 | 另一分支；紧跟同一容器中的 `if` |
-
-### 跳转与文字样式
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `jump` | `to` 必填、`appearance=link/button`、`color` | 跳转到标题锚点或显式 `anchor` |
-| `anchor` | `id` 必填且文档内唯一 | 显式跳转目标 |
-| `text` | `color`、`size`、`font` 至少填一项 | 行内颜色、字号和字体 |
-| `section` | `color` 必填 | 整段文字颜色；内部继续解析 Markdown |
-
-### 练习与分步
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `quiz` | `type=choice/number`、`label`、`answer`、`explanation`、`tolerance`；choice 子项 `option` | 练习题；不公开 `bind` |
-| `steps` | `label`、`bind`、`initial`；子项 `step` | 分步阅读；默认第一步 |
-| `step` | `label` 必填、`value` 可选 | 步骤子项；省略 `value` 时按顺序生成 |
-
-### 提示
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `alert` | `title`、`tone=info/success/warning/error` | 提示块 |
-| `badge` | `tone=neutral/success/warning`、`color` | 状态标签；`tone` 可静态或动态 |
-| `tooltip` | `text` 必填 | 行内说明；悬停或键盘聚焦时显示 |
-
-### 声明与本地数据
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `external` | `name`、`type=string/number/boolean/string-array/number-array` 必填 | 顶层只读宿主数据；可被表达式和计算读取，阅读器不能写入 |
-| `computed` | `name`、`value` 必填 | 顶层计算值；可读控件、常量和其他计算值；不渲染 |
-| `const` | `name`、`value` 必填 | 顶层常量；只能读常量和内置常量；不渲染 |
-| `validation` | `when`、`message`、`fields` 必填 | 跨字段校验；失败时显示提示 |
-| `data-table` | `label`、`rows`、`key`、`searchable=false`、`sortable=false`、`page-size`、`max-rows=100`、`align=center`、`row-align`、`empty`、`bind`、`initial`；子项 `column` | 从本地数组生成表格行；行内可用 `item`、`index`；`row-align` 设置正文行对齐；`empty` 替换数据为空时的默认占位文字 |
-| `column` | `label`、`value` 必填；`format=plain`、`digits`、`currency`、`locale`、`summary`、`align` | 生成表格或图表的列；单元格只输出文本；`summary=sum/average/count` 与 `align` 作用于生成表格 |
-
-### 可视化
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `table` | `label`、`searchable=true`、`sortable=true`、`page-size=10`、`key`、`bind`、`initial` | 增强表格；正文为 Markdown 表格 |
-| `chart` | `kind=bar`、`title`、`rows`、`max-rows=100`、`x`、`y`、`x-label`、`y-label`、`key`、`bind`、`initial` | 图表；正文为 Markdown 表格，设置 `rows` 后改为 `column` 子项 |
-| `plot` | `min=-10`、`max=10`、`points=200`、`label`、`x-label`、`y-label` | 函数曲线；`$$...$$` 公式块支持显式、参数、极坐标与隐式四种写法 |
-| `timeline` | `title`、`unit="分钟"` | 时间轴；正文表格使用 `事项`、`开始`、`时长`，可选 `说明` |
-| `diagram` | `label`、`bind`、`initial`、`direction=right/down`；子项 `node`、`edge` | 交互图解 |
-| `node` | `id` 必填且唯一、`label` 必填、`tone` 可动态 | 图解节点 |
-| `edge` | `from`、`to` 必填、`label` | 图解连线 |
-
-以上 52 个标签覆盖基础预设。`option`、`tab`、`gallery-item`、`disclosure`、`node`、`edge`、`step`、`column` 是结构子项，只能放在对应父容器内，不能单独使用。
-
-`table` 和 `chart` 的 `bind`、`initial` 需要同时提供 `key`，用于公开选中行的稳定标识。`data-table` 必须提供 `key`，其 `bind` 公开选中行的键。带 `rows` 的 `chart` 用 `column` 子项代替 Markdown 表格。`plot` 的每个 `$$...$$` 块定义一条曲线，每个 `plot` 最多 16 条曲线。
-
-另有 `<theme name="default">`，写在正文之前，用于选择整份文档的主题。它是文档级元数据，不计入 52 个标签。
-
-默认模式还支持 P0 HTML 的 `div`、`span`、`p`、`h1` 至 `h6` 等元素。其中 `div`、`p` 和 `h1` 至 `h6` 接受静态 `align`（`left`、`center`、`right`、`justify`）。这些是 HTML 元素，不计入上面的 52 个标签。
-
-### 可选的网络组件
-
-联网提交额外安装 `reactive-md/plugins/network` 后，可使用一个官方可选标签。它可与任意基础预设一起使用，不计入上面的 52 个标签。
-
-| 标签 | 主要属性 | 用途 |
-| --- | --- | --- |
-| `submit-button` | `channel` 必填且静态、`fields` 必填且静态、`label`、动态 `disabled` | 通过宿主开放的通道提交列出的公开绑定 |
-
-通道名、端点、校验和授权都由宿主管理，见第 10 节。
+宿主可以注册自定义组件。它们的标签名、属性和行为都由宿主定义；文档像使用内置标签一样使用它们，组件不可用时产生降级警告，而不会让整页失败。集成组中的“比特币问卷”里，行情卡片就是一个带实时数据订阅的宿主组件。宿主还可以开启作者 CSS、作者 JavaScript 和扩展 HTML 能力；“能力演示”组为每种能力各有一个示例，这些标签只在宿主开启对应能力时生效。

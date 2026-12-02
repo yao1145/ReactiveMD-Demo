@@ -413,7 +413,7 @@ export default function App() {
     return roots.documents.length + roots.folders.length;
   }, [libraryState]);
   const extensionExamples = useMemo(() => exampleOptions
-    .filter(example => example.section === 'reference')
+    .filter(example => example.section === 'integration')
     .map(example => ({ id: example.id, title: example.title })), [exampleOptions]);
   const exportBaseName = activeDocument ? documentFileStem(activeDocument.name) : selectedExample;
 

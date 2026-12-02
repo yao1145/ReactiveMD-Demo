@@ -64,7 +64,7 @@ Open `http://127.0.0.1:5173`. The dev server watches entries being added, remove
 - The editor catalog shows the component title, description and insert template.
 - `<theme name="paper">` switches the document visuals.
 
-To add the component to the Playground article list, place a sample in `content/examples/local/` and register both language titles, hints and the section in `src/content/examples.ts`.
+To add the component to the Playground article list, create `content/examples/<group>/<id>/` with a `meta.json` (`order`, `title`, `titleZh`) and the `en.reactive.md` / `zh.reactive.md` sources. The groups are `scenarios`, `capabilities`, `integrations` and `debug`; the catalog in `src/content/examples.ts` discovers the directory automatically, so no code registration is needed.
 
 ## 4. Export
 
@@ -91,7 +91,7 @@ The [vendor README](../vendor/README.md) lists the fixtures and the [Demo README
 
 ## 6. Migrate host code from the monorepo
 
-This repository was `demo/` inside the ReactiveMD monorepo. It now builds against the tarballs in `vendor/` and owns its content, configuration and workflows. Parent references such as `../../examples/local/` and `../../docs/guides/` no longer resolve; content sources live in `content/examples/local/` and `content/guides/` and enter the application through the `?raw` imports in `src/content/`.
+This repository was `demo/` inside the ReactiveMD monorepo. It now builds against the tarballs in `vendor/` and owns its content, configuration and workflows. Parent references such as `../../examples/local/` and `../../docs/guides/` no longer resolve; content sources live in the grouped `content/examples/` and `content/guides/` directories and enter the application through the `?raw` imports in `src/content/`.
 
 The editor is a separate package. Replace its old subpaths:
 

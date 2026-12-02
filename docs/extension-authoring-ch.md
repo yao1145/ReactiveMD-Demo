@@ -64,7 +64,7 @@ npm run dev
 - 编辑器目录中出现组件的标题、说明和插入模板。
 - 文档写 `<theme name="paper">` 后视觉切换生效。
 
-要把它放进 Playground 的文章列表，把示例写入 `content/examples/local/`，并在 `src/content/examples.ts` 登记中英文标题、提示和分区。
+要把它放进 Playground 的文章列表，新建 `content/examples/<分组>/<id>/`，放入 `meta.json`（`order`、`title`、`titleZh`）以及 `en.reactive.md` / `zh.reactive.md`。分组为 `scenarios`、`capabilities`、`integrations`、`debug`；`src/content/examples.ts` 会自动发现该目录，无需再改代码登记。
 
 ## 4. 导出
 
@@ -91,7 +91,7 @@ npm run test:runtime-extensions
 
 ## 6. 从 monorepo 迁移宿主代码
 
-本仓库曾是 ReactiveMD monorepo 中的 `demo/`。现在它基于 `vendor/` 中的 tarball 构建，并拥有自己的内容、配置和工作流。`../../examples/local/`、`../../docs/guides/` 这类父级引用不再解析；内容源位于 `content/examples/local/` 和 `content/guides/`，通过 `src/content/` 中的 `?raw` 导入进入应用。
+本仓库曾是 ReactiveMD monorepo 中的 `demo/`。现在它基于 `vendor/` 中的 tarball 构建，并拥有自己的内容、配置和工作流。`../../examples/local/`、`../../docs/guides/` 这类父级引用不再解析；内容源位于按分组组织的 `content/examples/` 和 `content/guides/`，通过 `src/content/` 中的 `?raw` 导入进入应用。
 
 编辑器是独立包，替换旧的子路径：
 

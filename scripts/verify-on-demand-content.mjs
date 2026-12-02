@@ -1,12 +1,17 @@
 import { expect } from '@playwright/test';
 import { restoreWorkbenchExample, switchWorkbenchLanguage } from './workbench-ui.mjs';
 
-function contentAsset(name) {
-  return url => {
-    const file = new URL(url).pathname.split('/').at(-1);
-    return file.startsWith(`${name}.`) || file.startsWith(`${name}-`);
-  };
+function contentAsset(path) {
+  return url => new URL(url).pathname.endsWith(`/${path}`);
 }
+
+const CLASSROOM_EN = 'content/examples/scenarios/classroom/en.reactive.md';
+const PROPOSAL_EN = 'content/examples/scenarios/proposal/en.reactive.md';
+const BLOG_EN = 'content/examples/scenarios/blog/en.reactive.md';
+const CLASSROOM_ZH = 'content/examples/scenarios/classroom/zh.reactive.md';
+const BLOG_ZH = 'content/examples/scenarios/blog/zh.reactive.md';
+const GUIDE_EN = 'content/guides/user-guide/en.md';
+const GUIDE_ZH = 'content/guides/user-guide/zh.md';
 
 export async function verifyOnDemandContent(browser, baseURL) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -15,7 +20,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
   const errors = [];
   page.on('request', request => requests.push(request.url()));
   page.on('worker', worker => {
-    if (contentAsset('local-compile-worker')(worker.url())) compileWorkers.push(worker);
+    if (contentAsset('src/compilation/local-compile-worker.ts')(worker.url())) compileWorkers.push(worker);
   });
   page.on('pageerror', error => errors.push(error.message));
   const requested = name => requests.some(contentAsset(name));
@@ -23,7 +28,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
   const preview = page.locator('.preview-stage > .local-document');
 
   try {
-    const classroom = contentAsset('classroom.reactive');
+    const classroom = contentAsset(CLASSROOM_EN);
     const { promise: waitForSource, resolve: releaseSource } = Promise.withResolvers();
     let heldSource;
     await page.route(classroom, route => {
@@ -43,15 +48,15 @@ export async function verifyOnDemandContent(browser, baseURL) {
       await heldSource;
     }
     await expect(preview.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
-    expect(requested('classroom.reactive')).toBe(true);
+    expect(requested(CLASSROOM_EN)).toBe(true);
     await expect(page.locator('#source-editor, .developer-tools')).toHaveCount(0);
-    for (const name of ['proposal.reactive', 'blog.reactive', 'classroom-zh.reactive', 'games-source', 'local-guide-en', 'local-guide-ch', 'streaming-sample', 'workbench-editor', 'developer-tools']) {
+    for (const name of [PROPOSAL_EN, BLOG_EN, CLASSROOM_ZH, 'src/content/games-source.ts', GUIDE_EN, GUIDE_ZH, 'src/streaming/streaming-sample.tsx', 'src/app/workbench-editor.ts', 'src/developer/developer-tools.tsx']) {
       expect(requested(name), name).toBe(false);
     }
 
     // Hold one source request past another selection. Its response must never
     // replace or persist the active example's draft.
-    const proposal = contentAsset('proposal.reactive');
+    const proposal = contentAsset(PROPOSAL_EN);
     const { promise: release, resolve: releaseProposal } = Promise.withResolvers();
     await page.route(proposal, async route => {
       await release;
@@ -78,20 +83,20 @@ export async function verifyOnDemandContent(browser, baseURL) {
 
     await nav.getByRole('button', { name: 'User Guide' }).click();
     await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
-    expect(requested('local-guide-en')).toBe(true);
-    expect(requested('local-guide-ch')).toBe(false);
+    expect(requested(GUIDE_EN)).toBe(true);
+    expect(requested(GUIDE_ZH)).toBe(false);
     await switchWorkbenchLanguage(page);
     await expect(page.getByRole('heading', { name: 'Reactive MD 新用户指南' })).toBeVisible();
-    expect(requested('local-guide-ch')).toBe(true);
-    expect(requested('blog-zh.reactive')).toBe(false);
+    expect(requested(GUIDE_ZH)).toBe(true);
+    expect(requested(BLOG_ZH)).toBe(false);
 
     await nav.getByRole('button', { name: '流式', exact: true }).click();
     await page.getByTestId('streaming-start').click();
     await expect(page.getByTestId('streaming-preview').locator('.local-document')).toBeVisible();
-    expect(requested('streaming-sample')).toBe(true);
+    expect(requested('src/streaming/streaming-sample.tsx')).toBe(true);
     await nav.getByRole('button', { name: 'Playground' }).click();
     await expect(preview).toContainText('重读《背影》');
-    expect(requested('blog-zh.reactive')).toBe(true);
+    expect(requested(BLOG_ZH)).toBe(true);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -106,8 +111,8 @@ export async function verifyOnDemandContent(browser, baseURL) {
     });
     await saved.goto(baseURL);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
-    expect(savedRequests.some(contentAsset('classroom.reactive'))).toBe(false);
-    const classroom = contentAsset('classroom.reactive');
+    expect(savedRequests.some(contentAsset(CLASSROOM_EN))).toBe(false);
+    const classroom = contentAsset(CLASSROOM_EN);
     const { promise: release, resolve: releaseClassroom } = Promise.withResolvers();
     await saved.route(classroom, async route => {
       await release;
@@ -126,7 +131,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
       releaseClassroom();
     }
     await expect(saved.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
-    expect(savedRequests.some(contentAsset('classroom.reactive'))).toBe(true);
+    expect(savedRequests.some(contentAsset(CLASSROOM_EN))).toBe(true);
   } finally {
     await saved.close();
   }

@@ -85,13 +85,13 @@ DEMO_URL=http://127.0.0.1:5173 PLAYWRIGHT_CHANNEL=msedge npm run test:editor
 
 ## Content
 
-- `content/examples/local/` contains the example articles shown in the Playground.
-- `content/guides/` contains the English and Chinese user guide.
+- `content/examples/` contains the example articles shown in the Playground, grouped by purpose (`scenarios/`, `capabilities/`, `integrations/`, `debug/`). Each example is a folder with `meta.json`, `en.reactive.md` and `zh.reactive.md`.
+- `content/guides/user-guide/` contains the English and Chinese user guide.
 - `src/` contains the application grouped by feature: app shell, documents, compilation, preview, export, images, network, streaming, content, settings, developer and shared UI. See [source layout](#source-layout) for each group.
 - `plugin/` holds the site's component source and `theme/` holds its theme source. Each directory has a README with the file inventory and the add-a-component or add-a-theme steps.
 - `extensions.ts` keeps example metadata and a compatibility host export.
 
-Example and guide files are ordinary Markdown sources imported with `?raw`. Edit them in place; the navigation titles and hints live in `src/content/examples.ts`.
+Example and guide files are ordinary Markdown sources imported with `?raw`. Edit them in place; example titles and order live in each `meta.json`, and `src/content/examples.ts` discovers the folders automatically.
 
 ## Add a theme or component
 

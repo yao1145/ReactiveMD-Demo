@@ -85,13 +85,13 @@ DEMO_URL=http://127.0.0.1:5173 PLAYWRIGHT_CHANNEL=msedge npm run test:editor
 
 ## 内容
 
-- `content/examples/local/` 存放 Playground 中展示的示例文章。
-- `content/guides/` 存放英文和中文用户指南。
+- `content/examples/` 存放 Playground 中展示的示例文章，按用途分为 `scenarios/`、`capabilities/`、`integrations/`、`debug/`。每个示例是一个目录，包含 `meta.json`、`en.reactive.md` 和 `zh.reactive.md`。
+- `content/guides/user-guide/` 存放英文和中文用户指南。
 - `src/` 按功能存放应用代码：应用外壳、文档、编译、预览、导出、图片、网络、流式示例、内容、设置、开发者工具和通用界面。各目录见[源码结构](docs/source-layout-ch.md)。
 - `plugin/` 存放站点运行的组件源码，`theme/` 存放主题源码。
 - `extensions.ts` 保留示例元数据与供测试使用的兼容 host 导出。
 
-示例和指南文件是通过 `?raw` 导入的普通 Markdown 源文件。就地编辑即可；导航标题和提示位于 `src/content/examples.ts`。
+示例和指南文件是通过 `?raw` 导入的普通 Markdown 源文件。就地编辑即可；示例标题和顺序位于各自的 `meta.json`，`src/content/examples.ts` 会自动发现这些目录。
 
 ## 导出资源
 

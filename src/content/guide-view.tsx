@@ -1,6 +1,7 @@
 import { lazy } from 'react';
-import { useCopy, useLanguage, type Language } from '../ui/i18n';
+import { useCopy, useLanguage } from '../ui/i18n';
 import { GuideDocument } from './guide-examples';
+import { loadGuideSource } from './guide-sources';
 import './guide-code.css';
 
 const GUIDE_REPOSITORY = 'https://github.com/yao1145/ReactiveMD/blob/main';
@@ -13,17 +14,14 @@ function rewriteGuideLinks(source: string): string {
   });
 }
 
-function lazyGuide(language: Language, load: () => Promise<{ default: string }>) {
+function lazyGuide(language: 'en' | 'zh') {
   return lazy(async () => {
-    const source = rewriteGuideLinks((await load()).default);
+    const source = rewriteGuideLinks((await loadGuideSource(language)).default);
     return { default: () => <GuideDocument source={source} language={language} /> };
   });
 }
 
-const guides = {
-  en: lazyGuide('en', () => import('../../content/guides/local-guide-en.md?raw')),
-  zh: lazyGuide('zh', () => import('../../content/guides/local-guide-ch.md?raw')),
-};
+const guides = { en: lazyGuide('en'), zh: lazyGuide('zh') };
 
 interface GuideViewProps {
   onBack(): void;

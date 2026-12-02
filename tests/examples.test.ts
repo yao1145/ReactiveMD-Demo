@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { compileLocal, createLocalRuntime } from 'reactive-md';
-import { EXAMPLES, DEFAULT_EXAMPLE_ID, exampleSource, localizedExample, localizedExamples } from '../src/content/examples';
+import {
+  DEFAULT_EXAMPLE_ID, EXAMPLE_SECTIONS, EXAMPLES, exampleSource, localizedExample, localizedExamples,
+} from '../src/content/examples';
 import { host, examples as extensionExamples } from '../extensions';
-
-const BUILTIN_COUNT = 14;
 
 function loadExample(id: string, language: 'en' | 'zh') {
   const example = EXAMPLES.find((item) => item.id === id);
@@ -15,18 +15,22 @@ function flatten<T extends { children?: T[] }>(nodes: T[]): T[] {
   return nodes.flatMap((node) => [node, ...flatten(node.children ?? [])]);
 }
 
+/** Dataset storage appears in document.computations under internal @ names. */
+function evaluableComputations(computations: Record<string, unknown> | undefined): string[] {
+  return Object.keys(computations ?? {}).filter((name) => /^[A-Za-z_]\w*$/.test(name));
+}
+
 describe('playground local documents consumed through the public package', () => {
-  it('ships the built-in examples and registered plugin examples', () => {
-    expect(EXAMPLES).toHaveLength(BUILTIN_COUNT + extensionExamples.length);
+  it('discovers the built-in examples and registered plugin examples', () => {
     expect(new Set(EXAMPLES.map((example) => example.id)).size).toBe(EXAMPLES.length);
+    for (const section of EXAMPLE_SECTIONS) {
+      expect(EXAMPLES.some((example) => example.section === section), section).toBe(true);
+    }
     const contributedIds = new Set(extensionExamples.map(example => example.id));
-    const builtins = EXAMPLES.filter(example => !contributedIds.has(example.id));
-    expect(builtins.filter(example => example.section === 'scenario').map(example => example.id)).toEqual(['classroom', 'proposal', 'minimal-budget', 'survey', 'blog', 'repair-desks']);
-    expect(builtins.filter((example) => example.section === 'feature').map((example) => example.id))
-      .toEqual(['features']);
-    expect(builtins.filter((example) => example.section === 'reference').map((example) => example.id)).toEqual(['workshop-macros', 'sci-fi-theme', 'author-css', 'author-javascript', 'extended-html', 'network-questionnaire']);
-    expect(builtins.filter((example) => example.section === 'debug').map((example) => example.id)).toEqual(['diagnostics']);
-    expect(EXAMPLES.some((example) => example.id === DEFAULT_EXAMPLE_ID)).toBe(true);
+    expect(EXAMPLES.filter((example) => contributedIds.has(example.id)).map((example) => example.id))
+      .toEqual(extensionExamples.map(example => example.id));
+    expect(EXAMPLES.length).toBeGreaterThan(contributedIds.size);
+    expect(EXAMPLES.find((example) => example.id === DEFAULT_EXAMPLE_ID)?.section).toBe('scenario');
   });
 
   for (const example of EXAMPLES) {
@@ -44,7 +48,7 @@ describe('playground local documents consumed through the public package', () =>
       expect(snapshot.revision).toBe(0);
       expect(snapshot.state).toBeTypeOf('object');
       expect(runtime.validate()).toEqual([]);
-      for (const name of Object.keys(result.document.computations ?? {})) expect(() => runtime.evaluate(name)).not.toThrow();
+      for (const name of evaluableComputations(result.document.computations)) expect(() => runtime.evaluate(name)).not.toThrow();
       runtime.dispose();
     });
   }
@@ -72,7 +76,6 @@ describe('playground local documents consumed through the public package', () =>
 
 describe('localized playground examples', () => {
   it('ships English and Chinese metadata and sources for every example', async () => {
-    expect(EXAMPLES).toHaveLength(BUILTIN_COUNT + extensionExamples.length);
     for (const example of EXAMPLES) {
       const [en, zh] = await Promise.all([exampleSource(example, 'en'), exampleSource(example, 'zh')]);
       expect(example.title.trim().length, example.id).toBeGreaterThan(0);
@@ -135,27 +138,10 @@ describe('localized playground examples', () => {
       expect(snapshot.revision).toBe(0);
       expect(snapshot.state).toBeTypeOf('object');
       expect(runtime.validate()).toEqual([]);
-      for (const name of Object.keys(result.document.computations ?? {})) expect(() => runtime.evaluate(name)).not.toThrow();
+      for (const name of evaluableComputations(result.document.computations)) expect(() => runtime.evaluate(name)).not.toThrow();
       runtime.dispose();
     });
   }
-});
-
-describe.each(['en', 'zh'] as const)('%s feature tour outcomes', (language) => {
-  it('keeps the expandable key source runnable as a small standalone example', async () => {
-    for (const example of EXAMPLES.filter(example => example.section === 'feature')) {
-      const source = (await exampleSource(example, language)).match(/```markdown\r?\n([\s\S]*?)\r?\n```/)?.[1];
-      expect(source, example.id).toBeTruthy();
-      const result = compileLocal(source!);
-      expect(result.diagnostics, example.id).toEqual([]);
-      if (!result.ok) throw new Error(example.id);
-      const runtime = createLocalRuntime(result.document);
-      try {
-        expect(runtime.validate(), example.id).toEqual([]);
-        for (const name of Object.keys(result.document.computations ?? {})) expect(() => runtime.evaluate(name), example.id).not.toThrow();
-      } finally { runtime.dispose(); }
-    }
-  });
 });
 
 describe.each(['en', 'zh'] as const)('%s author capability examples', language => {

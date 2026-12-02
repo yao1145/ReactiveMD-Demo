@@ -26,7 +26,7 @@ import {
   RestoreIcon,
   TrashIcon,
 } from '../ui/icons';
-import type { LocalizedExample } from '../content/examples';
+import { EXAMPLE_SECTIONS, type LocalizedExample } from '../content/examples';
 import { useScrollContainer } from '../ui/use-scroll-container';
 import './document-tree.css';
 
@@ -98,8 +98,8 @@ export const TREE_COPY: Record<Language, DocumentTreeCopy> = {
     unavailable: 'Browser storage is unavailable. Documents stay in this tab only.',
     sections: {
       scenario: 'Scenarios',
-      feature: 'Feature demo',
-      reference: 'Extensions',
+      capability: 'Capabilities',
+      integration: 'Integrations',
       debug: 'Diagnostics',
     },
   },
@@ -136,8 +136,8 @@ export const TREE_COPY: Record<Language, DocumentTreeCopy> = {
     unavailable: '浏览器存储不可用，文档只保存在当前标签页。',
     sections: {
       scenario: '场景',
-      feature: '功能演示',
-      reference: '扩展',
+      capability: '能力演示',
+      integration: '集成',
       debug: '诊断',
     },
   },
@@ -255,9 +255,7 @@ export interface DocumentTreeProps {
 
 const TREE_MIME = 'application/x-reactive-md-tree';
 
-const SECTION_ORDER: readonly LocalizedExample['section'][] = [
-  'scenario', 'feature', 'reference', 'debug',
-];
+const SECTION_ORDER = EXAMPLE_SECTIONS;
 
 export function DocumentTree(props: DocumentTreeProps) {
   const { snapshot, examples, activeMode, activeExampleId } = props;

@@ -3,12 +3,13 @@ import {describe, expect, it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {compileLocal, createLocalRuntime, type LocalNode} from 'reactive-md';
 import {buildGuideExamples, GuideDocument, GUIDE_COMPILE_OPTIONS} from '../src/content/guide-examples';
+import {GUIDE_PATHS} from '../src/content/guide-sources';
 
 const flatten = (nodes: LocalNode[]): LocalNode[] => nodes.flatMap(node => [node, ...flatten(node.children ?? [])]);
 
 describe('user guide live examples', () => {
   for (const language of ['en', 'zh'] as const) {
-    const source = readFileSync(new URL(`../content/guides/local-guide-${language === 'zh' ? 'ch' : 'en'}.md`, import.meta.url), 'utf8');
+    const source = readFileSync(new URL(`../${GUIDE_PATHS[language]}`, import.meta.url), 'utf8');
     it(`${language}: retains every code block and adds a working independent document immediately after it`, () => {
       const guide = buildGuideExamples(source);
       const result = compileLocal(guide.source, GUIDE_COMPILE_OPTIONS);
@@ -17,7 +18,7 @@ describe('user guide live examples', () => {
       if (!result.ok) return;
       const nodes = result.document.nodes;
       const code = flatten(nodes).filter(node => node.type === 'code');
-      expect(code).toHaveLength(27);
+      expect(code).toHaveLength(29);
       expect(Object.values(guide.examples)).toEqual(code.map(node => node.value));
       for (const node of code) {
         const next = nodes[nodes.indexOf(node) + 1];

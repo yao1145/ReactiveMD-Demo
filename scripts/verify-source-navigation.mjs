@@ -11,7 +11,7 @@ await mkdir('artifacts/source-navigation', { recursive: true });
 // Public ranges address the raw document source. The demo normalizes imported
 // example sources to LF before compiling, and CodeMirror stores LF, so raw
 // offsets and view positions are the same number. Read the fixture the same way.
-const exampleSource = readFileSync(new URL('../content/examples/local/showcase/sci-fi-theme.reactive.md', import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
+const exampleSource = readFileSync(new URL('../content/examples/capabilities/sci-fi-theme/en.reactive.md', import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
 function toViewOffset(_raw, offset) { return offset; }
 function rawSlice(raw, range) {
   return raw.slice(range.start, range.end);

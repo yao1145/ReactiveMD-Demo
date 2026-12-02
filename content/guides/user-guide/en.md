@@ -2,7 +2,7 @@
 
 Add controls to Markdown, and the prose, calculations and charts update as the reader changes them. Open the [online Playground](https://yaozi.raricy.com/) and paste an example into the editor to try it in the preview.
 
-This guide uses the current working tree with syntax revision `local-draft-4`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Extensions group, which pairs the form with a live BTC/USDT quote. The complete tag reference is at the end.
+This guide uses the current working tree with syntax revision `local-draft-4`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Integrations group, which pairs the form with a live BTC/USDT quote. The Playground's Capabilities group demonstrates each component family.
 
 ## 1. Your first interactive document
 
@@ -61,6 +61,8 @@ Every input needs a `label`. Add `bind` when other content needs the value. When
 Parameter names use letters, digits and underscores, start with a letter or underscore, and are case-sensitive. `x`, `y`, `pi`, `e` and the older built-in function names are reserved. The seven draft-4 helpers (`number`, `string`, `range`, `join`, `split`, `dateAdd`, `formatDate`) may also be parameter names; `name(` calls the function and a bare name reads the parameter. Put display text in `label`.
 
 Controls that share a parameter must have the same type. Numeric controls must also match `min`, `max` and `step`, and the parameter gets only one explicit `initial`.
+
+Use inline code or a fenced block to show literal tags and expressions, and write `\{{ people }}` when prose needs a literal interpolation.
 
 ## 3. Constants, variables and arrays
 
@@ -389,24 +391,9 @@ Monthly cost: **{{ people * (annual ? 80 : 100) }} USD**.
 
 These alignments work in the default mode without enabling CSS or extended HTML. Use the `align` attribute; `style` and event attributes do not run.
 
-## 8. Advanced features
+## 8. Diverse presentation
 
-### if and else
-
-```markdown
-<number bind="people" label="People" initial="3" min="1" max="30">
-
-<if when="{{ people >= 5 }}">
-At 5 or more people, you can request group pricing.
-</if>
-<else>
-Standard pricing applies below five people.
-</else>
-```
-
-`if` requires a complete boolean interpolation in `when`, such as `when="{{ people >= 5 }}"`. It shows its content when the condition is true and hides it when false.
-
-`else` is the alternative branch. It must directly follow an `<if>` in the same container; comments and blank lines may separate them, but other content may not. An `<if>` accepts at most one `<else>`; nest another `<if>` inside a branch for more choices.
+Use these tags to shape how a page reads: collapsible details, styled text, status marks and short explanations.
 
 ### accordion and disclosure
 
@@ -425,7 +412,55 @@ Bring a laptop and a charger.
 
 `disclosure` requires `label`. It starts collapsed; add `open` to expand it initially. Multiple items can be open at the same time, and each item body can contain Markdown and components.
 
-### anchor and jump
+### text, section and color
+
+```markdown
+<slider bind="people" label="People" initial="4" min="1" max="10" color="#2563eb">
+
+<section color="#45536f">
+Current attendees: **{{ people }}**. <text color="#a2273a">**Please confirm the venue capacity.**</text>
+</section>
+
+<text size="20" font="serif">Check in at the front desk</text> · Desk code <text font="mono">FD-01</text>
+```
+
+`color` sets an accent color on interactive controls such as `slider`, `toggle`, `checkbox`, `select`, `choices`, `radio-group` and `checklist`; `jump`, `badge` and `progress` also accept `color`. `section` sets the color for a block of text, and `text` styles inline text. Inner colors override outer colors.
+
+Colors are static names or `#RGB` / `#RRGGBB` values; they do not accept expressions, CSS functions or variables. `<text>` requires at least one of `color`, `size` or `font`, and omitted styles are inherited. `size` accepts `sm`, `md`, `lg`, `xl` or a positive number in pixels such as `20`. `font` accepts `sans`, `serif` or `mono`.
+
+### badge
+
+```markdown
+<slider bind="people" label="People" initial="4" min="1" max="10">
+
+Current <badge>{{ people }} people</badge>, <badge tone="{{ people >= 8 ? 'warning' : 'success' }}">{{ people >= 8 ? 'Needs a larger venue' : 'Venue is suitable' }}</badge>.
+```
+
+`badge` is an inline label for status and short markers. `tone` accepts `neutral`, `success` or `warning` and defaults to `neutral`. `tone` can be static or set by a condition.
+
+### alert
+
+```markdown
+<alert tone="success" title="Group discount">
+At 5 or more people, you can request group pricing.
+</alert>
+```
+
+`alert` is a callout block. `tone` accepts `info`, `success`, `warning` or `error` and defaults to `info`. `title` is optional, and the body continues to use Markdown.
+
+### tooltip
+
+```markdown
+<slider bind="people" label="People" initial="4" min="1" max="10">
+
+At <tooltip text="8 or more people will trigger a venue capacity reminder.">8 people</tooltip> or more, confirm the venue.
+```
+
+`tooltip` is an inline explanation and requires `text`. Readers see it on pointer hover or keyboard focus. Use it for a short phrase or name.
+
+## 9. Advanced features
+
+### jump and anchor
 
 ```markdown
 <jump to="details-target" appearance="button">View details</jump>
@@ -441,67 +476,77 @@ This is the jump target.
 
 `anchor` marks an explicit jump target. `id` is required and must be unique in the document. `jump` can also target an automatically generated heading anchor, such as `to="Details"` for `## Details`; repeated headings get suffixes, so an explicit `anchor` is easier to control. A missing target or duplicate ID is a compile error.
 
+### if, else and chained conditions
+
+```markdown
+<number bind="people" label="People" initial="8" min="1" max="30">
+
+<if when="{{ people < 5 }}">
+Small group activity.
+</if>
+<else when="{{ people < 15 }}">
+Use a standard classroom.
+</else>
+<else>
+Use a large classroom.
+</else>
+```
+
+`if` requires a complete boolean interpolation in `when`, such as `when="{{ people < 5 }}"`. It shows its content when the condition is true and hides it when false.
+
+`else` is an alternative branch. It must directly follow an `<if>` or a conditional `<else>` in the same container; comments and blank lines may separate them, but other content may not. Conditions are evaluated in source order and the first match is shown. A final unconditional `<else>` is optional. Hidden branches still initialize their controls, so unknown names or type errors inside them are still compile errors.
+
+### Named datasets
+
+Declare a read-only Markdown table at document top level with `<dataset>`. The declaration is hidden, and prose, generated columns and calculations can share the same rows through `lookup`, `row` and `column`.
+
+```markdown
+<dataset name="stations" key="id">
+| id | Station | Lead |
+| --- | --- | --- |
+| bikes | Bikes | Sam |
+| electronics | Electronics | Iris |
+</dataset>
+
+Lead: {{ lookup(stations, 'bikes', 'Lead') }}.
+Row: {{ join(row(stations, 'bikes'), ', ') }}.
+Column: {{ join(column(stations, 'Lead'), ', ') }}.
+```
+
+Set the dataset `name` and the `key` column; header names and row keys must be nonempty and unique, and cells are read as trimmed static text. Selectors are numeric positions or string row keys and column headers:
+
+- `row(stations, 0)` or `row(stations, 'bikes')` returns the whole row in header order, including the key column.
+- `column(stations, 2)` or `column(stations, 'Lead')` returns the whole column in source row order.
+- `lookup(stations, 'bikes', 'Lead')` returns one cell; `lookup(stations, 0)` returns a row and `lookup(stations, 'Lead')` returns a column.
+
+A missing row or column gives `null` from `lookup` and an empty list from `row` or `column`; an existing empty cell gives an empty string. Dataset names have their own namespace and support forward references. To select with a binding, index the result instead of passing it directly, for example `row(stations, selected)[2]` or `column(stations, 'Lead')[selectedIndex]`. The Station data example in the Capabilities group feeds a generated table, an enhanced table, a chart and a curve from one dataset.
+
 ### Reuse a group of controls with a macro
 
-Open the Workshop rooms example. Its first line, `<!-- reactive-md: local-draft-4 + macros -->`, enables macros. Two calls use the same group of controls, each with its own seat count and session. The west room exposes its session to the rest of the document through `bind-session="west"`.
-
-Change the east room, then export interactive HTML with the current preview selected. The downloaded file retains those values offline. Resetting the east room restores its private defaults.
-
-Open the Repair desks example for a nested case. Its `desk` macro calls the `repair-counter` macro twice and maps both outputs to document parameters, so the document totals each desk. The bike limit arrives as an expression from a toggle, and each desk keeps its own counters. Resetting one desk leaves the other unchanged.
-
-## 9. Other features
-
-### color
-
 ```markdown
-<slider bind="people" label="People" initial="4" min="1" max="10" color="#2563eb">
+<!-- reactive-md: local-draft-4 + macros -->
 
-<section color="#45536f">
-Current attendees: **{{ people }}**. <text color="#a2273a">**Please confirm the venue capacity.**</text>
-</section>
+<use macro="seat-card" title="West room" start="{{ 2 }}" bind-count="west">
+<use macro="seat-card" title="East room" start="{{ 1 }}">
+
+<macro name="seat-card" params="title, start" outputs="count">
+<panel title="{{ title }}">
+<number bind="count" label="Seats" initial="{{ start }}" min="0">
+</panel>
+</macro>
+
+West room has **{{ west }}** seats.
 ```
 
-`color` sets an accent color on interactive controls such as `slider`, `toggle`, `checkbox`, `select`, `choices`, `radio-group` and `checklist`; `jump`, `badge` and `progress` also accept `color`. `section` sets the color for a block of text, and `text` sets the color of inline text. Inner colors override outer colors.
+The prologue `<!-- reactive-md: local-draft-4 + macros -->` enables macro syntax. Definitions sit at document level, and calls may appear before their definitions. Parameters receive plain text or one complete expression; literal values belong in static attributes such as `initial`.
 
-Colors are static names or `#RGB` / `#RRGGBB` values. They do not accept expressions, CSS functions or variables.
+Each instance owns its bindings. An output listed in `outputs` is shared with the caller through `bind-<output>`. Panel Reset restores the bindings inside that panel and updates other controls that share them. Open the Workshop rooms example for two independent calls, and the Repair desks example for nested macros where one macro calls another and maps both outputs to document parameters.
 
-`<text>` requires at least one of `color`, `size` or `font`. Omitted styles are inherited. Use `sm`, `md`, `lg` or `xl` for theme sizes, or a positive number in pixels. For example, `size="20"` sets 20px. Choose `sans`, `serif` or `mono` for `font`.
+## 10. Custom features
 
-```markdown
-<text size="20">Registration closes today</text> · Ticket <text font="mono">REF-24</text>
-```
+Documents stay declarative: they name what the page may use, and the host supplies the rest. Three host features extend a document.
 
-### badge
-
-```markdown
-<slider bind="people" label="People" initial="4" min="1" max="10">
-
-Current <badge>{{ people }} people</badge>, <badge tone="{{ people >= 8 ? 'warning' : 'success' }}">{{ people >= 8 ? 'Needs a larger venue' : 'Venue is suitable' }}</badge>.
-```
-
-`badge` is an inline label for status and short markers. `tone` accepts `neutral`, `success` or `warning` and defaults to `neutral`. `tone` can be static or set by a condition.
-
-### tooltip
-
-```markdown
-<slider bind="people" label="People" initial="4" min="1" max="10">
-
-At <tooltip text="8 or more people will trigger a venue capacity reminder.">8 people</tooltip> or more, confirm the venue.
-```
-
-`tooltip` is an inline explanation and requires `text`. Readers see it on pointer hover or keyboard focus. Use it for a short phrase or name.
-
-### alert
-
-```markdown
-<alert tone="success" title="Group discount">
-At 5 or more people, you can request group pricing.
-</alert>
-```
-
-`alert` is a callout block. `tone` accepts `info`, `success`, `warning` or `error` and defaults to `info`. `title` is optional, and the body continues to use Markdown.
-
-## 10. Network submission
+### Network features
 
 A document on its own makes no network requests. A host can open named channels for a document and decide which direction each channel allows: submission, subscription, or both. The document contains only the channel name. Endpoints, request headers, tokens and validation stay in host code.
 
@@ -514,147 +559,20 @@ Network submission needs the optional `reactive-md/plugins/network` package. It 
 
 A submit line looks like `<submit-button channel="answers" fields="choice comment" label="Send response">`. The button shows one of four outcomes: submitting, submitted, rejected with a reason, or unconfirmed. An unconfirmed send may have reached the server; pressing the button again with unchanged fields reuses the same key, so a server that deduplicates by key counts the response once. Editing a field starts a new submission. A required field with no value, or a control holding an invalid draft, stops the send and names the field.
 
-Subscription runs in the other direction. The official plugin ships only the submit button; a host or custom component can subscribe to a channel and receive messages the host has validated. A subscription can also update declared `<external>` values through the host mapping; prose, computations and conditions then read the new values while the reader's inputs keep their state. The Bitcoin questionnaire document in the Extensions group of the Playground shows the full setup: a live BTC/USDT quote card, one submit button, two live tally panels and the host channel configuration behind them.
+Subscription runs in the other direction. The official plugin ships only the submit button; a host or custom component can subscribe to a channel and receive messages the host has validated. A subscription can also update declared `<external>` values through the host mapping; prose, computations and conditions then read the new values while the reader's inputs keep their state. The Bitcoin questionnaire in the Integrations group shows the full setup: a live BTC/USDT quote card, one submit button, two live tally panels and the host channel configuration behind them.
 
-The guide preview leaves the submit button disabled. Start the Demo locally with `npm run dev` and open the Bitcoin questionnaire document in the Extensions group to send a reply and see the live tallies. The production site keeps the live quote and disables the form and tallies, which need the local Demo server.
+The guide preview leaves the submit button disabled. Start the Demo locally with `npm run dev` and open the Bitcoin questionnaire in the Integrations group to send a reply and see the live tallies. The production site keeps the live quote and disables the form and tallies, which need the local Demo server.
 
-## Common errors
+### Themes
 
-| Problem | Cause and fix |
-| --- | --- |
-| A parameter is undeclared | Check the spelling and case of the expression against the `bind`, `const` or `computed` name. |
-| Duplicate `initial` | Keep one explicit initial value per shared parameter. |
-| Invalid initial number | Keep it within `min` / `max` and on a valid `step`. |
-| An `if` condition does not work | Use a complete boolean interpolation such as `when="{{ people >= 5 }}"`. |
-| A chart rejects a numeric cell | Write a plain number or a complete interpolation in the cell and move the unit to `y-label` or the header. |
-| An array is blank or raises an error | Do not write `{{ topics }}` directly. Use `len`, an index or an aggregate function such as `sum`. |
-| Container content escapes | Check closing tags and nesting; containers must close explicitly. |
-| A tag or expression displays literally | Check whether it is inside code or escaped. Unknown tags produce fallback warnings. |
-| A table breaks at logical OR | Escape the pipe as `\|\|` inside a Markdown table cell. |
-| A plot rejects a formula | Check whether the LaTeX is in the computable set and write multi-letter parameters as `\mathrm{name}`. |
-| A calculation shows "Unable to calculate" | Check for division by zero, a type mismatch or a non-finite result. Other content still updates. |
-| A declaration has no effect | Place `const` and `computed` at document top level and check that the name does not duplicate a control. |
-| A submit button stays disabled | The current page has no channel enabled for submission, or the `fields` list is invalid. Open a page whose host configures the channel. |
-| A submission is rejected | The host validator refused the payload; check the named field and its current draft. |
-| A submission is unconfirmed | The request may have reached the server. Retry with unchanged fields so the same idempotency key is reused. |
-| A subscription stays empty | The host has not enabled the channel, or the stream is still connecting. |
+A document selects a theme with one static declaration before the body:
 
-Fix the first diagnostic before the later ones. Compile errors block the preview; unknown-tag warnings preserve the affected source; runtime calculation errors affect only the corresponding content.
+```markdown
+<theme name="default">
+```
 
-Use inline code or code fences to show literal tags and expressions. Write `\{{ people }}` for a literal interpolation in prose.
+Only `default` is built in. A document selects any other theme by name only when the host has registered it, for example `<theme name="sci-fi">`; an unknown name falls back to `default`. The declaration is document metadata and produces no visible element. Themes supply styling for both light and dark schemes, the host chooses the scheme, and the document cannot provide CSS, stylesheet URLs or scripts. The Sci-fi theme example in the Capabilities group shows a registered theme with its own tokens and component styling.
 
-## Complete component reference
+### Components
 
-The following tables list all 52 tags in the base `local-draft-4` presets, grouped by purpose. A no-body component has no closing tag, a container must close explicitly, an inline component can sit inside a sentence, a child tag belongs inside its parent, and a declaration does not render as interface content.
-
-Most interactive controls support `label`, optional `bind`, optional `initial` and dynamic `disabled`. The tables list the key attributes only. `number`/`slider` and `date` bounds and `required` may use one interpolation, such as `max="{{ rooms * 4 }}"`; narrowing a range keeps the current value and shows a field error instead of clamping it.
-
-### Inputs and choices
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `input` | `label`, `bind`, `initial`, `type=text/email`, `placeholder`, `required`, `min-length`, `max-length` | Single-line text; value is a string |
-| `textarea` | `label`, `bind`, `initial`, `placeholder`, `rows=4`, `required`, `min-length`, `max-length` | Multiline text; text goes in `initial` |
-| `number` | `label`, `bind`, `initial`, `min`, `max` (both dynamic), `step=1` | Numeric input; default is the closest valid value to 0 |
-| `slider` | `label`, `bind`, `initial`, `min=0`, `max=100` (both dynamic), `step=1`, `color` | Slider number; default is `min` |
-| `range-slider` | `label`, `bind-start`, `bind-end`, `initial-start`, `initial-end`, `min`, `max`, `step`, `color` | Two numbers forming a range |
-| `coordinate` | `label`, `bind-x`, `bind-y`, `initial-x`, `initial-y`, `x-min`, `x-max`, `y-min`, `y-max`, `step`, `color` | Two-dimensional coordinate |
-| `toggle` | `label`, `bind`, `initial`, `color` | Toggle; boolean, default `false` |
-| `checkbox` | `label`, `bind`, `initial`, `color` | Checkbox; boolean, default `false` |
-| `date` | `label`, `bind`, `initial`, `min`, `max`, `required` (all three dynamic) | Date; value is `YYYY-MM-DD` or an empty string |
-| `counter` | `label`, `bind`, `initial`, `min=0`, `max`, `step=1` | Number stepper; built-in decrease, increase and reset |
-| `select` | `label`, `bind`, `initial`, `options`, `color`; child `option` | Dropdown single choice; first option by default |
-| `choices` | `label`, `bind`, `initial`, `options`, `color`; child `option` | Option-card single choice |
-| `radio-group` | `label`, `bind`, `initial`, `options`, `color`; child `option` | Radio button group |
-| `multi-select` | `label`, `bind`, `initial`, `options`, `max-selected`, `color`; child `option` | Multiple choice; value is an array of strings |
-| `option` | `value` required; body is display text | Used by `select`, `choices`, `radio-group`, `multi-select` and `quiz` |
-
-### Built-in actions and progress
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `checklist` | `label`, `bind`, `color`; body is a Markdown task list | Checklist; value is an array of checked item IDs |
-| `timer` | `label`, `bind`, `duration=60` | Countdown; built-in start, pause and reset; value is remaining seconds |
-| `progress` | `label`, `value` required, `max=100`, `color` | Progress bar; `value` can use an expression |
-
-### Content organization
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `panel` | `title`, `reset=true` | Groups controls; resets their state |
-| `card` | `title` | Content card; body uses Markdown |
-| `grid` | `columns=2` (1–4) | Card grid; direct children must be `card` |
-| `gallery` | `label` required, `item-width=280` (180–480) | Horizontal gallery; direct children must be `gallery-item` |
-| `gallery-item` | `label` optional | Gallery entry; body supports Markdown, images and components |
-| `tabs` | `label`, `bind`, `initial`; child `tab` | Tabs; first tab by default |
-| `tab` | `label` required, `value` optional | Tab child; `value` is generated in order when omitted |
-| `accordion` | `label`; child `disclosure` | Accordion group |
-| `disclosure` | `label` required, `open=false` | Expandable item; multiple items can be open at once |
-| `if` | `when` required, complete boolean interpolation | Conditional display; hidden when the condition is false |
-| `else` | none | Alternative branch; directly follows an `if` in the same container |
-
-### Jumps and inline text styles
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `jump` | `to` required, `appearance=link/button`, `color` | Scrolls to a heading anchor or explicit `anchor` |
-| `anchor` | `id` required and unique in the document | Explicit jump target |
-| `text` | At least one of `color`, `size` or `font` | Inline color, size and font |
-| `section` | `color` required | Block text color; body continues to parse Markdown |
-
-### Practice and steps
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `quiz` | `type=choice/number`, `label`, `answer`, `explanation`, `tolerance`; choice child `option` | Practice question; does not expose `bind` |
-| `steps` | `label`, `bind`, `initial`; child `step` | Step-by-step reading; first step by default |
-| `step` | `label` required, `value` optional | Step child; `value` is generated in order when omitted |
-
-### Callouts
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `alert` | `title`, `tone=info/success/warning` | Callout block |
-| `badge` | `tone=neutral/success/warning`, `color` | Status label; `tone` can be static or dynamic |
-| `tooltip` | `text` required | Inline explanation; shown on hover or keyboard focus |
-
-### Declarations and local data
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `external` | `name`, `type=string/number/boolean/string-array/number-array` required | Top-level read-only host value; read by expressions and computations, never written by the reader |
-| `computed` | `name`, `value` required | Top-level computed value; can read controls, constants and other computed values; not rendered |
-| `const` | `name`, `value` required | Top-level constant; can read only constants and built-in constants; not rendered |
-| `validation` | `when`, `message`, `fields` required | Cross-field validation; shows a message when it fails |
-| `data-table` | `label`, `rows`, `key`, `searchable=false`, `sortable=false`, `page-size`, `max-rows=100`, `align=center`, `row-align`, `empty`, `bind`, `initial`; child `column` | Generates table rows from a local array; `item` and `index` are available in each row; `row-align` sets body-row alignment; `empty` replaces the default placeholder when there are no rows |
-| `column` | `label`, `value` required; `format=plain`, `digits`, `currency`, `locale`, `summary`, `align` | A generated `data-table` or `chart` column; cells output text only; `summary=sum/average/count` and `align` apply to generated tables |
-
-### Visualizations
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `table` | `label`, `searchable=true`, `sortable=true`, `page-size=10`, `key`, `bind`, `initial` | Enhanced table; body is a Markdown table |
-| `chart` | `kind=bar`, `title`, `rows`, `max-rows=100`, `x`, `y`, `x-label`, `y-label`, `key`, `bind`, `initial` | Chart; body is a Markdown table, or `column` children when `rows` is set |
-| `plot` | `min=-10`, `max=10`, `points=200`, `label`, `x-label`, `y-label` | Function curves; `$$...$$` blocks accept explicit, parametric, polar and implicit forms |
-| `timeline` | `title`, `unit="minutes"` | Timeline; body table uses `Task`, `Start`, `Duration`, with optional `Notes` |
-| `diagram` | `label`, `bind`, `initial`, `direction=right/down`; children `node` and `edge` | Interactive diagram |
-| `node` | `id` required and unique, `label` required, `tone` can be dynamic | Diagram node |
-| `edge` | `from`, `to` required, `label` | Diagram edge |
-
-These 52 tags are the full set for the base presets. `option`, `tab`, `gallery-item`, `disclosure`, `node`, `edge`, `step` and `column` are structural children; they must appear inside their matching parent and cannot be used alone.
-
-`table` and `chart` require `key` together with `bind` or `initial`; `key` identifies the selected row. `data-table` always requires `key`, and its `bind` exposes the selected row key. A chart with `rows` takes one or more `column` children instead of a Markdown table. Each `$$...$$` block in a `plot` defines one curve, with up to 16 curves per plot.
-
-In addition, `<theme name="default">` before the body selects the document theme. It is document metadata and is not counted among the 52 tags.
-
-Default mode also supports P0 HTML elements such as `div`, `span`, `p` and `h1` through `h6`. Among them, `div`, `p` and `h1` through `h6` accept a static `align` value (`left`, `center`, `right` or `justify`). These are HTML elements, not part of the 52 tags above.
-
-### Optional network component
-
-Network submission adds one official optional tag, installed with `reactive-md/plugins/network`. It works with every base preset and is not part of the 52 tags above.
-
-| Tag | Key attributes | Purpose |
-| --- | --- | --- |
-| `submit-button` | `channel` required and static; `fields` required and static; `label`; dynamic `disabled` | Send the listed public bindings through a host-enabled channel |
-
-The host owns channel names, endpoints, validation and authorization. See section 10.
+A host can register custom components. Their tag names, attributes and behavior belong to the host; the document uses them like built-in tags, and an unavailable component produces a fallback warning instead of stopping the page. The Bitcoin quote card in the Integrations group is a host component with a live data subscription. The host can also grant author CSS, author JavaScript and extended HTML; the Capabilities group has one example for each, and those tags only take effect while the host enables the corresponding capability.
