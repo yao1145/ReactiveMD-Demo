@@ -19,7 +19,7 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 | File | Package | Version |
 | --- | --- | --- |
 | `reactive-md-0.10.0-b098c45b61e1.tgz` | `reactive-md` | `0.10.0` |
-| `reactive-md-editor-0.3.0-5b82c7fcefd3.tgz` | `reactive-md-editor` | `0.3.0` |
+| `reactive-md-editor-0.3.0-353e174b16e4.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -40,6 +40,6 @@ Build the package in its own repository, copy the output here with the versioned
 
 The engine 0.10.0 candidate was built from `ce5a9a0`. Its SHA256 is `b098c45b61e1d38310194a38ef361706176d8728429dcb3952e833c19641c806`.
 
-The editor 0.3.0 candidate was built from `fbfc2fa` with its engine dependency pinned to `3601de2a2ef8`. Its analysis Worker bundles that engine candidate. Its peer range is `reactive-md@^0.10.0` and its SHA256 is `5b82c7fcefd34f51a452a31cb4aa12e71a2669b800300330f31e96d48dce4a0a`.
+The editor 0.3.0 candidate was built from `cdcbfec` with its engine dependency pinned to `3601de2a2ef8`. Its analysis Worker bundles that engine candidate. Its peer range is `reactive-md@^0.10.0` and its SHA256 is `353e174b16e48f93ec449c8d18fc7c3cdda5e7971d206303196b5291f0173396`.
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.
