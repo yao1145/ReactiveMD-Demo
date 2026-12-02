@@ -153,6 +153,7 @@ try {
   await expect(failure).toBeVisible();
   await set(js, false);
   await expect(failure).toHaveCount(0);
+  expect(workers.filter(url => url.includes('local-compile-worker'))).toHaveLength(1);
   await page.getByRole('button', { name: 'Streaming', exact: true }).click();
   await page.getByTestId('streaming-start').click();
   const stream = page.getByTestId('streaming-preview');

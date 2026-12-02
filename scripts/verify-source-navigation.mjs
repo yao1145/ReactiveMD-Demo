@@ -123,6 +123,19 @@ try {
     await page.screenshot({ path: `artifacts/source-navigation/${width}.png`, fullPage: false });
     await page.close();
   }
+  const diagnosticPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const brokenSource = '# Draft\n\n<panel>\ntext';
+  await diagnosticPage.addInitScript(source => {
+    localStorage.setItem('reactive-md:local:source:en:sci-fi-theme', source);
+  }, brokenSource);
+  await diagnosticPage.goto(`${baseURL}/?example=sci-fi-theme`);
+  const locate = diagnosticPage.locator('.preview-error .diagnostic-item');
+  await expect(locate).toHaveCount(1);
+  await expect(diagnosticPage.locator('#source-editor')).toHaveCount(0);
+  await locate.click();
+  await expect(diagnosticPage.locator('#source-editor')).toBeFocused();
+  await expect.poll(async () => (await selection(diagnosticPage)).value).toBe('<panel>');
+  await diagnosticPage.close();
 } finally {
   await browser.close();
 }

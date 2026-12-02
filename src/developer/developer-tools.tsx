@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as engineApi from 'reactive-md';import * as reactApi from 'reactive-md/react';
 import * as editorApi from 'reactive-md-editor';
 import * as authoringApi from 'reactive-md/authoring';
@@ -14,9 +14,8 @@ import {
   sameDiagnosticScope,
   scopeLabel,
   selectReportObservations,
+  type DiagnosticJournal,
   type DiagnosticScope,
-  type ScopedDiagnostic,
-  type ScopedTraceEvent,
 } from '../compilation/diagnostic-scope';
 import { useScrollContainer } from '../ui/use-scroll-container';
 import {
@@ -206,6 +205,7 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
 
 export interface DeveloperToolsProps {
   language: Language;
+  visible: boolean;
   markdownBreaks: boolean;
   onMarkdownBreaksChange(checked: boolean): void;
   strict: boolean;
@@ -244,12 +244,11 @@ export interface DeveloperToolsProps {
   /** Diagnostics compiled for that exact source. */
   currentDiagnostics: readonly Diagnostic[];
   /** Scoped history retained for the panel; the report selects from it. */
-  observations: {
-    readonly diagnostics: readonly ScopedDiagnostic[];
-    readonly events: readonly ScopedTraceEvent[];
-  };
+  journal: DiagnosticJournal;
   source: string;
 }
+
+const subscribeWhileHidden = () => () => {};
 
 function apiNames(namespace: Record<string, unknown>): string[] {
   return Object.keys(namespace)
@@ -319,6 +318,10 @@ function DevAction({ label, icon, onClick, disabled }: { label: string; icon: Re
 
 export function DeveloperTools(props: DeveloperToolsProps) {
   const copy = COPY[props.language];
+  const observations = useSyncExternalStore(
+    props.visible ? props.journal.subscribe : subscribeWhileHidden,
+    props.journal.getSnapshot,
+  );
   const file = useRef<HTMLInputElement>(null);
   const scrollRef = useScrollContainer<HTMLDivElement>();
   const [copied, setCopied] = useState<string | null>(null);
@@ -342,7 +345,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
   const seenPanelDiagnostics = new Set<string>();
   for (const entry of [
     ...props.currentDiagnostics.map(diagnostic => ({ diagnostic, scope: props.scope })),
-    ...props.observations.diagnostics.map(item => ({ diagnostic: item.diagnostic, scope: item.scope })),
+    ...observations.diagnostics.map(item => ({ diagnostic: item.diagnostic, scope: item.scope })),
   ]) {
     const key = `${entry.scope.documentKey}|${entry.scope.sourceDigest}|${entry.scope.compileKey}`
       + `|${entry.diagnostic.code}|${entry.diagnostic.range.start}|${entry.diagnostic.range.end}|${entry.diagnostic.message}`;
@@ -383,8 +386,8 @@ export function DeveloperTools(props: DeveloperToolsProps) {
     const selection = selectReportObservations({
       scope: props.scope,
       current: props.currentDiagnostics,
-      diagnostics: props.observations.diagnostics,
-      events: props.observations.events,
+      diagnostics: observations.diagnostics,
+      events: observations.events,
     });
     const report = createDiagnosticReport(props.source, {
       package: { editor: editorManifest.version, react: reactVersion, vite: viteManifest.version },
@@ -509,15 +512,15 @@ export function DeveloperTools(props: DeveloperToolsProps) {
           </div>
         </DevCard>
 
-        <DevCard title={copy.cards.trace.title} icon={<InfoIcon />} tone="cyan" badge={String(props.observations.events.length)}>
+        <DevCard title={copy.cards.trace.title} icon={<InfoIcon />} tone="cyan" badge={String(observations.events.length)}>
           <DevAction label={copy.cards.trace.copy} icon={<CopyIcon />} onClick={() => { void copyReport(); }} />
           <p className="dev-empty" role="status">{reportFeedback}</p>
           <p className="dev-scope-line" data-testid="report-scope" title={copy.cards.trace.scopeHint}>
             <span>{copy.cards.trace.scope}</span>
             <code>{scopeLabel(props.scope)}</code>
           </p>
-          {props.observations.events.length ? <ol className="dev-trace-events" aria-label={copy.cards.trace.title}>
-            {props.observations.events.slice().reverse().map((entry, index) => {
+          {observations.events.length ? <ol className="dev-trace-events" aria-label={copy.cards.trace.title}>
+            {observations.events.slice().reverse().map((entry, index) => {
               const event = entry.event;
               const current = sameDiagnosticScope(entry.scope, props.scope);
               return <li key={`${event.traceId}-${event.type}-${index}`} data-scope={current ? 'current' : 'history'}>

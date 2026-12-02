@@ -104,6 +104,11 @@ const MAX_DIAGNOSTICS = 100;
 const MAX_EVENTS = 50;
 const MAX_TRACE_SCOPES = 512;
 
+interface DiagnosticJournalSnapshot {
+  readonly diagnostics: readonly ScopedDiagnostic[];
+  readonly events: readonly ScopedTraceEvent[];
+}
+
 /**
  * Bounded, scoped history of compiler events and export observations.
  *
@@ -116,12 +121,23 @@ export class DiagnosticJournal {
   private scope: DiagnosticScope;
   private pendingScope: DiagnosticScope | null = null;
   private readonly traceScopes = new Map<string, DiagnosticScope>();
+  private readonly listeners = new Set<() => void>();
+  private snapshot: DiagnosticJournalSnapshot | null = null;
   readonly diagnostics: ScopedDiagnostic[] = [];
   readonly events: ScopedTraceEvent[] = [];
 
   constructor(scope: DiagnosticScope) {
     this.scope = scope;
   }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  getSnapshot = (): DiagnosticJournalSnapshot => {
+    return this.snapshot ??= { diagnostics: [...this.diagnostics], events: [...this.events] };
+  };
 
   /** Mark the generation that new compile events belong to. */
   setScope(scope: DiagnosticScope): void {
@@ -179,11 +195,18 @@ export class DiagnosticJournal {
   private pushDiagnostic(entry: ScopedDiagnostic): void {
     this.diagnostics.push(entry);
     DiagnosticJournal.trim(this.diagnostics, MAX_DIAGNOSTICS);
+    this.publishChange();
   }
 
   private pushEvent(entry: ScopedTraceEvent): void {
     this.events.push(entry);
     DiagnosticJournal.trim(this.events, MAX_EVENTS);
+    this.publishChange();
+  }
+
+  private publishChange(): void {
+    this.snapshot = null;
+    for (const listener of this.listeners) listener();
   }
 
   private static trim<T>(entries: T[], maxEntries: number): void {

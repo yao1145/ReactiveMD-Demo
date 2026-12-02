@@ -1,3 +1,3 @@
 import { startLocalCompileWorker } from 'reactive-md';
 
-startLocalCompileWorker();
+startLocalCompileWorker(undefined, { maxDocuments: 1 });

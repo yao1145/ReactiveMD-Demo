@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { LocalDocument } from 'reactive-md';
+import type { LocalDocument, SourceRange } from 'reactive-md';
 import type { EditorViewMode, ReactiveMarkdownEditorHandle } from 'reactive-md-editor';
 import { documentOutline, flattenOutline, outlineHeadingAt, type OutlineHeading } from './document-outline-model';
 import { useCopy } from '../ui/i18n';
@@ -14,8 +14,9 @@ export interface OutlineWorkspaceProps {
   source: string;
   documentKey: string;
   mode: EditorViewMode;
-  onModeChange(mode: EditorViewMode): void;
+  onRevealSource(range: SourceRange, mode?: 'edit'): void;
   editor: RefObject<ReactiveMarkdownEditorHandle | null>;
+  editorMounted: boolean;
   sidebarOpen: boolean;
   onSidebarOpenChange(open: boolean): void;
   /** Sidebar title, status and toggle shown above the tabs while open. */
@@ -32,8 +33,9 @@ export function OutlineWorkspace({
   source,
   documentKey,
   mode,
-  onModeChange,
+  onRevealSource,
   editor,
+  editorMounted,
   sidebarOpen,
   onSidebarOpenChange,
   sidebarHeader,
@@ -103,7 +105,7 @@ export function OutlineWorkspace({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [flat, mode, current, editor, outlineVisible, sidebarTab]);
+  }, [flat, mode, current, editor, editorMounted, outlineVisible, sidebarTab]);
 
   function close() {
     onSidebarOpenChange(false);
@@ -113,10 +115,12 @@ export function OutlineWorkspace({
   function navigate(heading: OutlineHeading) {
     if (!current) return;
     setActive(heading.key);
-    if (mode !== 'preview') editor.current?.selectRange(heading.range);
-    if (mode !== 'edit') {
+    if (mode === 'edit') {
+      onRevealSource(heading.range);
+    } else {
       const element = previewHeadings().get(heading.nodeId);
       if (element && !element.closest('[hidden]')) {
+        if (mode === 'split') onRevealSource(heading.range);
         for (let parent = element.parentElement; parent && parent !== root.current; parent = parent.parentElement) {
           if (parent instanceof HTMLDetailsElement) parent.open = true;
         }
@@ -131,8 +135,7 @@ export function OutlineWorkspace({
             - preview.getBoundingClientRect().top - preview.clientTop - margin;
         }
       } else {
-        onModeChange('edit');
-        requestAnimationFrame(() => editor.current?.selectRange(heading.range));
+        onRevealSource(heading.range, 'edit');
       }
     }
     if (window.matchMedia('(max-width: 1099px)').matches) onSidebarOpenChange(false);

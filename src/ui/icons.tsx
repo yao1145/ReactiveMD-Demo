@@ -69,6 +69,14 @@ export function PencilIcon(props: IconProps) {
   </Icon>;
 }
 
+export function SplitViewIcon(props: IconProps) {
+  return <Icon {...props}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" /></Icon>;
+}
+
+export function PreviewViewIcon(props: IconProps) {
+  return <Icon {...props}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></Icon>;
+}
+
 export function CloseIcon(props: IconProps) {
   return <Icon {...props}>
     <path d="m5 5 14 14M19 5 5 19" />

@@ -96,8 +96,10 @@ export interface DemoCopy {
   editor: {
     region: string;
     editView: string;
+    splitView: string;
     previewView: string;
     viewSwitch: string;
+    characterCount: (count: number) => string;
     sourceLabel: string;
     diagnosticsRegion: string;
     diagnosticsHeading: string;
@@ -264,8 +266,10 @@ const ENGLISH: DemoCopy = {
   editor: {
     region: 'Source editor',
     editView: 'Edit',
+    splitView: 'Split',
     previewView: 'Preview',
     viewSwitch: 'Editor view',
+    characterCount: (count) => `${count.toLocaleString('en')} ${count === 1 ? 'character' : 'characters'}`,
     sourceLabel: 'Reactive MD source',
     diagnosticsRegion: 'Compile and runtime diagnostics',
     diagnosticsHeading: 'Diagnostics',
@@ -431,8 +435,10 @@ const CHINESE: DemoCopy = {
   editor: {
     region: '源码编辑器',
     editView: '编辑',
+    splitView: '并排',
     previewView: '预览',
     viewSwitch: '编辑视图',
+    characterCount: (count) => `${count.toLocaleString('zh')} 字`,
     sourceLabel: 'Reactive MD 源码',
     diagnosticsRegion: '编译与运行诊断',
     diagnosticsHeading: '诊断',

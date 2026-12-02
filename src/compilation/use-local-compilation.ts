@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { LocalCompileScheduler, localCompileOptionsKey } from 'reactive-md';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
 import type {
   LocalCompileMode,
   LocalCompileOptions,
+  LocalCompileOutcome,
   LocalCompileResult,
   LocalCompileWorker,
   AuthorAnalysis, LocalCompileEditHint,
@@ -24,17 +25,35 @@ export interface LocalCompilation {
   failure: string | null;
 }
 
-interface CompilationState {
-  analysis: AuthorAnalysis|null;
-  resultSource: string | null;
-  resultOptionsKey: string | null;
-  result: LocalCompileResult | null;
-  duration: number;
-  previewDocument: LocalCompiledDocument | null;
-  previewKey: string | null;
-  schedulerPending: boolean;
+interface CompilationScope {
+  documentKey: string;
+  previewKey: string;
+}
+
+interface CompilationRequest {
+  scope: CompilationScope;
+  source: string;
+  includeAuthorAnalysis: boolean;
+}
+
+interface PublishedCompilation {
+  current: { scope: CompilationScope; outcome: LocalCompileOutcome };
+  preview: { scope: CompilationScope; document: LocalCompiledDocument } | null;
+}
+
+interface CompileTransport {
   mode: LocalCompileMode;
   failure: string | null;
+}
+
+interface LocalCompilationOptions {
+  active: boolean;
+  documentKey: string;
+  source: string | null;
+  options?: LocalCompileOptions;
+  includeAuthorAnalysis?: boolean;
+  editHint?: LocalCompileEditHint;
+  observer?: LocalObserver;
 }
 
 function createCompileWorker(): LocalCompileWorker {
@@ -45,110 +64,113 @@ function createCompileWorker(): LocalCompileWorker {
   );
 }
 
-export function useLocalCompilation(
-  source: string | null,
-  options?: LocalCompileOptions,
+export function useLocalCompilation({
+  active,
+  documentKey,
+  source,
+  options,
   includeAuthorAnalysis = false,
-  editHint?: LocalCompileEditHint,
-  observer?: LocalObserver,
-): LocalCompilation {
-  const optionsKey = localCompileOptionsKey(options);
-  const previewKey = localCompileOptionsKey({
-    ...options, enableCss: undefined, enableJavaScript: undefined, enableExtendedHtml: undefined,
-  });
-  const [state, setState] = useState<CompilationState>(() => ({
-    analysis: null,
-    resultSource: null,
-    resultOptionsKey: null,
-    result: null,
-    duration: 0,
-    previewDocument: null,
-    previewKey: null,
-    schedulerPending: true,
+  editHint,
+  observer,
+}: LocalCompilationOptions): LocalCompilation {
+  const { optionsKey, workerOptionsKey, previewKey } = useMemo(() => ({
+    optionsKey: localCompileOptionsKey(options),
+    workerOptionsKey: localWorkerOptionsKey(options),
+    previewKey: localWorkerOptionsKey({
+      ...options, enableCss: undefined, enableJavaScript: undefined, enableExtendedHtml: undefined,
+    }),
+  }), [options]);
+  const sourceReady = active && source !== null;
+  const scope = useMemo<CompilationScope | null>(
+    () => sourceReady ? { documentKey, previewKey } : null,
+    [sourceReady, documentKey, previewKey, workerOptionsKey],
+  );
+  const [published, setPublished] = useState<PublishedCompilation | null>(null);
+  const [schedulerPending, setSchedulerPending] = useState(false);
+  const [transport, setTransport] = useState<CompileTransport>({
     mode: 'worker',
     failure: null,
-  }));
-  const sourceRef = useRef(source);
-  sourceRef.current = source;
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
-  const optionsKeyRef = useRef(optionsKey);
-  optionsKeyRef.current = optionsKey;
+  });
+  const currentRequest = useRef<CompilationRequest | null>(null);
+  const scheduledRequest = useRef<CompilationRequest | null>(null);
+  const observerRef = useRef(observer);
   const schedulerRef = useRef<LocalCompileScheduler | null>(null);
-  const sourceReady = source !== null;
 
-  // The scheduler captures the routing options for each request. Rebuilding it
-  // when a permission primitive changes (rather than reusing it for the same
-  // source) keeps stale results out of the current result and diagnostics.
+  useLayoutEffect(() => {
+    observerRef.current = observer;
+    currentRequest.current = scope && source !== null ? { scope, source, includeAuthorAnalysis } : null;
+    if (scheduledRequest.current && scheduledRequest.current.scope !== scope) {
+      scheduledRequest.current = null;
+      schedulerRef.current?.cancel();
+    }
+  }, [scope, source, includeAuthorAnalysis, observer]);
+
+  // The Playground owns the Worker for the lifetime of the route. The initial
+  // example and later uncached examples can load while the Worker is available.
   useEffect(() => {
-    const initialSource = sourceRef.current;
-    if (initialSource === null) return;
-    const scheduledOptionsKey = optionsKey;
+    if (!active) return;
+    setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     const scheduler = new LocalCompileScheduler({
-      includeAuthorAnalysis,
       createWorker: createCompileWorker,
       shareResults: true,
-      // Coalesce a frame's edits without adding the library's conservative
-      // 150 ms default to every local preview. In-flight work is still coalesced.
       delay: 20,
-      observer,
-      onResult: (outcome) => {
-        const outcomeOptionsKey = outcome.options === undefined
-          ? scheduledOptionsKey
-          : localCompileOptionsKey(outcome.options);
-        setState((previous) => {
-          if (outcome.source !== sourceRef.current) return previous;
-          if (outcomeOptionsKey !== optionsKeyRef.current) return previous;
-          return {
-            ...previous,
-            resultSource: outcome.source,
-            resultOptionsKey: outcomeOptionsKey,
-            result: outcome.result,
-            analysis: outcome.analysis ?? null,
-            duration: outcome.duration,
-            previewDocument: outcome.result.ok ? outcome.result.document : previous.previewDocument,
-            previewKey: outcome.result.ok ? previewKey : previous.previewKey,
-            mode: outcome.mode,
-          };
-        });
+      observer: {
+        get onTrace() { return observerRef.current?.onTrace; },
+        get onDiagnostic() { return observerRef.current?.onDiagnostic; },
       },
-      onPendingChange: (pending) => {
-        setState((previous) => (
-          previous.schedulerPending === pending ? previous : { ...previous, schedulerPending: pending }
-        ));
-      },
-      onModeChange: (mode, detail) => {
-        setState((previous) => ({
-          ...previous,
-          mode,
-          failure: detail ?? previous.failure,
+      onResult: outcome => {
+        const request = currentRequest.current;
+        const scheduled = scheduledRequest.current;
+        if (!request || !scheduled || request.scope !== scheduled.scope
+          || request.includeAuthorAnalysis !== scheduled.includeAuthorAnalysis
+          || request.scope.documentKey !== outcome.documentId || request.source !== outcome.source) {
+          return;
+        }
+        const { scope } = request;
+        setPublished(previous => ({
+          current: { scope, outcome },
+          preview: outcome.result.ok ? { scope, document: outcome.result.document } : previous?.preview ?? null,
         }));
       },
+      onPendingChange: setSchedulerPending,
+      onModeChange: (mode, detail) => setTransport({ mode, failure: detail ?? null }),
     });
     schedulerRef.current = scheduler;
-    scheduler.schedule(initialSource, optionsRef.current);
     return () => {
       schedulerRef.current = null;
+      scheduledRequest.current = null;
       scheduler.dispose();
     };
-  }, [sourceReady, optionsKey, previewKey, includeAuthorAnalysis, observer]);
+  }, [active]);
 
   useEffect(() => {
-    if (source !== null) schedulerRef.current?.schedule(source, optionsRef.current, editHint);
-  }, [source]);
+    const request = currentRequest.current;
+    const scheduler = schedulerRef.current;
+    if (!scheduler || !request) return;
+    const previous = scheduledRequest.current;
+    const analysisChanged = previous?.includeAuthorAnalysis !== request.includeAuthorAnalysis;
+    if (previous?.scope === request.scope && previous.source === request.source && !analysisChanged) return;
+    scheduledRequest.current = request;
+    scheduler.schedule(request.source, options, editHint, undefined, {
+      documentId: request.scope.documentKey,
+      immediate: previous?.scope !== request.scope || analysisChanged,
+      includeAuthorAnalysis: request.includeAuthorAnalysis,
+    });
+  }, [scope, source, includeAuthorAnalysis, options, editHint]);
 
-  const sameRoute = state.resultOptionsKey === optionsKey;
-  const result = source !== null && state.resultSource === source && sameRoute ? state.result : null;
-  // Keep the runtime while capability-only compilation catches up. The
-  // preview applies the current mount grants to any retained document.
-  const previewDocument = sourceReady && state.previewKey === previewKey ? state.previewDocument : null;
+  const current = published?.current;
+  const outcome = scope !== null && current?.scope === scope && current.outcome.source === source ? current.outcome : null;
+  const preview = published?.preview;
+  // Keep the current document's runtime while capability-only compilation
+  // catches up. The preview applies the current mount grants immediately.
+  const previewDocument = scope !== null && preview?.scope.documentKey === documentKey
+    && preview.scope.previewKey === previewKey ? preview.document : null;
   return {
-    analysis: source !== null && result && state.analysis ? {source, optionsKey, analysis: state.analysis} : null,
-    result,
-    duration: result ? state.duration : 0,
+    analysis: includeAuthorAnalysis && source !== null && outcome?.analysis ? { source, optionsKey, analysis: outcome.analysis } : null,
+    result: outcome?.result ?? null,
+    duration: outcome?.duration ?? 0,
     previewDocument,
-    pending: state.schedulerPending || result === null,
-    mode: state.mode,
-    failure: state.failure,
+    pending: active && (schedulerPending || outcome === null),
+    ...transport,
   };
 }

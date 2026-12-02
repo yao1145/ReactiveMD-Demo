@@ -278,6 +278,26 @@ describe('diagnostic journal report scoping', () => {
     expect(journal.events).toHaveLength(50);
     expect(journal.events[49].event.traceId).toBe('trace-119');
   });
+  it('publishes a stable journal snapshot for a panel that opens after compilation', () => {
+    const scope = createDiagnosticScope('draft', 'Draft', '# Source', 'opts');
+    const journal = new DiagnosticJournal(scope);
+    journal.recordCompileEvent(trace('worker-request', 'first', 1));
+    const initial = journal.getSnapshot();
+    expect(initial.events.map(entry => entry.event.traceId)).toEqual(['first']);
+    expect(journal.getSnapshot()).toBe(initial);
+
+    const snapshots: ReturnType<DiagnosticJournal['getSnapshot']>[] = [];
+    const unsubscribe = journal.subscribe(() => snapshots.push(journal.getSnapshot()));
+    journal.recordCompileEvent(trace('worker-response', 'first', 1));
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].events).toHaveLength(2);
+    expect(initial.events).toHaveLength(1);
+
+    unsubscribe();
+    journal.recordCompileDiagnostic(diagnostic('local.binding.unknown'));
+    expect(snapshots).toHaveLength(1);
+    expect(journal.getSnapshot().diagnostics).toHaveLength(1);
+  });
 });
 
 describe('report diagnostic ordering', () => {

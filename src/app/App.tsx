@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { localCompileOptionsKey, type Diagnostic, type SourceRange } from 'reactive-md';
 import type { LocalObserver } from 'reactive-md/observability';
 import { getDemoHost } from '../settings/component-mode';
@@ -28,13 +29,11 @@ import { getQuestionnaireNetwork } from '../network/questionnaire-network';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
 import type { LocalSourceTarget } from 'reactive-md/react';
 import type { NetworkConfig } from 'reactive-md/runtime';
-import {
-  MobileDocBar,
-  ReactiveMarkdownEditor,
-  type ReactiveMarkdownEditorHandle,
-  type EditorTransaction,
-  type EditorComponentMode,
-  type EditorViewMode,
+import type {
+  ReactiveMarkdownEditorHandle,
+  EditorTransaction,
+  EditorComponentMode,
+  EditorViewMode,
 } from 'reactive-md-editor';
 import type {LocalCompileEditHint} from 'reactive-md';
 import {
@@ -48,7 +47,6 @@ import {
   type LibraryMode,
 } from '../documents/document-library';
 import { DocumentTree, TREE_COPY } from '../documents/document-tree';
-import { DeveloperTools } from '../developer/developer-tools';
 import { OutlineWorkspace, type SidebarTab } from '../documents/document-outline';
 import { CompileStatusIcon, DownloadIcon, MenuIcon, PanelLeftIcon } from '../ui/icons';
 import { PreviewFullscreenToggle, PreviewOverlayControls, usePreviewFullscreen } from '../preview/preview-fullscreen';
@@ -76,9 +74,14 @@ import {
 } from '../ui/i18n';
 import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { PreviewStateSession } from '../compilation/preview-state';
+import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './preview-workbench';
 
 const GuideView = lazy(() => import('../content/guide-view').then(({ GuideView }) => ({ default: GuideView })));
 const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(({ StreamingSample }) => ({ default: StreamingSample })));
+const DeveloperTools = lazy(() => import('../developer/developer-tools').then(({ DeveloperTools }) => ({ default: DeveloperTools })));
+
+type WorkbenchEditorComponent = typeof import('./workbench-editor').WorkbenchEditor;
+type EditorAction = (editor: ReactiveMarkdownEditorHandle) => void;
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -168,11 +171,39 @@ export default function App() {
   const sourceReady = activeSource !== null;
   const source = activeSource ?? '';
   const [dark, setDark] = useState(() => savedItem('reactive-md:theme') === 'dark');
-  const [editorView, setEditorView] = useState<EditorViewMode>(() =>
+  const [editorView, updateEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
+  const [editorActivated, setEditorActivated] = useState(editorView !== 'preview');
+  const [WorkbenchEditor, setWorkbenchEditor] = useState<WorkbenchEditorComponent | null>(null);
+  const [editorLoadFailed, setEditorLoadFailed] = useState(false);
+  useEffect(() => {
+    if (!editorActivated) return;
+    let active = true;
+    void import('./workbench-editor').then(
+      ({ WorkbenchEditor: Editor }) => { if (active) setWorkbenchEditor(() => Editor); },
+      () => { if (active) setEditorLoadFailed(true); },
+    );
+    return () => { active = false; };
+  }, [editorActivated]);
+  const [editorActions, setEditorActions] = useState<EditorAction[]>([]);
+  const setEditorView = useCallback((mode: EditorViewMode) => {
+    if (mode !== 'preview') setEditorActivated(true);
+    else setEditorActions(actions => actions.length ? [] : actions);
+    updateEditorView(mode);
+  }, []);
+  const runInEditor = useCallback((action: EditorAction, mode?: 'edit') => {
+    setEditorActivated(true);
+    updateEditorView(current => mode ?? (current === 'preview' ? 'split' : current));
+    setEditorActions(actions => [...actions, action]);
+  }, []);
   const simple = editorView === 'preview';
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('documents');
+  const [devtoolsActivated, setDevtoolsActivated] = useState(false);
+  const selectSidebarTab = useCallback((tab: SidebarTab) => {
+    if (tab === 'devtools') setDevtoolsActivated(true);
+    setSidebarTab(tab);
+  }, []);
   const [instanceKey, setInstanceKey] = useState(0);
   const [retainPreviewState, setRetainPreviewState] = useState(true);
   const [previewSession, setPreviewSession] = useState(() => new PreviewStateSession());
@@ -192,6 +223,54 @@ export default function App() {
   const copy = COPY[language];
   const treeCopy = TREE_COPY[language];
   const editorHandle = useRef<ReactiveMarkdownEditorHandle|null>(null);
+  const [editorMounted, setEditorMounted] = useState(false);
+  const registerEditor = useCallback((editor: ReactiveMarkdownEditorHandle | null) => {
+    editorHandle.current = editor;
+    setEditorMounted(editor !== null);
+  }, []);
+  useEffect(() => {
+    const editor = editorHandle.current;
+    if (!editorMounted || !editor || editorView === 'preview' || editorActions.length === 0) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (editorHandle.current !== editor) return;
+      for (const action of editorActions) action(editor);
+      setEditorActions(actions => actions.slice(editorActions.length));
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [editorMounted, editorView, editorActions]);
+  const documentKey = activeDocument ? `document:${activeDocument.id}` : `example:${selectedExample}`;
+  const currentDocumentKey = useRef(documentKey);
+  // Keep the preview's React subtree and runtime alive when the editor shell takes over.
+  const [previewHost] = useState(() => document.createElement('div'));
+  const previewScroll = useRef<{ documentKey: string; top: number } | null>(null);
+  const attachPreview = useCallback((slot: HTMLDivElement | null) => {
+    if (!slot) return;
+    slot.appendChild(previewHost);
+    return () => {
+      const scroller = slot.closest<HTMLElement>('.editor-preview');
+      if (scroller?.isConnected && scroller.getClientRects().length) {
+        previewScroll.current = { documentKey: currentDocumentKey.current, top: scroller.scrollTop };
+      }
+    };
+  }, [previewHost]);
+  useLayoutEffect(() => {
+    currentDocumentKey.current = documentKey;
+    const saved = previewScroll.current;
+    if (!saved) return;
+    if (saved.documentKey !== documentKey) {
+      previewScroll.current = null;
+      return;
+    }
+    const scroller = previewHost.closest<HTMLElement>('.editor-preview');
+    if (!scroller?.getClientRects().length) return;
+    scroller.scrollTop = saved.top;
+    previewScroll.current = null;
+  }, [documentKey, editorMounted, editorView, previewHost, sourceReady, view]);
+  const focusDiagnostic = useCallback((range: SourceRange, mode?: 'edit') => {
+    runInEditor(editor => {
+      if (currentDocumentKey.current === documentKey && editor.getSource() === source) editor.selectRange(range);
+    }, mode);
+  }, [documentKey, runInEditor, source]);
   const mobileMenuRef = useRef<HTMLDivElement|null>(null);
   const imagePicker = useRef<HTMLInputElement>(null);
   const editHint=useRef<LocalCompileEditHint|undefined>(undefined);
@@ -204,8 +283,8 @@ export default function App() {
   },[]);
   /** Preview clicks select the matching source range; only split view exposes it. */
   const revealSource = useCallback((target: LocalSourceTarget) => {
-    editorHandle.current?.selectRange(target.range);
-  }, []);
+    focusDiagnostic(target.range);
+  }, [focusDiagnostic]);
   const imageKey = `${language}:${selectedExample}`;
   const documentImages = useDocumentImages(imageKey);
   const imageContext = useRef({ key: imageKey, assets: documentImages.assets, ready: documentImages.ready });
@@ -256,9 +335,8 @@ export default function App() {
       documentImages.replace(assets);
       if (!target) {
         const markdown = added.map(a => `![${a.name.replace(/[\[\]\\\r\n]/g, '')}](${a.url})`).join('\n\n');
-        setEditorView(view => view === 'preview' ? 'split' : view);
-        window.requestAnimationFrame(() => {
-          if (imageContext.current.key === context.key && imageTask.current === task) editorHandle.current?.insertText(`\n\n${markdown}\n\n`);
+        runInEditor(editor => {
+          if (imageContext.current.key === context.key && imageTask.current === task) editor.insertText(`\n\n${markdown}\n\n`);
         });
       }
     } catch (error) {
@@ -269,7 +347,7 @@ export default function App() {
       imageBusyRef.current = false;
       setImageBusy(false);
     }
-  }, [documentImages.replace, language]);
+  }, [documentImages.replace, language, runInEditor]);
 
   const removeImage = useCallback((url: string) => {
     if (imageBusyRef.current) return;
@@ -302,7 +380,6 @@ export default function App() {
   // cannot split or merge generations by identity.
   const compileKey = useMemo(() => localCompileOptionsKey(compileOptions), [compileOptions]);
   const currentExample = localizedExample(example, language);
-  const documentKey = activeDocument ? `document:${activeDocument.id}` : `example:${selectedExample}`;
   const documentName = activeDocument?.name ?? currentExample.title;
   // One scope per compiled source generation. The journal keeps history for
   // the panel, but the report only ever combines entries with this identity.
@@ -314,29 +391,20 @@ export default function App() {
   journalRef.current ??= new DiagnosticJournal(scope);
   const journal = journalRef.current;
   journal.setScope(scope);
-  const [journalVersion, setJournalVersion] = useState(0);
   const observer = useMemo<LocalObserver>(() => ({
-    onTrace: event => {
-      journal.recordCompileEvent(event);
-      setJournalVersion(version => version + 1);
-    },
-    onDiagnostic: diagnostic => {
-      journal.recordCompileDiagnostic(diagnostic);
-      setJournalVersion(version => version + 1);
-    },
+    onTrace: event => journal.recordCompileEvent(event),
+    onDiagnostic: diagnostic => journal.recordCompileDiagnostic(diagnostic),
   }), [journal]);
-  const observations = useMemo(
-    () => ({
-      diagnostics: [...journal.diagnostics],
-      events: [...journal.events],
-    }),
-    [journal, journalVersion],
-  );
-  const recordObservation = useCallback((observation: ScopedObservation) => {
-    journal.record(observation);
-    setJournalVersion(version => version + 1);
-  }, [journal]);
-  const compilation = useLocalCompilation(activeSource, compileOptions, true, editHint.current, observer);
+  const recordObservation = useCallback((observation: ScopedObservation) => journal.record(observation), [journal]);
+  const compilation = useLocalCompilation({
+    active: view === 'playground',
+    documentKey: libraryMode === 'example' ? `${documentKey}:${language}` : documentKey,
+    source: activeSource,
+    options: compileOptions,
+    includeAuthorAnalysis: editorActivated,
+    editHint: editHint.current,
+    observer,
+  });
   const compiled = compilation.result;
   const exampleOptions = useMemo(() => localizedExamples(language), [language]);
   const activeDocumentCount = useMemo(() => activeDocuments(libraryState).length, [libraryState]);
@@ -455,11 +523,6 @@ export default function App() {
     if (sourceReady) setExportOpen(true);
   }, [sourceReady]);
   const closeExportDialog = useCallback(() => setExportOpen(false), []);
-
-  const focusDiagnostic = useCallback((range: SourceRange) => {
-    setEditorView((current) => current === 'preview' ? 'split' : current);
-    window.requestAnimationFrame(() => editorHandle.current?.selectRange(range));
-  }, []);
 
   const loadExample = useCallback((exampleId: string) => {
     const example = EXAMPLES.find((item) => item.id === exampleId);
@@ -732,6 +795,46 @@ export default function App() {
     </div>
   ) : null;
 
+  const previewSlot = <div ref={attachPreview} />;
+  const preview = <section
+    className={`pane-preview${previewFullscreen.fallback ? ' is-preview-fullscreen' : ''}`}
+    aria-label={copy.preview.region}
+    ref={previewFullscreen.paneRef}
+  >
+    {editorView !== 'edit' ? (
+      <PreviewOverlayControls showLabel={copy.preview.showActions} hideLabel={copy.preview.hideActions}>
+        {editorView === 'preview' ? sidebarToggle(sidebarOpen, 'preview-overlay-button') : null}
+        {canFullscreenPreview ? (
+          <PreviewFullscreenToggle
+            state={previewFullscreen}
+            enterLabel={copy.preview.enterFullscreen}
+            exitLabel={copy.preview.exitFullscreen}
+          />
+        ) : null}
+      </PreviewOverlayControls>
+    ) : null}
+    <div className="preview-stage" aria-busy={compiling}>
+      {previewFailed && compiled ? (
+        <div className="preview-error" role="alert">
+          <h3>{previewDocument ? copy.preview.staleTitle : copy.preview.disabledTitle}</h3>
+          <p>{previewDocument ? copy.preview.staleBody : copy.preview.disabledBody}</p>
+          <DiagnosticList diagnostics={compiled.diagnostics} focusDiagnostic={focusDiagnostic} />
+        </div>
+      ) : null}
+      {previewDocument ? (
+        <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
+          authorScriptPaused={previewFailed || previewDocument.source !== source}
+          session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
+          capabilityGrants={htmlOptions}
+          reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
+          onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
+          trackOutlineHeadings={sidebarOpen && sidebarTab === 'outline'} />
+      ) : !previewFailed && (
+        <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
+      )}
+    </div>
+  </section>;
+
   return (
     <LanguageProvider language={language}>
       <div className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
@@ -868,18 +971,17 @@ export default function App() {
           </ContentLoadBoundary>
         ) : (
         <main className="workbench">
-          <MobileDocBar
+          <WorkbenchMobileBar
             title={activeDocument?.name ?? currentExample.title}
             view={editorView}
             onViewChange={setEditorView}
-            labels={{ edit: copy.editor.editView, preview: copy.editor.previewView, viewSwitch: copy.editor.viewSwitch }}
             theme={dark ? 'dark' : 'light'}
           />
           <OutlineWorkspace document={previewDocument} source={source} documentKey={documentKey}
-            mode={editorView} onModeChange={setEditorView} editor={editorHandle}
+            mode={editorView} editor={editorHandle} editorMounted={editorMounted} onRevealSource={focusDiagnostic}
             sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen}
             sidebarHeader={sidebarHeader}
-            sidebarTab={sidebarTab} onSidebarTabChange={setSidebarTab}
+            sidebarTab={sidebarTab} onSidebarTabChange={selectSidebarTab}
             documentsPanel={<DocumentTree
               snapshot={libraryState}
               examples={exampleOptions}
@@ -899,8 +1001,9 @@ export default function App() {
               onMoveFolder={(id, parentId) => { library.moveFolder(id, parentId); }}
               onRetry={() => library.retry()}
             />}
-            devtoolsPanel={<DeveloperTools
+            devtoolsPanel={devtoolsActivated ? <ContentLoadBoundary><DeveloperTools
               language={language}
+              visible={sidebarOpen && sidebarTab === 'devtools'}
               markdownBreaks={markdownBreaks}
               onMarkdownBreaksChange={setMarkdownBreaks}
               strict={strict}
@@ -939,9 +1042,9 @@ export default function App() {
               extensions={extensionExamples}
               scope={scope}
               currentDiagnostics={currentDiagnostics}
-              observations={observations}
+              journal={journal}
               source={source}
-            />}>
+            /></ContentLoadBoundary> : null}>
             <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}
               onClickCapture={captureImageInsert}
               onPasteCapture={event => {
@@ -952,9 +1055,9 @@ export default function App() {
                 event.preventDefault();
                 void addImages(files);
               }}>
-              {sourceReady ? <ReactiveMarkdownEditor
+              {sourceReady ? (WorkbenchEditor ? <WorkbenchEditor
                 compileOptions={compileOptions}
-                ref={(handle:ReactiveMarkdownEditorHandle|null)=>{editorHandle.current=handle;}}
+                ref={registerEditor}
                 analysis={compilation.analysis}
                 onTransaction={onEditorTransaction}
                 id="source-editor"
@@ -962,7 +1065,7 @@ export default function App() {
                 onChange={replaceSource}
                 locale={language}
                 theme={dark ? 'dark' : 'light'}
-                height="max(720px, 90dvh)"
+                height={WORKBENCH_HEIGHT}
                 ariaLabel={copy.editor.sourceLabel}
                 documentKey={documentKey}
                 diagnostics={currentDiagnostics}
@@ -970,56 +1073,21 @@ export default function App() {
                 onExport={openExportDialog}
                 viewMode={editorView}
                 onViewModeChange={setEditorView}
-                preview={<section
-                  className={`pane-preview${previewFullscreen.fallback ? ' is-preview-fullscreen' : ''}`}
-                  aria-label={copy.preview.region}
-                  ref={previewFullscreen.paneRef}
-                >
-                  {editorView !== 'edit' ? (
-                    <PreviewOverlayControls showLabel={copy.preview.showActions} hideLabel={copy.preview.hideActions}>
-                      {editorView === 'preview' ? sidebarToggle(sidebarOpen, 'preview-overlay-button') : null}
-                      {canFullscreenPreview ? (
-                        <PreviewFullscreenToggle
-                          state={previewFullscreen}
-                          enterLabel={copy.preview.enterFullscreen}
-                          exitLabel={copy.preview.exitFullscreen}
-                        />
-                      ) : null}
-                    </PreviewOverlayControls>
-                  ) : null}
-                  <div className="preview-stage" aria-busy={compiling}>
-                    {previewFailed && compiled ? (
-                      <div className="preview-error" role="alert">
-                        <h3>{previewDocument ? copy.preview.staleTitle : copy.preview.disabledTitle}</h3>
-                        <p>{previewDocument ? copy.preview.staleBody : copy.preview.disabledBody}</p>
-                        <DiagnosticList diagnostics={compiled.diagnostics} focusDiagnostic={focusDiagnostic} />
-                      </div>
-                    ) : null}
-                    {previewDocument ? (
-                      <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
-                        authorScriptPaused={previewFailed || previewDocument.source !== source}
-                        session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
-                        capabilityGrants={{
-                          ...htmlOptions,
-                          enableJavaScript: htmlOptions.enableJavaScript,
-                        }}
-                        reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
-                        onSourceNavigate={editorView === 'split' ? revealSource : undefined}
-                        trackOutlineHeadings={sidebarOpen && sidebarTab === 'outline'} />
-                    ) : !previewFailed && (
-                      <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
-                    )}
-                  </div>
-                </section>}
+                preview={previewSlot}
                 authoring={editorAuthoring}
                 toolbar={editorToolbar}
                 mobileBar
                 toolbarLeading={editorView === 'preview' ? undefined : sidebarToggle(sidebarOpen)}
                 toolbarStatus={editorView === 'preview' ? undefined : statusChip}
               /> : <>
+                {editorLoadFailed ? <ContentLoadError /> : null}
+                <PreviewWorkbenchFrame source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
+                  loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
+              </>) : <>
                 {editorToolbar && !sidebarOpen ? sidebarToggle(false) : null}
                 {exampleDraft.failed ? <ContentLoadError /> : <ContentLoading />}
               </>}
+              {sourceReady ? createPortal(preview, previewHost) : null}
 
               {sourceReady ? <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
                 <div className="diagnostics-head">

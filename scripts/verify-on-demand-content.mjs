@@ -11,18 +11,41 @@ function contentAsset(name) {
 export async function verifyOnDemandContent(browser, baseURL) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const requests = [];
+  const compileWorkers = [];
   const errors = [];
   page.on('request', request => requests.push(request.url()));
+  page.on('worker', worker => {
+    if (contentAsset('local-compile-worker')(worker.url())) compileWorkers.push(worker);
+  });
   page.on('pageerror', error => errors.push(error.message));
   const requested = name => requests.some(contentAsset(name));
   const nav = page.locator('.view-switch');
   const preview = page.locator('.preview-stage > .local-document');
 
   try {
-    await page.goto(baseURL);
+    const classroom = contentAsset('classroom.reactive');
+    const { promise: waitForSource, resolve: releaseSource } = Promise.withResolvers();
+    let heldSource;
+    await page.route(classroom, route => {
+      heldSource = waitForSource.then(() => route.continue());
+      return heldSource;
+    }, { times: 1 });
+    try {
+      const sourceRequested = page.waitForRequest(request => classroom(request.url()));
+      await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
+      await sourceRequested;
+      await expect.poll(() => compileWorkers.length, {
+        message: 'The compile Worker starts while the first example is loading',
+        timeout: 10_000,
+      }).toBe(1);
+    } finally {
+      releaseSource();
+      await heldSource;
+    }
     await expect(preview.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
     expect(requested('classroom.reactive')).toBe(true);
-    for (const name of ['proposal.reactive', 'blog.reactive', 'classroom-zh.reactive', 'games-source', 'local-guide-en', 'local-guide-ch', 'streaming-sample']) {
+    await expect(page.locator('#source-editor, .developer-tools')).toHaveCount(0);
+    for (const name of ['proposal.reactive', 'blog.reactive', 'classroom-zh.reactive', 'games-source', 'local-guide-en', 'local-guide-ch', 'streaming-sample', 'workbench-editor', 'developer-tools']) {
       expect(requested(name), name).toBe(false);
     }
 
@@ -48,6 +71,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
         .toContain('Rereading The Back View');
       expect(await page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:proposal'))).toBeNull();
       await expect(preview).toContainText('Rereading The Back View');
+      expect(compileWorkers).toHaveLength(1);
     } finally {
       releaseProposal();
     }
