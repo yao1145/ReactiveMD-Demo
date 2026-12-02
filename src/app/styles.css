@@ -756,11 +756,6 @@ body {
 
 .preview-stage > .local-document {
   animation: document-enter var(--motion-base) var(--ease-standard);
-  transition: opacity var(--motion-base) var(--ease-standard);
-}
-
-.preview-stage[aria-busy="true"] > .local-document:not(.preview-inert) {
-  opacity: 0.72;
 }
 
 @keyframes document-enter {
