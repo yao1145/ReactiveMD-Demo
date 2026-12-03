@@ -22,6 +22,7 @@ interface LocalPreviewProps {
    */
   capabilityGrants?: LocalHtmlOptions;
   authorScriptPaused?: boolean;
+  recoverRenderErrors?: boolean;
   onDiagnostics: (diagnostics: Diagnostic[]) => void;
   images: readonly ImageAsset[];
   reactConfig?: LocalReactConfig;
@@ -30,7 +31,13 @@ interface LocalPreviewProps {
   trackOutlineHeadings?: boolean;
 }
 
-export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, onDiagnostics, images, network, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
+export function PreviewSourceFallback({ source }: { source: string }) {
+  return <article className="md-document local-document local-static" data-render-mode="static">
+    <pre className="local-fallback local-fallback-block" data-local-fallback="">{source}</pre>
+  </article>;
+}
+
+export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
   const language = useLanguage();
   const copy = useCopy();
   const imageProps = useMemo(() => imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl]))), [images]);
@@ -112,6 +119,7 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
   }, [instance, onSourceNavigate]);
 
   if (initError) {
+    if (recoverRenderErrors) return <PreviewSourceFallback source={document.source} />;
     return <div className="preview-error" role="alert">
       <h3>{copy.preview.startErrorTitle}</h3>
       <p>{initError}</p>
@@ -129,6 +137,7 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
       runtime={instance.runtime}
       capabilityGrants={capabilityGrants}
       authorScriptPaused={authorScriptPaused || instance.document !== document}
+      recoverRenderErrors={recoverRenderErrors}
       onDiagnostics={onDiagnostics}
       locale={language}
       onSourceNavigate={onSourceNavigate || trackOutlineHeadings ? navigateToSource : undefined}

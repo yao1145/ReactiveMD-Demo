@@ -8,11 +8,9 @@ import {
 } from 'reactive-md';
 import { LocalReactiveDocument } from 'reactive-md/react';
 import { useCopy, useLanguage } from '../ui/i18n';
+import { dedupeDiagnostics } from '../compilation/diagnostics';
 import { FakeStreamController, STREAM_SOURCE, STREAM_SPEED_SLIDER_MAX, sliderPositionToTps, tpsToSliderPosition, type StreamStatus } from './fake-stream';
 import './streaming-sample.css';
-
-/** Same defaults the Playground uses for this source, so both compiles agree. */
-const STREAM_COMPILE_OPTIONS: LocalCompileOptions = { markdownBreaks: true };
 
 function createStreamWorker(): LocalCompileWorker {
   if (typeof Worker === 'undefined') throw new Error('This browser does not support Web Workers');
@@ -48,9 +46,16 @@ function DiagnosticItems({ diagnostics, testId }: { diagnostics: readonly Diagno
  * snapshot through LocalReactiveDocument. It never touches the Playground
  * editor state.
  */
-export function StreamingSample() {
+export function StreamingSample({ strict }: { strict: boolean }) {
   const copy = useCopy().streaming;
   const language = useLanguage();
+  const compileOptions: LocalCompileOptions = { markdownBreaks: true, strict };
+  const [renderDiagnostics, setRenderDiagnostics] = useState<{
+    generation: number;
+    source: string;
+    final: boolean;
+    items: Diagnostic[];
+  }>();
   const schedulerRef = useRef<LocalCompileScheduler | null>(null);
   const controllerRef = useRef<FakeStreamController | null>(null);
   const sourceRef = useRef<HTMLTextAreaElement | null>(null);
@@ -76,9 +81,10 @@ export function StreamingSample() {
   };
   const [controller] = useState(() => {
     const created = new FakeStreamController({
+      strict,
       source: STREAM_SOURCE,
       submit: (source, phase) => {
-        schedulerRef.current?.schedule(source, STREAM_COMPILE_OPTIONS, undefined, phase);
+        schedulerRef.current?.schedule(source, compileOptions, undefined, phase);
       },
       resetTransport: (generation) => createScheduler(generation),
     });
@@ -130,7 +136,11 @@ export function StreamingSample() {
   // snapshot is applied (successful or failed), its diagnostics move to the
   // final section and this list is empty.
   const provisionalDiagnostics = state.transient;
-  const snapshotDiagnostics = finished ? state.finalDiagnostics : state.streamingDiagnostics;
+  const snapshotDiagnostics = dedupeDiagnostics([
+    ...(finished ? state.finalDiagnostics : state.streamingDiagnostics),
+    ...(renderDiagnostics?.generation === state.generation && renderDiagnostics.source === state.source
+      && renderDiagnostics.final === final ? renderDiagnostics.items : []),
+  ]);
   const diagnosticsHeading = finished ? copy.finalHeading : copy.diagnosticsHeading;
   const chipState = state.status === 'done' ? '' : state.status === 'cancelled' || state.status === 'failed' || state.snapshotStatus === 'failed' ? ' is-error' : ' is-pending';
   const speedPosition = tpsToSliderPosition(state.speedTps);
@@ -209,7 +219,8 @@ export function StreamingSample() {
                 key={`stream-generation-${state.generation}`}
                 source={state.source}
                 sourcePhase={final ? 'final' : 'streaming'}
-                compileOptions={STREAM_COMPILE_OPTIONS}
+                compileOptions={compileOptions}
+                onDiagnostics={items => setRenderDiagnostics({ generation: state.generation, source: state.source, final, items })}
                 locale={language}
               />
             ) : null}

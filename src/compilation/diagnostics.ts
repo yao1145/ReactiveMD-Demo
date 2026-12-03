@@ -1,5 +1,9 @@
 import type { Diagnostic } from 'reactive-md';
 
+export function hasSourceVersionError(items: readonly Diagnostic[]): boolean {
+  return items.some(item => item.severity === 'error' && item.code.startsWith('local.version.'));
+}
+
 export function unexpectedDiagnostic(
   error: unknown,
   formatMessage: (detail: string) => string,

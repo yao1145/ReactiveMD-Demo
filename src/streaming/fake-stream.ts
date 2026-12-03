@@ -5,6 +5,7 @@ import type {
   LocalCompileStatus,
   LocalSourcePhase,
 } from 'reactive-md';
+import { hasSourceVersionError } from '../compilation/diagnostics';
 
 /**
  * Fixed example source. Streaming reveals it by character at the configured
@@ -101,6 +102,8 @@ export interface StreamOutcome {
 }
 
 export interface FakeStreamOptions {
+  /** Whether final snapshots use strict parsing. */
+  strict?: boolean;
   /** Built-in source used by the example mode. */
   source?: string;
   speedTps?: number;
@@ -157,6 +160,7 @@ export class FakeStreamController {
   private readonly submitSnapshot: FakeStreamOptions['submit'];
   private readonly resetTransport: FakeStreamOptions['resetTransport'];
   private readonly tokenizer: StreamTokenizer;
+  private readonly strict: boolean;
   private readonly listeners = new Set<() => void>();
   private timer: Timer | null = null;
   private generation = 0;
@@ -185,6 +189,7 @@ export class FakeStreamController {
     this.targetSource = this.exampleSource;
     this.speedTps = clampSpeed(options.speedTps ?? STREAM_DEFAULT_TPS);
     this.tokenizer = options.tokenizer ?? GPT4O_TOKENIZER;
+    this.strict = options.strict ?? true;
     this.submitSnapshot = options.submit;
     this.resetTransport = options.resetTransport;
     this.tokenizeTarget();
@@ -321,8 +326,11 @@ export class FakeStreamController {
     if (outcome.source !== this.source) return false;
     const phase = outcome.sourcePhase ?? (this.status === 'finalizing' ? 'final' : 'streaming');
     const result = outcome.result;
+    const fatal = !result.ok && (hasSourceVersionError(result.diagnostics) || (phase === 'final' && this.strict));
     this.accepted += 1;
-    this.snapshotStatus = result.status ?? (result.ok ? 'valid' : 'failed');
+    this.snapshotStatus = fatal ? 'failed' : result.ok
+      ? result.status ?? 'valid'
+      : phase === 'final' ? 'recovered' : 'partial';
     this.snapshotPhase = phase;
     this.durationMs = outcome.duration ?? this.durationMs;
     if (phase === 'final') {
@@ -331,8 +339,8 @@ export class FakeStreamController {
       // A final snapshot retracts provisional issues, even when the result
       // carries no diagnostics of its own.
       this.transient = [];
-      this.finalFailed = !result.ok;
-      this.status = result.ok ? 'done' : 'failed';
+      this.finalFailed = fatal;
+      this.status = fatal ? 'failed' : 'done';
       this.running = false;
     } else {
       this.transient = (result.transientDiagnostics ?? []).slice();

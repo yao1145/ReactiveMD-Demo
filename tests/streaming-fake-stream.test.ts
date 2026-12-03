@@ -246,6 +246,30 @@ describe('character-paced fake stream', () => {
     expect(controller.getSnapshot().finalDiagnostics).toEqual([issue]);
   });
 
+  it('keeps loose final status readable and preserves the failure diagnostic', () => {
+    const controller = new FakeStreamController({ strict: false, submit: () => {} });
+    const source = '{{ missing }}';
+    const issue = { ...warning('local.binding.unknown'), severity: 'error' as const };
+    controller.editSource(source);
+    controller.finalizeSource();
+    expect(controller.applyOutcome({ source, sourcePhase: 'final', result: failed([issue]) })).toBe(true);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: 'done', snapshotStatus: 'recovered', finalFailed: false, finalDiagnostics: [issue],
+    });
+  });
+
+  it('only marks version errors as failed in a streaming snapshot', () => {
+    const { controller } = setup();
+    const source = '<!-- reactive-md: local-draft-99 -->';
+    controller.editSource(source);
+    const budget = { ...warning('local.budget'), severity: 'error' as const };
+    const version = { ...warning('local.version.unsupported'), severity: 'error' as const };
+    expect(controller.applyOutcome({ source, sourcePhase: 'streaming', result: failed([budget]) })).toBe(true);
+    expect(controller.getSnapshot()).toMatchObject({ snapshotStatus: 'partial', streamingDiagnostics: [budget] });
+    expect(controller.applyOutcome({ source, sourcePhase: 'streaming', result: failed([version]) })).toBe(true);
+    expect(controller.getSnapshot()).toMatchObject({ snapshotStatus: 'failed', streamingDiagnostics: [version] });
+  });
+
   it('returns to the built-in example only through restoreExample', () => {
     const { controller, generations } = setup(STREAM_SOURCE, 20);
     controller.editSource('custom');

@@ -154,6 +154,19 @@ try {
   await set(js, false);
   await expect(failure).toHaveCount(0);
   expect(workers.filter(url => url.includes('local-compile-worker'))).toHaveLength(1);
+  const compiler = await openDeveloperCard(page, /^Compiler/);
+  const strict = compiler.getByRole('switch', { name: 'Strict parsing' });
+  await expect(strict).toHaveAttribute('aria-checked', 'true');
+  await strict.click();
+  await expect(strict).toHaveAttribute('aria-checked', 'false');
+  const recoverableSource = '# Preserved\n\n{{ 1 / 0 }}\n\n{{ missing }}';
+  await replaceWorkbenchSource(page, recoverableSource);
+  const playgroundFallback = preview.locator('[data-local-fallback]');
+  await expect(playgroundFallback.first()).toHaveText('{{ 1 / 0 }}');
+  await expect(playgroundFallback.last()).toHaveText('{{ missing }}');
+  await expect(preview.getByRole('alert')).toHaveCount(0);
+  const playgroundText = await playgroundFallback.allTextContents();
+
   await page.getByRole('button', { name: 'Streaming', exact: true }).click();
   await page.getByTestId('streaming-start').click();
   const stream = page.getByTestId('streaming-preview');
@@ -164,6 +177,35 @@ try {
   await hours.blur();
   await expect(stream.getByText('Finished at 9 hours.', { exact: true })).toBeVisible();
   console.log('PASS Streaming Worker reaches the final interactive snapshot in the merged Playground');
+
+  const streamSource = page.getByTestId('streaming-source');
+  const fallback = stream.locator('[data-local-fallback]');
+  const diagnostics = page.getByTestId('streaming-final');
+  await streamSource.fill(recoverableSource);
+  await expect(fallback.first()).toHaveText('{{ 1 / 0 }}');
+  await expect(page.getByTestId('streaming-transient')).toContainText('missing');
+  await page.getByTestId('streaming-finalize').click();
+  await expect(stream.locator('[data-render-mode=interactive]')).toBeVisible();
+  await expect(fallback.first()).toHaveText('{{ 1 / 0 }}');
+  await expect(fallback.last()).toHaveText('{{ missing }}');
+  expect(await fallback.allTextContents()).toEqual(playgroundText);
+  await expect(stream.getByRole('alert')).toHaveCount(0);
+  await expect(diagnostics).toContainText('missing');
+  await expect(diagnostics.locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('streaming-status')).not.toHaveClass(/is-error/);
+
+  await streamSource.fill('<select bind="chosen" label="Choose" initial="yes">\n<option value="yes">{{ 1 / 0 }}</option>\n</select>\n\n<plot>\n$$ y = 1 / 0 $$\n</plot>');
+  await expect(fallback.first()).toContainText('<option value="yes">{{ 1 / 0 }}</option>');
+  await expect(fallback.last()).toContainText('$$ y = 1 / 0 $$');
+  await expect(diagnostics.locator('li')).toHaveCount(2);
+
+  await streamSource.fill('<!-- reactive-md: local-draft-4');
+  await expect(fallback).toHaveText('<!-- reactive-md: local-draft-4');
+  await expect(stream.getByRole('alert')).toHaveCount(0);
+  await streamSource.fill('<!-- reactive-md: local-draft-99 -->');
+  await expect(stream.locator('.local-inactive')).toBeVisible();
+  await expect(page.getByTestId('streaming-status')).toHaveClass(/is-error/);
+  console.log('PASS loose finalization keeps the source fallback and diagnostics in the Streaming page');
 } finally {
   await browser.close();
   await server?.close();

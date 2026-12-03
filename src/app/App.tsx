@@ -1,8 +1,8 @@
-import { LocalPreview } from '../preview/local-preview';
+import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
 import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
 import { DiagnosticList } from '../compilation/diagnostic-list';
-import { dedupeDiagnostics } from '../compilation/diagnostics';
+import { dedupeDiagnostics, hasSourceVersionError } from '../compilation/diagnostics';
 import {
   DiagnosticJournal,
   createDiagnosticScope,
@@ -696,8 +696,10 @@ export default function App() {
   );
 
   const compiling = compilation.pending;
-  const previewFailed = compiled !== null && !compiled.ok;
-  const previewDocument = compilation.previewDocument && previewSession.canPreview(compilation.previewDocument, source)
+  const compileFailed = compiled !== null && !compiled.ok;
+  const previewFailed = compileFailed && (strict || hasSourceVersionError(compiled.diagnostics));
+  const previewShowsSource = compileFailed && !previewFailed;
+  const previewDocument = !previewShowsSource && compilation.previewDocument && previewSession.canPreview(compilation.previewDocument, source)
     ? compilation.previewDocument
     : null;
   const previewScripts = htmlOptions.enableJavaScript ? previewDocument?.capabilities?.scripts : undefined;
@@ -734,7 +736,7 @@ export default function App() {
     : compiling
     ? (compilation.mode === 'fallback' ? copy.status.compilingMainThread : copy.status.compiling)
     : compiled
-      ? (compiled.ok
+      ? (!previewFailed
         ? copy.status.compiled(
           currentDiagnostics.length,
           compilation.duration,
@@ -821,9 +823,10 @@ export default function App() {
           <DiagnosticList diagnostics={compiled.diagnostics} focusDiagnostic={focusDiagnostic} />
         </div>
       ) : null}
-      {previewDocument ? (
+      {previewShowsSource ? <PreviewSourceFallback source={source} /> : previewDocument ? (
         <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
           authorScriptPaused={previewFailed || previewDocument.source !== source}
+          recoverRenderErrors={!strict}
           session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
           capabilityGrants={htmlOptions}
           reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
@@ -967,7 +970,7 @@ export default function App() {
 
         {view !== 'playground' ? (
           <ContentLoadBoundary key={view === 'guide' ? `guide:${language}` : view}>
-            {view === 'guide' ? <GuideView onBack={() => setView('playground')} /> : <StreamingSample />}
+            {view === 'guide' ? <GuideView onBack={() => setView('playground')} /> : <StreamingSample strict={strict} />}
           </ContentLoadBoundary>
         ) : (
         <main className="workbench">

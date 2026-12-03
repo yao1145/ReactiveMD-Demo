@@ -18,7 +18,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.0-b098c45b61e1.tgz` | `reactive-md` | `0.10.0` |
+| `reactive-md-0.10.0-2ee52f0a65c4.tgz` | `reactive-md` | `0.10.0` |
 | `reactive-md-editor-0.3.0-353e174b16e4.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
@@ -39,6 +39,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 在包所属仓库中构建，使用带版本号和内容哈希的文件名复制到这里，更新 `package.json` 中的 `file:` 路径并重新生成 lockfile。当前的引擎与编辑器更新流程见 [docs/candidate-package-updates-ch.md](../docs/candidate-package-updates-ch.md)。
 
 引擎 0.10.0 候选包基于 `ce5a9a0` 构建。SHA256 为 `b098c45b61e1d38310194a38ef361706176d8728429dcb3952e833c19641c806`。
+
+当前 0.10.0 候选包加入流式和宽松最终预览的原文回退。SHA256 为 `2ee52f0a65c41150b92c3577bda7dbb59865188a47fff2c29f753b86ea70c0cd`。
 
 编辑器 0.3.0 候选包基于 `cdcbfec` 构建。构建依赖和分析 Worker 使用同一个 `3601de2a2ef8` 引擎候选包。peer 范围为 `reactive-md@^0.10.0`，SHA256 为 `353e174b16e48f93ec449c8d18fc7c3cdda5e7971d206303196b5291f0173396`。
 
