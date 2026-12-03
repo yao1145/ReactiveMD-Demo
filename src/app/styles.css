@@ -1012,128 +1012,14 @@ body {
   border-radius: var(--radius-panel);
 }
 
-.guide-paper .local-document {
+.guide-paper > .local-document {
   max-width: 1200px;
   margin: 0 auto;
 }
 
+/* Guide documents render with the same typography as Playground documents. */
 .guide-paper .local-document :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: var(--space-4);
-}
-
-.guide-paper .local-document h1 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-2xl);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
-}
-
-.guide-paper .local-document h2 {
-  margin: var(--space-6) 0 var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-  font-size: var(--text-xl);
-  line-height: var(--leading-snug);
-  letter-spacing: -0.01em;
-}
-
-.guide-paper .local-document h3 {
-  margin: var(--space-5) 0 var(--space-2);
-  font-size: var(--text-md);
-  line-height: var(--leading-snug);
-}
-
-.guide-paper .local-document h4 {
-  margin: var(--space-4) 0 var(--space-1);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-}
-
-.guide-paper .local-document p {
-  margin: var(--space-2) 0;
-  line-height: var(--leading-relaxed);
-}
-
-.guide-paper .local-document ul,
-.guide-paper .local-document ol {
-  margin: var(--space-2) 0;
-  padding-left: 1.5em;
-}
-
-.guide-paper .local-document li {
-  margin: var(--space-1) 0;
-  line-height: var(--leading-relaxed);
-}
-
-.guide-paper .local-document blockquote {
-  margin: var(--space-3) 0;
-  padding: var(--space-1) var(--space-3);
-  border-left: 2px solid var(--line-strong);
-  color: var(--ink-soft);
-}
-
-/* Button-shaped jumps are <a> elements; leave them on the default button skin. */
-.guide-paper .local-document a:not(.local-jump-button) {
-  color: var(--accent-text, var(--blue-deep));
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.guide-paper .local-document .md-inline-code {
-  padding: 1px var(--space-1);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  font-family: var(--font-mono);
-  font-size: 0.92em;
-}
-
-.guide-paper .local-document .md-code {
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  overflow: auto;
-}
-
-.guide-paper .local-document .md-code code {
-  padding: 0;
-  background: none;
-  border: 0;
-  font-size: inherit;
-}
-
-.guide-paper .local-document .md-table {
-  width: 100%;
-  max-width: 100%;
-  margin: var(--space-3) 0;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.guide-paper .local-document .md-table th,
-.guide-paper .local-document .md-table td {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-  line-height: var(--leading-snug);
-}
-
-.guide-paper .local-document .md-table th {
-  background: var(--paper);
-  font-weight: var(--weight-semibold);
-}
-
-.guide-paper .local-document hr {
-  margin: var(--space-5) 0;
-  border: 0;
-  border-top: 1px solid var(--line);
 }
 
 .button:focus-visible,
@@ -1276,10 +1162,6 @@ body {
 
   .guide-paper {
     padding: var(--space-5) var(--space-4);
-  }
-
-  .guide-paper .local-document h1 {
-    font-size: var(--text-xl);
   }
 
   .workbench {
