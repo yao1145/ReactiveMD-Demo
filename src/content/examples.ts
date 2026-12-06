@@ -102,7 +102,7 @@ if (!EXAMPLES.some(example => example.id === SURVEY_EXAMPLE_ID)) {
   throw new Error(`The survey contract expects an example with id “${SURVEY_EXAMPLE_ID}”.`);
 }
 
-export const DEFAULT_EXAMPLE_ID = 'classroom';
+export const DEFAULT_EXAMPLE_ID = 'welcome';
 export const DEFAULT_EXAMPLE = EXAMPLES.find(example => example.id === DEFAULT_EXAMPLE_ID)!;
 
 /** Keep old bookmarks useful after games and the survey example moved. */

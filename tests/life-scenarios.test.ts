@@ -3,9 +3,9 @@ import { compileLatex, compileLocal, createLocalRuntime, type LocalValue } from 
 import { DEFAULT_EXAMPLE_ID, EXAMPLES, exampleSource, resolveExampleId } from '../src/content/examples';
 
 describe('scenario catalog', () => {
-  it('opens with a classroom lesson and groups examples by purpose', () => {
-    expect(DEFAULT_EXAMPLE_ID).toBe('classroom');
-    expect(EXAMPLES.find(item => item.section === 'scenario')?.id).toBe('classroom');
+  it('opens with the welcome page and groups examples by purpose', () => {
+    expect(DEFAULT_EXAMPLE_ID).toBe('welcome');
+    expect(EXAMPLES.find(item => item.section === 'scenario')?.id).toBe('welcome');
     expect(EXAMPLES.find(item => item.id === 'inputs')?.section).toBe('capability');
     expect(EXAMPLES.find(item => item.id === 'network-questionnaire')?.section).toBe('integration');
     expect(EXAMPLES.find(item => item.id === 'diagnostics')?.section).toBe('debug');

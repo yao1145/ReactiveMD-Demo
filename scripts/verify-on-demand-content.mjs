@@ -5,10 +5,11 @@ function contentAsset(path) {
   return url => new URL(url).pathname.endsWith(`/${path}`);
 }
 
-const CLASSROOM_EN = 'content/examples/scenarios/classroom/en.reactive.md';
+const WELCOME_EN = 'content/examples/scenarios/welcome/en.reactive.md';
 const PROPOSAL_EN = 'content/examples/scenarios/proposal/en.reactive.md';
 const BLOG_EN = 'content/examples/scenarios/blog/en.reactive.md';
-const CLASSROOM_ZH = 'content/examples/scenarios/classroom/zh.reactive.md';
+const WELCOME_ZH = 'content/examples/scenarios/welcome/zh.reactive.md';
+const CLASSROOM_EN = 'content/examples/scenarios/classroom/en.reactive.md';
 const BLOG_ZH = 'content/examples/scenarios/blog/zh.reactive.md';
 const GUIDE_EN = 'content/guides/user-guide/en.md';
 const GUIDE_ZH = 'content/guides/user-guide/zh.md';
@@ -28,15 +29,15 @@ export async function verifyOnDemandContent(browser, baseURL) {
   const preview = page.locator('.preview-stage > .local-document');
 
   try {
-    const classroom = contentAsset(CLASSROOM_EN);
+    const welcome = contentAsset(WELCOME_EN);
     const { promise: waitForSource, resolve: releaseSource } = Promise.withResolvers();
     let heldSource;
-    await page.route(classroom, route => {
+    await page.route(welcome, route => {
       heldSource = waitForSource.then(() => route.continue());
       return heldSource;
     }, { times: 1 });
     try {
-      const sourceRequested = page.waitForRequest(request => classroom(request.url()));
+      const sourceRequested = page.waitForRequest(request => welcome(request.url()));
       await page.goto(`${baseURL}/?intro=0`, { waitUntil: 'domcontentloaded' });
       await sourceRequested;
       await expect.poll(() => compileWorkers.length, {
@@ -47,10 +48,10 @@ export async function verifyOnDemandContent(browser, baseURL) {
       releaseSource();
       await heldSource;
     }
-    await expect(preview.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
-    expect(requested(CLASSROOM_EN)).toBe(true);
+    await expect(preview.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
+    expect(requested(WELCOME_EN)).toBe(true);
     await expect(page.locator('#source-editor, .developer-tools')).toHaveCount(0);
-    for (const name of [PROPOSAL_EN, BLOG_EN, CLASSROOM_ZH, 'src/content/games-source.ts', GUIDE_EN, GUIDE_ZH, 'src/streaming/streaming-sample.tsx', 'src/app/workbench-editor.ts', 'src/developer/developer-tools.tsx']) {
+    for (const name of [PROPOSAL_EN, BLOG_EN, WELCOME_ZH, CLASSROOM_EN, 'src/content/games-source.ts', GUIDE_EN, GUIDE_ZH, 'src/streaming/streaming-sample.tsx', 'src/app/workbench-editor.ts', 'src/developer/developer-tools.tsx']) {
       expect(requested(name), name).toBe(false);
     }
 
@@ -130,31 +131,31 @@ export async function verifyOnDemandContent(browser, baseURL) {
     const savedRequests = [];
     saved.on('request', request => savedRequests.push(request.url()));
     await saved.addInitScript(() => {
-      localStorage.setItem('reactive-md:local:source:classroom', '# Saved draft');
+      localStorage.setItem('reactive-md:local:source:welcome', '# Saved draft');
     });
     await saved.goto(`${baseURL}/?intro=0`);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
-    expect(savedRequests.some(contentAsset(CLASSROOM_EN))).toBe(false);
-    const classroom = contentAsset(CLASSROOM_EN);
-    const { promise: release, resolve: releaseClassroom } = Promise.withResolvers();
-    await saved.route(classroom, async route => {
+    expect(savedRequests.some(contentAsset(WELCOME_EN))).toBe(false);
+    const welcome = contentAsset(WELCOME_EN);
+    const { promise: release, resolve: releaseWelcome } = Promise.withResolvers();
+    await saved.route(welcome, async route => {
       await release;
       await route.continue();
     });
     try {
-      const requestedClassroom = saved.waitForRequest(request => classroom(request.url()));
+      const requestedWelcome = saved.waitForRequest(request => welcome(request.url()));
       await restoreWorkbenchExample(saved);
-      await requestedClassroom;
+      await requestedWelcome;
       const drafts = await saved.evaluate(() => [
-        localStorage.getItem('reactive-md:local:source:classroom'),
-        localStorage.getItem('reactive-md:local:source:en:classroom'),
+        localStorage.getItem('reactive-md:local:source:welcome'),
+        localStorage.getItem('reactive-md:local:source:en:welcome'),
       ]);
       expect(drafts).toEqual([null, null]);
     } finally {
-      releaseClassroom();
+      releaseWelcome();
     }
-    await expect(saved.getByRole('heading', { name: 'Building a square wave from sine waves' })).toBeVisible();
-    expect(savedRequests.some(contentAsset(CLASSROOM_EN))).toBe(true);
+    await expect(saved.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
+    expect(savedRequests.some(contentAsset(WELCOME_EN))).toBe(true);
   } finally {
     await saved.close();
   }
