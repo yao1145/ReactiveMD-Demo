@@ -18,7 +18,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.0-e3d6a82fce7a.tgz` | `reactive-md` | `0.10.0` |
+| `reactive-md-0.10.0-cbe9c9430505.tgz` | `reactive-md` | `0.10.0` |
 | `reactive-md-editor-0.3.0-353e174b16e4.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
@@ -42,7 +42,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 0.10.0 候选包 `2ee52f0a65c4` 加入流式和宽松最终预览的原文回退。SHA256 为 `2ee52f0a65c41150b92c3577bda7dbb59865188a47fff2c29f753b86ea70c0cd`。
 
-当前 0.10.0 候选包包含 `e50fb09` 的同源编译快照与孤立散文快速路径，并加入 `ae1c066`：解析器直接产出独立块控件，不再经过 Markdown 占位符往返；单绑定写入先更新私有运行时状态，首次读取时再构造冻结快照；视图复用缓存的子树 reset token。候选包由 `99c2b82` 构建。SHA256 为 `e3d6a82fce7acf3da77b0741d4f7bc75fe8debec497fa9b951cbceb9decc3ab4`。
+当前 0.10.0 候选包加入 `ad5728e`：独立数值控件只修改纯文本标签时复用已验证的绑定，更新源码范围，将修订采纳进运行时而不重建控件状态，React 只通知标签变化的控件。候选包继续包含 `e50fb09` 的同源编译快照与孤立散文快速路径、`ae1c066` 的独立块投影与惰性快照，以及源码导航标记刷新。候选包由 `a77e9f8` 构建。SHA256 为 `cbe9c9430505cfac514602d4f91801d565445ecd38c5ba7ccf78a7b15a09459e`。
 
 编辑器 0.3.0 候选包基于 `cdcbfec` 构建。构建依赖和分析 Worker 使用同一个 `3601de2a2ef8` 引擎候选包。peer 范围为 `reactive-md@^0.10.0`，SHA256 为 `353e174b16e48f93ec449c8d18fc7c3cdda5e7971d206303196b5291f0173396`。
 

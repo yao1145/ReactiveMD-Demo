@@ -34,7 +34,7 @@
     "gpt-tokenizer": "^4.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "reactive-md": "file:vendor/reactive-md-0.10.0-e3d6a82fce7a.tgz",
+    "reactive-md": "file:vendor/reactive-md-0.10.0-cbe9c9430505.tgz",
     "reactive-md-editor": "file:vendor/reactive-md-editor-0.3.0-353e174b16e4.tgz"
   },
   "devDependencies": {
