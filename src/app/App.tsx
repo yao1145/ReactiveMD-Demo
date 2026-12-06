@@ -8,7 +8,7 @@ import {
   createDiagnosticScope,
   type ScopedObservation,
 } from '../compilation/diagnostic-scope';
-import { SELECTION_KEY, browserStorage, clearSavedDraft, savedItem, initialLanguage, initialExampleId, savedDraft, writeLibraryMode } from '../documents/workspace-storage';
+import { SELECTION_KEY, browserStorage, clearSavedDraft, savedItem, initialLanguage, initialExampleId, initialTheme, savedDraft, writeLibraryMode, THEME_STORAGE_KEY } from '../documents/workspace-storage';
 import { useDraftPersistence } from '../documents/use-draft-persistence';
 import {
   lazy,
@@ -172,7 +172,7 @@ export default function App() {
   const activeSource = libraryMode === 'documents' ? activeDocument?.source ?? '' : exampleDraft.source;
   const sourceReady = activeSource !== null;
   const source = activeSource ?? '';
-  const [dark, setDark] = useState(() => savedItem('reactive-md:theme') === 'dark');
+  const [dark, setDark] = useState(() => initialTheme() === 'dark');
   const [editorView, updateEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
   const [editorActivated, setEditorActivated] = useState(editorView !== 'preview');
@@ -421,7 +421,12 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    try { browserStorage()?.setItem('reactive-md:theme', dark ? 'dark' : 'light'); } catch { /* optional storage */ }
+  }, [dark]);
+
+  const toggleTheme = useCallback(() => {
+    const next = !dark;
+    setDark(next);
+    try { browserStorage()?.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light'); } catch { /* optional storage */ }
   }, [dark]);
 
   useEffect(() => {
@@ -866,7 +871,7 @@ export default function App() {
                 aria-pressed={dark}
                 aria-label={dark ? copy.authorTools.lightTheme : copy.authorTools.darkTheme}
                 title={dark ? copy.authorTools.lightTheme : copy.authorTools.darkTheme}
-                onClick={() => setDark(value => !value)}
+                onClick={toggleTheme}
               >
                 {dark ? <SunIcon /> : <MoonIcon />}
                 <span>{dark ? copy.masthead.themeLight : copy.masthead.themeDark}</span>

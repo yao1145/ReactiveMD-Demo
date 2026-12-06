@@ -170,8 +170,14 @@
       // Apply the saved theme and language, and decide before first paint whether the intro plays.
       (function () {
         var root = document.documentElement;
+        var savedTheme = null;
         try {
-          root.dataset.theme = localStorage.getItem('reactive-md:theme') === 'dark' ? 'dark' : 'light';
+          savedTheme = localStorage.getItem('reactive-md:theme');
+        } catch (error) {}
+        // An explicit choice wins; a first visit follows the browser preference.
+        root.dataset.theme = savedTheme === 'dark'
+          || (savedTheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        try {
           root.lang = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh-CN' : 'en';
         } catch (error) {}
         try {

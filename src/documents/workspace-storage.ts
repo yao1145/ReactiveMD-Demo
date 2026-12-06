@@ -4,6 +4,7 @@ import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
 
 const SOURCE_PREFIX = 'reactive-md:local:source:';
 export const SELECTION_KEY = 'reactive-md:selection';
+export const THEME_STORAGE_KEY = 'reactive-md:theme';
 export function browserStorage(): Storage | undefined {
   try { return window.localStorage; } catch { return undefined; }
 }
@@ -14,6 +15,13 @@ export function savedItem(key: string) {
 
 export function initialLanguage(): Language {
   return savedItem(LANGUAGE_STORAGE_KEY) === 'zh' ? 'zh' : DEFAULT_LANGUAGE;
+}
+
+/** An explicit choice wins; otherwise follow the browser's current preference. */
+export function initialTheme(): 'light' | 'dark' {
+  const saved = savedItem(THEME_STORAGE_KEY);
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 export function initialExampleId() {
