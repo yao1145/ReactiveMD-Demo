@@ -34,7 +34,7 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     // Force a clean, known example so the raw-line-ending mapping is deterministic.
     await page.addInitScript(() => { try { localStorage.clear(); } catch {} });
-    await page.goto(`${baseURL}/?example=sci-fi-theme`);
+    await page.goto(`${baseURL}/?example=sci-fi-theme&intro=0`);
     const preview = page.locator('.pane-preview');
     const source = page.locator('#source-editor');
     await expect(preview).toBeVisible();

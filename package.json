@@ -16,6 +16,7 @@
     "test:watch": "vitest --config vitest.config.ts",
     "test:browser": "npm run test:editor && npm run test:export",
     "test:browser:smoke": "node scripts/smoke-browser.mjs",
+    "test:intro": "node scripts/verify-intro.mjs",
     "test:editor": "node scripts/verify-editor-scroll.mjs && node scripts/verify-editor-views.mjs && node scripts/verify-source-navigation.mjs",
     "test:toolbar": "node scripts/verify-editor-toolbar.mjs",
     "test:toolbar:compact": "node scripts/verify-toolbar-compact.mjs",

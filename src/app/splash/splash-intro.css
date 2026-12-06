@@ -1,0 +1,487 @@
+/* Opening intro: the wordmark docks above a sheet that splits into the source
+   and its live preview, then the sheet hands over to the playground. */
+
+.intro {
+  --intro-pad: clamp(14px, 3vw, 40px);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(10px, 2vh, 20px);
+  padding: var(--intro-pad);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  transition: opacity 380ms var(--ease-standard);
+}
+
+/* Grid paper with a soft spotlight behind the sheet. */
+.intro::before,
+.intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 600ms var(--ease-standard);
+}
+
+.intro::before {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--line-strong) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line-strong) 55%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+}
+
+.intro::after {
+  background: radial-gradient(ellipse 62% 52% at 50% 46%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 72%);
+}
+
+.intro[data-phase="out"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro[data-phase="out"]::before,
+.intro[data-phase="out"]::after {
+  opacity: 0;
+}
+
+/* Wordmark: centred while the sheet is still hidden, docked above it after. */
+.intro-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  transform-origin: center;
+  transition: transform 620ms var(--ease-standard);
+}
+
+.intro[data-phase="boot"] .intro-brand {
+  transform: translateY(calc(50vh - var(--intro-pad) - 50%)) scale(1.25);
+}
+
+.intro-mark {
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em;
+  line-height: var(--leading-tight);
+}
+
+/* The wordmark waits as a line being written until the sheet takes over. */
+.intro-mark::after {
+  content: "";
+  display: inline-block;
+  width: 0.07em;
+  height: 0.86em;
+  margin-left: 0.1em;
+  background: var(--blue);
+  vertical-align: -0.06em;
+  animation: intro-caret 1s steps(1) infinite;
+}
+
+.intro:not([data-phase="boot"]) .intro-mark::after {
+  display: none;
+}
+
+.intro-tagline {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.intro-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  min-height: 0;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent),
+    0 24px 60px color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  transition:
+    opacity 420ms var(--ease-standard),
+    transform 560ms var(--ease-standard);
+}
+
+.intro:not([data-phase="boot"]) .intro-sheet {
+  opacity: 1;
+  transform: none;
+}
+
+.intro[data-phase="out"] .intro-sheet {
+  transform: scale(1.015);
+}
+
+.intro-bar {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-3);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.intro-file {
+  color: var(--ink-soft);
+}
+
+.intro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.intro-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--line-strong);
+  border-radius: 50%;
+  transition:
+    background-color 200ms var(--ease-standard),
+    box-shadow 200ms var(--ease-standard);
+}
+
+.intro-dot.is-live {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent);
+}
+
+/* Resource progress along the bottom edge of the bar. */
+.intro-load {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.intro-load-fill {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 620ms var(--ease-standard);
+}
+
+.intro-split {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.intro-source {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--surface-subtle);
+  overflow: hidden;
+  transition:
+    flex-grow 620ms var(--ease-standard),
+    flex-basis 620ms var(--ease-standard),
+    padding 620ms var(--ease-standard),
+    opacity 260ms var(--ease-standard);
+}
+
+.intro:is([data-phase="reveal"], [data-phase="out"]) .intro-source {
+  flex-grow: 0;
+  flex-basis: 0;
+  padding-right: 0;
+  padding-left: 0;
+  opacity: 0;
+}
+
+.intro-source-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  counter-reset: intro-line;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 26px;
+  scrollbar-width: none;
+}
+
+.intro-source-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Each source line carries its own number, so a wrapped line stays aligned. */
+.intro-line {
+  position: relative;
+  min-height: 26px;
+  padding: 0 var(--space-2) 0 44px;
+  border-radius: var(--radius-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  counter-increment: intro-line;
+  transition: background-color 260ms var(--ease-standard);
+}
+
+.intro-line::before {
+  content: counter(intro-line);
+  position: absolute;
+  left: 0;
+  width: 30px;
+  color: var(--ink-muted);
+  text-align: right;
+  user-select: none;
+}
+
+.intro-line.is-active {
+  background: var(--blue-soft);
+}
+
+.intro-line.is-active::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: 2px;
+  background: var(--blue);
+  border-radius: 999px;
+}
+
+.intro-token-marker {
+  color: var(--ink-muted);
+}
+
+.intro-token-tag {
+  color: var(--md-code-token-keyword);
+}
+
+.intro-token-attr {
+  color: var(--md-code-token-attr);
+}
+
+.intro-token-string {
+  color: var(--md-code-token-string);
+}
+
+.intro-token-expr {
+  color: var(--md-code-token-meta);
+}
+
+.intro-token-strong {
+  color: var(--ink-muted);
+  font-weight: var(--weight-semibold);
+}
+
+.intro-token.is-strong {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.intro-token-expr.is-strong {
+  color: var(--md-code-token-meta);
+}
+
+.intro-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  background: var(--blue);
+  vertical-align: text-bottom;
+  animation: intro-caret 1s steps(1) infinite;
+}
+
+/* The divider carries a pulse each time the preview catches up with the source. */
+.intro-wire {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line);
+  transition: opacity 260ms var(--ease-standard);
+}
+
+.intro:is([data-phase="reveal"], [data-phase="out"]) .intro-wire {
+  opacity: 0;
+}
+
+.intro-pulse {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 3px;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent, var(--blue), transparent);
+  border-radius: 999px;
+  animation: intro-pulse 640ms var(--ease-standard) both;
+}
+
+.intro-preview {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 28px);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.intro-page {
+  --intro-scale: 1.2;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: clamp(18px, 2.4vw, 34px);
+  background: var(--document-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  transition:
+    border-color 320ms var(--ease-standard),
+    box-shadow 320ms var(--ease-standard);
+}
+
+/* The page lights up while the intro moves its controls. */
+.intro[data-phase="react"] .intro-page {
+  border-color: var(--blue-line);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 10%, transparent);
+}
+
+/* The document lays out narrower and scales back up, so its type reads at
+   presentation size without the pane clipping it. */
+.intro-page .local-document {
+  width: calc(100% / var(--intro-scale));
+  margin-inline: 0;
+  transform: scale(var(--intro-scale));
+  transform-origin: top left;
+}
+
+.intro-foot {
+  display: flex;
+  justify-content: center;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+@keyframes intro-pulse {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(340%);
+  }
+}
+
+@keyframes intro-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .intro-split {
+    flex-direction: column;
+  }
+
+  .intro-source {
+    flex: 0 0 38%;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .intro-wire {
+    display: none;
+  }
+
+  .intro:is([data-phase="reveal"], [data-phase="out"]) .intro-source {
+    flex-basis: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom-color: transparent;
+  }
+
+  .intro-tagline {
+    display: none;
+  }
+
+  .intro-page {
+    --intro-scale: 1;
+  }
+}
+
+/* Short viewports, such as a phone in landscape: the brand shares one line and
+   the sheet keeps the height the document needs. */
+@media (max-height: 560px) {
+  .intro {
+    --intro-pad: clamp(8px, 2vw, 16px);
+    gap: 6px;
+  }
+
+  .intro-brand {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  .intro-mark {
+    font-size: clamp(18px, 3vw, 24px);
+  }
+
+  .intro-tagline {
+    font-size: var(--text-xs);
+  }
+
+  .intro-bar {
+    height: 32px;
+  }
+
+  .intro-preview {
+    padding: 8px;
+  }
+
+  .intro-page {
+    padding: 12px;
+  }
+
+  .intro-foot {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  .intro * {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

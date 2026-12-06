@@ -75,6 +75,7 @@ import {
 import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { PreviewStateSession } from '../compilation/preview-state';
 import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './preview-workbench';
+import { SplashIntro } from './splash/splash-intro';
 
 const GuideView = lazy(() => import('../content/guide-view').then(({ GuideView }) => ({ default: GuideView })));
 const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(({ StreamingSample }) => ({ default: StreamingSample })));
@@ -1145,6 +1146,7 @@ export default function App() {
           onObservation={recordObservation}
         />
       </div>
+      <SplashIntro />
     </LanguageProvider>
   );
 }
