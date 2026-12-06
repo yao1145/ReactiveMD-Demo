@@ -6,9 +6,9 @@ import {
   completedBlocks,
   driveValueAt,
   driveValuesAt,
+  introMode,
   nextPhase,
   ringParametersAt,
-  shouldPlayIntro,
   typedAt,
   type IntroPhase,
 } from '../src/app/splash/intro-timeline';
@@ -68,14 +68,14 @@ describe('intro timeline', () => {
     expect(Object.keys(INTRO_DURATIONS).sort()).toEqual([...order].sort());
   });
 
-  it('plays on a first visit and after a version update, unless the URL or motion settings say otherwise', () => {
+  it('plays in full on a first visit and a version update, short for a returning visitor', () => {
     const version = 'a1b2c3d';
-    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: null, version })).toBe(true);
-    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: 'old-version', version })).toBe(true);
-    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: version, version })).toBe(false);
-    expect(shouldPlayIntro({ search: '', reducedMotion: true, seen: null, version })).toBe(false);
-    expect(shouldPlayIntro({ search: '?intro=0', reducedMotion: false, seen: null, version })).toBe(false);
-    expect(shouldPlayIntro({ search: '?intro=1', reducedMotion: true, seen: version, version })).toBe(true);
+    expect(introMode({ search: '', reducedMotion: false, seen: null, version })).toBe('full');
+    expect(introMode({ search: '', reducedMotion: false, seen: 'old-version', version })).toBe('full');
+    expect(introMode({ search: '', reducedMotion: false, seen: version, version })).toBe('short');
+    expect(introMode({ search: '', reducedMotion: true, seen: null, version })).toBe('off');
+    expect(introMode({ search: '?intro=0', reducedMotion: false, seen: null, version })).toBe('off');
+    expect(introMode({ search: '?intro=1', reducedMotion: true, seen: version, version })).toBe('full');
   });
 
   it('types every block inside its own slice', () => {

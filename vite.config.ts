@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { reactiveMd } from 'reactive-md/vite';
 import { exportAssets } from './vite.export-assets.ts';
@@ -8,7 +8,7 @@ import { playgroundFonts } from './vite.fonts.ts';
 import { pdfExport } from './vite.pdf-export.ts';
 import { surveyApi } from './vite.survey.ts';
 
-/** The intro replays when the site version changes, so the version comes from the build. */
+/** The intro replays in full when the site version changes, so the version comes from the build. */
 const siteVersion = (() => {
   try {
     return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
@@ -21,19 +21,9 @@ const siteVersion = (() => {
   }
 })();
 
-/** The boot splash decides before first paint, so it needs the app's version too. */
-function introVersion(): Plugin {
-  return {
-    name: 'intro-version',
-    transformIndexHtml(html) {
-      return html.replaceAll('__INTRO_VERSION__', siteVersion);
-    },
-  };
-}
-
 export default defineConfig({
   appType: 'mpa',
-  plugins: [introVersion(), react(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
+  plugins: [react(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
   // Vitest and the host bundle builder use their own Vite instances.
   cacheDir: 'node_modules/.vite-demo',
   // The export dialog imports the server renderer on demand. Pre-bundle it so

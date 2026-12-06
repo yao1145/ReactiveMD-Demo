@@ -5,8 +5,10 @@ import {
   INTRO_DURATIONS,
   INTRO_READY_GRACE_MS,
   INTRO_SEEN_KEY,
+  INTRO_SHORT_HOLD_MS,
+  introMode,
   nextPhase,
-  shouldPlayIntro,
+  type IntroMode,
   type IntroPhase,
 } from './intro-timeline';
 import { INTRO_VERSION } from './intro-version';
@@ -14,22 +16,23 @@ import { INTRO_VERSION } from './intro-version';
 /** The playground underneath has rendered its first document. */
 const APP_READY_SELECTOR = '.workbench .local-document, .workbench .preview-error';
 
-function initialPhase(): IntroPhase {
+function initialMode(): IntroMode {
   let seen: string | null = null;
   try {
     seen = window.localStorage.getItem(INTRO_SEEN_KEY);
   } catch {
-    // Storage can be unavailable; the intro then plays on every load.
+    // Storage can be unavailable; the intro then plays in full on every load.
   }
-  return shouldPlayIntro({
+  return introMode({
     search: window.location.search,
     seen,
     version: INTRO_VERSION,
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  }) ? 'boot' : 'done';
+  });
 }
 
 export interface IntroTimeline {
+  mode: IntroMode;
   phase: IntroPhase;
   /** Progress of the current phase, from 0 to 1. */
   progress: number;
@@ -40,13 +43,16 @@ export interface IntroTimeline {
 
 /** Drives the intro phases, holds the reveal until the playground is ready, and skips on request. */
 export function useIntroTimeline(): IntroTimeline {
-  const [phase, setPhase] = useState<IntroPhase>(initialPhase);
+  const [mode] = useState(initialMode);
+  // A returning visitor joins at the brand beat and only sees the handover.
+  const [phase, setPhase] = useState<IntroPhase>(() => (mode === 'full' ? 'boot' : mode === 'short' ? 'hold' : 'done'));
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
   const [durations] = useState(() => ({
     ...INTRO_DURATIONS,
     // The boot splash already held the wordmark while the bundle loaded.
     boot: performance.now() > INTRO_BOOT_SKIP_MS ? INTRO_BOOT_SHORT_MS : INTRO_DURATIONS.boot,
+    hold: mode === 'short' ? INTRO_SHORT_HOLD_MS : INTRO_DURATIONS.hold,
   }));
   const readyRef = useRef(false);
 
@@ -109,5 +115,5 @@ export function useIntroTimeline(): IntroTimeline {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase, skip]);
 
-  return { phase, progress, ready, skip };
+  return { mode, phase, progress, ready, skip };
 }

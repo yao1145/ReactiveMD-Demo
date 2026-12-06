@@ -58,7 +58,7 @@ export function SplashIntro() {
   const language = useLanguage();
   const copy = COPY[language];
   const { source, blockEnds, blockLines, drives } = INTRO_DOCUMENT;
-  const { phase, progress, ready, skip } = useIntroTimeline();
+  const { mode, phase, progress, ready, skip } = useIntroTimeline();
   const session = useMemo(() => new PreviewStateSession(), []);
   const lease = useRef<ReturnType<PreviewStateSession['open']> | null>(null);
   const [instance, setInstance] = useState<{
@@ -87,8 +87,9 @@ export function SplashIntro() {
     ? typedAt(progress, blockEnds, source.length)
     : phase === 'boot' || phase === 'frame' ? 0 : source.length;
   const completed = completedBlocks(typed, blockEnds);
-  // Only whole blocks reach the preview, so an unclosed fragment never flashes there.
-  const previewSource = completed === 0 ? '' : source.slice(0, blockEnds[completed - 1]);
+  // Only whole blocks reach the preview, so an unclosed fragment never flashes
+  // there, and the short intro never shows the document at all.
+  const previewSource = mode === 'short' || completed === 0 ? '' : source.slice(0, blockEnds[completed - 1]);
 
   const previewDocument = useMemo(() => {
     if (!previewSource) return null;

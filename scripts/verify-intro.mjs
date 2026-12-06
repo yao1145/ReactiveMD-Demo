@@ -64,7 +64,7 @@ function readState(page) {
 }
 
 /** Follow one intro run, recording phases and capturing a screenshot of each new phase. */
-async function watchIntro(page, label) {
+async function watchIntro(page, label, { screenshots = true } = {}) {
   const phases = [];
   const states = [];
   const deadline = Date.now() + 20000;
@@ -75,6 +75,7 @@ async function watchIntro(page, label) {
   let midComplete = false;
   let midReveal = false;
   let revealAt = 0;
+  const capture = path => (screenshots ? page.screenshot({ path }) : Promise.resolve());
   while (Date.now() < deadline) {
     const state = await readState(page);
     if (!state.visible) {
@@ -85,22 +86,22 @@ async function watchIntro(page, label) {
       if (phases.at(-1) !== state.phase) {
         phases.push(state.phase);
         if (state.phase === 'reveal') revealAt = Date.now();
-        await page.screenshot({ path: `artifacts/intro/${label}-${phases.length}-${state.phase}.png` });
+        await capture(`artifacts/intro/${label}-${phases.length}-${state.phase}.png`);
       } else if (state.phase === 'type' && state.typed > 120 && !midTyping) {
         midTyping = true;
-        await page.screenshot({ path: `artifacts/intro/${label}-typing.png` });
+        await capture(`artifacts/intro/${label}-typing.png`);
       } else if (state.phase === 'react' && /[2-8]0%/.test(state.preview) && !midReact) {
         midReact = true;
-        await page.screenshot({ path: `artifacts/intro/${label}-reacting.png` });
+        await capture(`artifacts/intro/${label}-reacting.png`);
       } else if (state.phase === 'react' && state.ring.toggle && !midToggle) {
         midToggle = true;
-        await page.screenshot({ path: `artifacts/intro/${label}-switching.png` });
+        await capture(`artifacts/intro/${label}-switching.png`);
       } else if (state.phase === 'react' && state.preview.includes('100%') && !midComplete) {
         midComplete = true;
-        await page.screenshot({ path: `artifacts/intro/${label}-complete.png` });
+        await capture(`artifacts/intro/${label}-complete.png`);
       } else if (state.phase === 'reveal' && revealAt && Date.now() - revealAt >= 300 && !midReveal) {
         midReveal = true;
-        await page.screenshot({ path: `artifacts/intro/${label}-handing-over.png` });
+        await capture(`artifacts/intro/${label}-handing-over.png`);
       }
     }
     await page.waitForTimeout(60);
@@ -241,15 +242,17 @@ try {
     await expect(page.locator('#intro-boot')).toHaveCount(0);
     expect(errors).toEqual([]);
 
-    // A second visit in the same session does not replay it.
-    await page.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
+    // A second visit in the same browser only gets the brand and the handover.
+    await page.goto(`${baseURL}/`, { waitUntil: 'commit' });
+    const short = await watchIntro(page, `${label}-short`, { screenshots: false });
+    expect(short.phases).toEqual(['hold', 'out', 'fade']);
     await expect(page.locator('.intro')).toHaveCount(0);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
     await page.close();
   }
 
-  // The intro returns after a version update and stays away on a version the
-  // visitor has already seen; the boot splash agrees with the app.
+  // The intro returns in full after a version update, and a visitor who has
+  // seen this version gets the short one.
   {
     const { page, seen } = await playIntro('version', {});
     await page.close();
@@ -257,15 +260,20 @@ try {
 
     const current = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await current.addInitScript(value => localStorage.setItem('reactive-md:intro-seen', value), seen);
-    await current.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
-    await expect(current.locator('html[data-intro="off"]')).toHaveCount(1);
-    await expect(current.locator('.intro')).toHaveCount(0);
+    await current.goto(`${baseURL}/`, { waitUntil: 'commit' });
+    const short = await watchIntro(current, 'same-version', { screenshots: false });
+    expect(short.phases).toEqual(['hold', 'out', 'fade']);
+    // The short intro never types or renders the document.
+    expect(short.states.every(state => state.preview === '')).toBe(true);
     await current.close();
 
     const stale = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await stale.addInitScript(() => localStorage.setItem('reactive-md:intro-seen', 'stale-version'));
-    await stale.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
-    await expect(stale.locator('.intro')).toBeVisible();
+    await stale.goto(`${baseURL}/`, { waitUntil: 'commit' });
+    const full = await watchIntro(stale, 'stale-version', { screenshots: false });
+    expect(full.phases).toContain('type');
+    expect(full.phases).toContain('react');
+    expect(full.phases).toContain('reveal');
     await stale.close();
   }
 

@@ -131,11 +131,9 @@
         } catch (error) {}
         try {
           var asked = new URLSearchParams(location.search).get('intro');
-          // The intro plays on a first visit and after a version update.
-          var skip = asked === '0' || (asked !== '1' && (
-            matchMedia('(prefers-reduced-motion: reduce)').matches
-            || localStorage.getItem('reactive-md:intro-seen') === '__INTRO_VERSION__'
-          ));
+          // The splash holds the wordmark for the full intro and for the short
+          // one a returning visitor gets.
+          var skip = asked === '0' || (asked !== '1' && matchMedia('(prefers-reduced-motion: reduce)').matches);
           if (skip) root.dataset.intro = 'off';
         } catch (error) {}
         // Never keep the splash over an app that failed to start.

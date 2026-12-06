@@ -25,6 +25,9 @@ export const INTRO_BOOT_SKIP_MS = 900;
 /** Boot beat length once the boot splash has already held the wordmark. */
 export const INTRO_BOOT_SHORT_MS = 480;
 
+/** A returning visitor already knows the brand, so its beat stays brief. */
+export const INTRO_SHORT_HOLD_MS = 420;
+
 /** How long the react phase waits for the playground underneath before revealing it. */
 export const INTRO_READY_GRACE_MS = 1600;
 
@@ -53,13 +56,15 @@ export interface IntroRequest {
   version: string;
 }
 
-/** The intro plays on a first visit and after a version update, unless the URL says otherwise. */
-export function shouldPlayIntro(request: IntroRequest): boolean {
+/** `full` on a first visit or a version update, `short` for a returning visitor, `off` on request. */
+export type IntroMode = 'full' | 'short' | 'off';
+
+export function introMode(request: IntroRequest): IntroMode {
   const asked = new URLSearchParams(request.search).get('intro');
-  if (asked === '0') return false;
-  if (asked === '1') return true;
-  if (request.reducedMotion) return false;
-  return request.seen !== request.version;
+  if (asked === '0') return 'off';
+  if (asked === '1') return 'full';
+  if (request.reducedMotion) return 'off';
+  return request.seen === request.version ? 'short' : 'full';
 }
 
 /** Characters typed at `progress` (0..1) of the type phase. */
