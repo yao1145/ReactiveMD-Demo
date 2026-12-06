@@ -63,7 +63,8 @@ try {
     // covers the masthead controls, so it has to be dismissed first.
     const closeDrawer = async () => {
       const backdrop = page.locator('.sidebar-backdrop');
-      if (await backdrop.isVisible()) await backdrop.click({position: {x: width - 8, y: 40}});
+      // Below the masthead, whose menu button sits above the backdrop, and clear of the scrollbar gutter.
+      if (await backdrop.isVisible()) await backdrop.click({position: {x: width - 40, y: 200}});
     };
 
     // Import lives on the Developer tools Document card, which starts collapsed.

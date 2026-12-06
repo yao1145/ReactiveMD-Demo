@@ -5,6 +5,9 @@
   --intro-pad: clamp(14px, 3vw, 40px);
   position: fixed;
   inset: 0;
+  /* The gutter width changes with the app's scrollbar styles, so the intro
+     spans the viewport instead of the layout box. */
+  width: 100vw;
   z-index: 1000;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -55,14 +58,16 @@
 }
 
 /* Wordmark: centred while it stands alone and while it hands over, docked above
-   the sheet in between. */
+   the sheet in between. It reads the metrics the boot splash uses, so the
+   handover between the two cannot move it. */
 .intro-brand {
   --intro-brand-rise: 0px;
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
+  flex-direction: var(--intro-brand-flow);
+  align-items: var(--intro-brand-align);
+  justify-content: center;
+  gap: var(--intro-brand-gap);
   text-align: center;
   transform-origin: center;
   transition:
@@ -71,7 +76,7 @@
 }
 
 .intro:is([data-phase="boot"], [data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-brand {
-  transform: translateY(calc(50vh - var(--intro-pad) - 50% + var(--intro-brand-rise))) scale(1.25);
+  transform: translateY(calc(50vh - var(--intro-pad) - 50% + var(--intro-brand-rise))) scale(var(--intro-brand-scale));
 }
 
 /* The stage empties first, so the wordmark sweeps in over a clear pane. */
@@ -94,31 +99,16 @@
 }
 
 .intro-mark {
-  font-size: clamp(30px, 4.6vw, 56px);
+  font-size: var(--intro-mark-size);
   font-weight: var(--weight-bold);
   letter-spacing: -0.03em;
-  line-height: var(--leading-tight);
-}
-
-/* The wordmark waits as a line being written while it stands alone. */
-.intro-mark::after {
-  content: "";
-  display: inline-block;
-  width: 0.07em;
-  height: 0.86em;
-  margin-left: 0.1em;
-  background: var(--blue);
-  vertical-align: -0.06em;
-  animation: intro-caret 1s steps(1) infinite;
-}
-
-.intro:is([data-phase="frame"], [data-phase="type"], [data-phase="react"]) .intro-mark::after {
-  display: none;
+  line-height: var(--intro-mark-leading);
 }
 
 .intro-tagline {
   color: var(--ink-soft);
-  font-size: var(--text-sm);
+  font-size: var(--intro-tagline-size);
+  line-height: var(--intro-tagline-leading);
 }
 
 .intro-sheet {
@@ -527,21 +517,6 @@
   .intro {
     --intro-pad: clamp(8px, 2vw, 16px);
     gap: 6px;
-  }
-
-  .intro-brand {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: center;
-    gap: var(--space-3);
-  }
-
-  .intro-mark {
-    font-size: clamp(18px, 3vw, 24px);
-  }
-
-  .intro-tagline {
-    font-size: var(--text-xs);
   }
 
   .intro-bar {

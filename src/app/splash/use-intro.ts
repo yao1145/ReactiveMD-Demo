@@ -73,6 +73,12 @@ export function useIntroTimeline(): IntroTimeline {
   }, [phase]);
 
   useEffect(() => {
+    // The intro covers the page, so the page stays locked while it plays: a
+    // scrollbar appearing underneath would shift the fixed overlay.
+    document.documentElement.dataset.intro = phase === 'done' ? 'off' : 'on';
+  }, [phase]);
+
+  useEffect(() => {
     if (phase === 'done') return;
     const check = () => {
       if (readyRef.current || !document.querySelector(APP_READY_SELECTOR)) return;

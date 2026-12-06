@@ -41,6 +41,10 @@ function readState(page) {
     const pulseInside = wire && pulse && wire.height > 0
       ? pulse.top >= wire.top - 1 && pulse.bottom <= wire.bottom + 1
       : null;
+    const introRect = intro?.getBoundingClientRect();
+    const mark = document.querySelector('.intro-mark');
+    const caretStyle = mark ? getComputedStyle(mark, '::after') : null;
+    const root = document.documentElement;
     return {
       phase: intro?.getAttribute('data-phase') ?? null,
       visible: Boolean(intro),
@@ -53,6 +57,10 @@ function readState(page) {
       introOpacity: intro ? getComputedStyle(intro).opacity : null,
       brandOpacity: brandElement ? getComputedStyle(brandElement).opacity : null,
       brandCenter: brand ? [brand.left + brand.width / 2, brand.top + brand.height / 2] : null,
+      introCenter: introRect ? [introRect.left + introRect.width / 2, introRect.top + introRect.height / 2] : null,
+      introWidth: introRect ? introRect.width : null,
+      caret: caretStyle && caretStyle.content !== 'none' && caretStyle.display !== 'none' ? caretStyle.content : null,
+      pageLocked: root.dataset.intro === 'on' && getComputedStyle(root).overflowY === 'hidden',
       ring: {
         slider: ringOn('[data-rmd-component="slider"]'),
         toggle: ringOn('[data-rmd-component="toggle"]'),
@@ -153,7 +161,11 @@ async function playIntro(label, { viewport, storage } = {}) {
   const boot = page.locator('#intro-boot');
   const bootSeen = await boot.waitFor({ state: 'visible', timeout: 2500 }).then(() => true, () => false);
   if (!process.env.DEMO_URL) expect(bootSeen).toBe(true);
-  if (bootSeen) await page.screenshot({ path: `artifacts/intro/${label}-0-boot.png` });
+  if (bootSeen) {
+    await page.screenshot({ path: `artifacts/intro/${label}-0-boot.png` });
+    // The wordmark stands alone without a caret.
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.intro-boot-mark'), '::after').content)).toBe('none');
+  }
 
   const started = Date.now();
   const { phases, states } = await watchIntro(page, label);
@@ -214,9 +226,15 @@ try {
     const leaving = states.filter(state => state.phase === 'out' || state.phase === 'fade');
     expect(leaving.length).toBeGreaterThan(0);
     for (const state of leaving) {
-      expect(Math.abs(state.brandCenter[0] - viewport.width / 2)).toBeLessThanOrEqual(2);
-      expect(Math.abs(state.brandCenter[1] - viewport.height / 2)).toBeLessThanOrEqual(12);
+      expect(Math.abs(state.brandCenter[0] - state.introCenter[0])).toBeLessThanOrEqual(2);
+      expect(Math.abs(state.brandCenter[1] - state.introCenter[1])).toBeLessThanOrEqual(12);
     }
+
+    // The wordmark carries no caret, and the page stays locked and keeps its
+    // width, so no scrollbar can appear and shift the overlay.
+    expect(states.every(state => state.caret === null)).toBe(true);
+    expect(states.every(state => state.pageLocked)).toBe(true);
+    expect(new Set(states.map(state => state.introWidth)).size).toBe(1);
 
     // The text layer leaves while the backdrop still covers the workbench, and
     // the main interface only fades in afterwards.
@@ -240,6 +258,9 @@ try {
     await expect(page.locator('.intro')).toHaveCount(0);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
     await expect(page.locator('#intro-boot')).toHaveCount(0);
+    // The intro released the page when it ended.
+    expect(await page.evaluate(() => document.documentElement.dataset.intro)).toBe('off');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
     expect(errors).toEqual([]);
 
     // A second visit in the same browser only gets the brand and the handover.
@@ -310,6 +331,8 @@ try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.intro')).toHaveCount(0);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
+    // No intro means the page is never locked.
+    expect(await page.evaluate(() => document.documentElement.dataset.intro)).toBe('off');
     await page.close();
   }
 

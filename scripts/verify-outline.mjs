@@ -34,7 +34,8 @@ try {
     const sidebarOpen = async () => (await toggle.getAttribute('aria-expanded')) === 'true';
     const closeSidebar = async () => {
       if (!(await sidebarOpen())) return;
-      if (width < 1100) await page.locator('.sidebar-backdrop').click({ position: { x: width - 8, y: 40 } });
+      // Below the masthead, whose menu button sits above the backdrop, and clear of the scrollbar gutter.
+      if (width < 1100) await page.locator('.sidebar-backdrop').click({ position: { x: width - 40, y: 200 } });
       else await toggle.click();
     };
     const openOutline = async () => {
