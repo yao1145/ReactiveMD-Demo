@@ -17,7 +17,7 @@
 
 | 目录 | 文件 | 职责 |
 | --- | --- | --- |
-| `app/` | `App.tsx`、`styles.css`、`author.css` | Playground 外壳。组合编辑器、预览、文档库、大纲、对话框和开发者工具，保存应用状态并负责连接。样式表覆盖页面外壳、工作台布局和创作工具栏。 |
+| `app/` | `App.tsx`、`styles.css`、`author.css`、`preview-workbench.tsx`、`workbench-editor.ts`、`splash/` | Playground 外壳。组合编辑器、预览、文档库、大纲、对话框和开发者工具，保存应用状态并负责连接。样式表覆盖页面外壳、工作台布局和创作工具栏。`splash/` 负责开屏动画：它输入并驱动的文档、阶段时间线、源码着色，以及在 Playground 加载期间覆盖其上的浮层。 |
 | `documents/` | `document-library.ts`、`document-library-codec.ts`、`document-tree.tsx`、`document-tree.css`、`document-outline.tsx`、`document-outline.css`、`document-outline-model.ts`、`use-draft-persistence.ts`、`workspace-storage.ts` | 个人文档库模型及其带版本号的存储编解码、文件夹与回收站处理、示例草稿持久化、侧栏文档树和标题大纲工作区。 |
 | `compilation/` | `use-local-compilation.ts`、`local-compile-worker.ts`、`preview-state.ts`、`diagnostics.ts`、`diagnostic-scope.ts`、`diagnostic-list.tsx`、`component-state-storage.ts` | 基于 Worker 的本地编译 hook、编译 Worker 入口、临时预览会话、诊断辅助函数与列表、带作用域的诊断与链路历史，以及组件进度存储。 |
 | `images/` | `image-assets.ts`、`image-assets-panel.tsx`、`image-copy.ts`、`use-document-images.ts`、`example-images.ts` | 图片校验与限额、IndexedDB 存储、内置示例图片、图片面板及其文案。 |

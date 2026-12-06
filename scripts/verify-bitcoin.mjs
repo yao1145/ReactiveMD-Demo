@@ -9,6 +9,7 @@ await server?.listen();
 const baseURL = process.env.DEMO_URL ?? `http://127.0.0.1:${server.httpServer.address().port}`;
 const url = new URL('/', baseURL);
 url.searchParams.set('example', 'network-questionnaire');
+url.searchParams.set('intro', '0');
 
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'chromium';
 const browser = await chromium.launch({ channel: channel === 'chromium' ? undefined : channel, headless: true });

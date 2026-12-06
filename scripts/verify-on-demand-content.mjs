@@ -37,7 +37,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     }, { times: 1 });
     try {
       const sourceRequested = page.waitForRequest(request => classroom(request.url()));
-      await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${baseURL}/?intro=0`, { waitUntil: 'domcontentloaded' });
       await sourceRequested;
       await expect.poll(() => compileWorkers.length, {
         message: 'The compile Worker starts while the first example is loading',
@@ -109,7 +109,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await saved.addInitScript(() => {
       localStorage.setItem('reactive-md:local:source:classroom', '# Saved draft');
     });
-    await saved.goto(baseURL);
+    await saved.goto(`${baseURL}/?intro=0`);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
     expect(savedRequests.some(contentAsset(CLASSROOM_EN))).toBe(false);
     const classroom = contentAsset(CLASSROOM_EN);

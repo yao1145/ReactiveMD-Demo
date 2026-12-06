@@ -56,12 +56,29 @@ interface LocalCompilationOptions {
   observer?: LocalObserver;
 }
 
-function createCompileWorker(): LocalCompileWorker {
+function createWorker(): LocalCompileWorker {
   if (typeof Worker === 'undefined') throw new Error('This browser does not support Web Workers');
   return new Worker(
     new URL('./local-compile-worker.ts', import.meta.url),
     { type: 'module' },
   );
+}
+
+let spareWorker: LocalCompileWorker | null = null;
+
+/** Boot the worker ahead of the first compile so its modules load in parallel with other work. */
+export function prewarmCompileWorker(): void {
+  try {
+    spareWorker ??= createWorker();
+  } catch {
+    // The scheduler reports the missing worker support when it needs one.
+  }
+}
+
+function createCompileWorker(): LocalCompileWorker {
+  const worker = spareWorker ?? createWorker();
+  spareWorker = null;
+  return worker;
 }
 
 export function useLocalCompilation({

@@ -23,7 +23,7 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${baseURL}/?example=sci-fi-theme`);
+  await page.goto(`${baseURL}/?example=sci-fi-theme&intro=0`);
   await page.getByRole('slider', { name: 'People', exact: true }).waitFor();
   const slider = page.getByRole('slider', { name: 'People', exact: true });
   await slider.focus();
@@ -108,7 +108,7 @@ try {
   });
 
   await check('macro state restores before offline hydration and resets to author defaults', async () => {
-    await page.goto(`${baseURL}/?example=workshop-macros`);
+    await page.goto(`${baseURL}/?example=workshop-macros&intro=0`);
     const east = page.getByRole('region', { name: 'East room', exact: true });
     const west = page.getByRole('region', { name: 'West room', exact: true });
     await east.getByLabel('Reserved seats').fill('7');
