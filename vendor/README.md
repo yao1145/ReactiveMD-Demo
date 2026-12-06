@@ -18,7 +18,7 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.10.0-2ee52f0a65c4.tgz` | `reactive-md` | `0.10.0` |
+| `reactive-md-0.10.0-e3d6a82fce7a.tgz` | `reactive-md` | `0.10.0` |
 | `reactive-md-editor-0.3.0-353e174b16e4.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
@@ -40,7 +40,9 @@ Build the package in its own repository, copy the output here with the versioned
 
 The engine 0.10.0 candidate was built from `ce5a9a0`. Its SHA256 is `b098c45b61e1d38310194a38ef361706176d8728429dcb3952e833c19641c806`.
 
-The current 0.10.0 candidate adds literal source fallback for streaming and loose final previews. Its SHA256 is `2ee52f0a65c41150b92c3577bda7dbb59865188a47fff2c29f753b86ea70c0cd`.
+The 0.10.0 candidate `2ee52f0a65c4` adds literal source fallback for streaming and loose final previews. Its SHA256 is `2ee52f0a65c41150b92c3577bda7dbb59865188a47fff2c29f753b86ea70c0cd`.
+
+The current 0.10.0 candidate carries the `e50fb09` same-source compile snapshot and isolated prose fast path plus `ae1c066`: the parser projects standalone block controls without the Markdown placeholder round-trip, single-binding writes update private runtime state before a frozen snapshot is materialized on read, and views reuse cached subtree reset tokens. It was built from `99c2b82`. Its SHA256 is `e3d6a82fce7acf3da77b0741d4f7bc75fe8debec497fa9b951cbceb9decc3ab4`.
 
 The editor 0.3.0 candidate was built from `cdcbfec` with its engine dependency pinned to `3601de2a2ef8`. Its analysis Worker bundles that engine candidate. Its peer range is `reactive-md@^0.10.0` and its SHA256 is `353e174b16e48f93ec449c8d18fc7c3cdda5e7971d206303196b5291f0173396`.
 
