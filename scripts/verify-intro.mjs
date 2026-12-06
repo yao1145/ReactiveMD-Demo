@@ -12,7 +12,7 @@ const browser = await chromium.launch({ channel: channel === 'chromium' ? undefi
 await rm('artifacts/intro', { recursive: true, force: true });
 await mkdir('artifacts/intro', { recursive: true });
 
-const ORDER = ['boot', 'frame', 'type', 'react', 'reveal', 'out'];
+const ORDER = ['boot', 'frame', 'type', 'react', 'reveal', 'hold', 'out', 'fade'];
 
 /** Read the intro state and the playground underneath it. */
 function readState(page) {
@@ -20,12 +20,26 @@ function readState(page) {
     const intro = document.querySelector('.intro');
     const box = document.querySelector('.intro-page');
     const doc = box?.querySelector('.local-document');
+    const brandElement = document.querySelector('.intro-brand');
+    const brand = brandElement?.getBoundingClientRect();
     const fits = box && doc
       ? (() => {
         const page = box.getBoundingClientRect();
         const document = doc.getBoundingClientRect();
         return document.bottom <= page.bottom + 1 && document.right <= page.right + 1;
       })()
+      : null;
+    const ringOn = selector => {
+      const node = box?.querySelector(selector);
+      if (!node) return false;
+      // The ring is a stack of shadows; idle controls keep the same layers transparent.
+      const shadow = getComputedStyle(node).boxShadow.replace(/rgba\(0, 0, 0, 0\)|transparent/g, '');
+      return /rgba?\(|color\(|srgb/.test(shadow);
+    };
+    const wire = document.querySelector('.intro-wire')?.getBoundingClientRect();
+    const pulse = document.querySelector('.intro-pulse')?.getBoundingClientRect();
+    const pulseInside = wire && pulse && wire.height > 0
+      ? pulse.top >= wire.top - 1 && pulse.bottom <= wire.bottom + 1
       : null;
     return {
       phase: intro?.getAttribute('data-phase') ?? null,
@@ -35,6 +49,15 @@ function readState(page) {
       appReady: Boolean(document.querySelector('.workbench .local-document')),
       typed: document.querySelector('.intro-source')?.textContent?.length ?? 0,
       preview: box?.textContent ?? '',
+      stage: box ? getComputedStyle(box).opacity : null,
+      introOpacity: intro ? getComputedStyle(intro).opacity : null,
+      brandOpacity: brandElement ? getComputedStyle(brandElement).opacity : null,
+      brandCenter: brand ? [brand.left + brand.width / 2, brand.top + brand.height / 2] : null,
+      ring: {
+        slider: ringOn('[data-rmd-component="slider"]'),
+        toggle: ringOn('[data-rmd-component="toggle"]'),
+      },
+      pulseInside,
       fits,
     };
   });
@@ -48,6 +71,10 @@ async function watchIntro(page, label) {
   let started = false;
   let midTyping = false;
   let midReact = false;
+  let midToggle = false;
+  let midComplete = false;
+  let midReveal = false;
+  let revealAt = 0;
   while (Date.now() < deadline) {
     const state = await readState(page);
     if (!state.visible) {
@@ -57,13 +84,23 @@ async function watchIntro(page, label) {
       states.push(state);
       if (phases.at(-1) !== state.phase) {
         phases.push(state.phase);
+        if (state.phase === 'reveal') revealAt = Date.now();
         await page.screenshot({ path: `artifacts/intro/${label}-${phases.length}-${state.phase}.png` });
       } else if (state.phase === 'type' && state.typed > 120 && !midTyping) {
         midTyping = true;
         await page.screenshot({ path: `artifacts/intro/${label}-typing.png` });
-      } else if (state.phase === 'react' && /[2-8] readers/.test(state.preview) && !midReact) {
+      } else if (state.phase === 'react' && /[2-8]0%/.test(state.preview) && !midReact) {
         midReact = true;
         await page.screenshot({ path: `artifacts/intro/${label}-reacting.png` });
+      } else if (state.phase === 'react' && state.ring.toggle && !midToggle) {
+        midToggle = true;
+        await page.screenshot({ path: `artifacts/intro/${label}-switching.png` });
+      } else if (state.phase === 'react' && state.preview.includes('100%') && !midComplete) {
+        midComplete = true;
+        await page.screenshot({ path: `artifacts/intro/${label}-complete.png` });
+      } else if (state.phase === 'reveal' && revealAt && Date.now() - revealAt >= 300 && !midReveal) {
+        midReveal = true;
+        await page.screenshot({ path: `artifacts/intro/${label}-handing-over.png` });
       }
     }
     await page.waitForTimeout(60);
@@ -119,7 +156,9 @@ async function playIntro(label, { viewport, storage } = {}) {
 
   const started = Date.now();
   const { phases, states } = await watchIntro(page, label);
-  return { page, errors, workers, phases, states, started, ended: Date.now() };
+  // The version the intro recorded for this visitor.
+  const seen = await page.evaluate(() => localStorage.getItem('reactive-md:intro-seen'));
+  return { page, errors, workers, phases, states, started, ended: Date.now(), seen };
 }
 
 try {
@@ -137,15 +176,19 @@ try {
     expect(phases).toContain('type');
     expect(phases).toContain('react');
     expect(phases).toContain('reveal');
+    expect(phases).toContain('hold');
+    expect(phases).toContain('out');
+    expect(phases).toContain('fade');
 
     // The playground rendered its first document, and its compile worker booted, while the intro played.
     expect(states.filter(state => state.appReady).length).toBeGreaterThan(0);
     expect(workers.filter(time => time >= started && time <= ended).length).toBeGreaterThan(0);
 
-    // The typed source grew, and the driven controls reached their final values.
-    expect(Math.max(...states.map(state => state.typed))).toBeGreaterThan(150);
+    // The typed source grew, and the loading bar ended on a full 100%.
+    expect(Math.max(...states.map(state => state.typed))).toBeGreaterThan(300);
     const last = states.at(-1);
-    expect(last.preview).toContain('9');
+    expect(last.preview).toContain('100%');
+    expect(last.preview).toContain('准备就绪');
     expect(last.preview).toContain('这份文档在读者的设备上运行');
     expect(last.status).toContain('ready');
 
@@ -153,6 +196,41 @@ try {
     const measured = states.filter(state => state.fits !== null);
     expect(measured.length).toBeGreaterThan(0);
     expect(measured.every(state => state.fits)).toBe(true);
+
+    // The demo moves the controls without a pointer, so the driven control wears
+    // a focus ring, and the ring is gone once the demo is over.
+    const reacting = states.filter(state => state.phase === 'react');
+    expect(reacting.some(state => state.ring.slider)).toBe(true);
+    expect(reacting.some(state => state.ring.toggle)).toBe(true);
+    const held = states.filter(state => state.phase === 'hold');
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.every(state => !state.ring.slider && !state.ring.toggle)).toBe(true);
+
+    // The document has left the stage before the brand returns to the centre,
+    // and the brand stays there while it leaves, so the wordmark never crosses
+    // the sheet or the playground.
+    expect(held.every(state => state.stage === '0')).toBe(true);
+    const leaving = states.filter(state => state.phase === 'out' || state.phase === 'fade');
+    expect(leaving.length).toBeGreaterThan(0);
+    for (const state of leaving) {
+      expect(Math.abs(state.brandCenter[0] - viewport.width / 2)).toBeLessThanOrEqual(2);
+      expect(Math.abs(state.brandCenter[1] - viewport.height / 2)).toBeLessThanOrEqual(12);
+    }
+
+    // The text layer leaves while the backdrop still covers the workbench, and
+    // the main interface only fades in afterwards.
+    expect(states.filter(state => state.phase === 'out').every(state => state.introOpacity === '1')).toBe(true);
+    expect(states.filter(state => state.phase === 'fade').every(state => Number(state.brandOpacity) <= 0.1)).toBe(true);
+
+    // The divider pulse that carries the preview update stays on its wire, so
+    // it never crosses the sheet's title bar. The stacked portrait layout hides
+    // the wire, so there is nothing to check there.
+    const stacked = viewport.width <= 760 && viewport.height >= viewport.width;
+    const pulsed = states.filter(state => state.pulseInside !== null);
+    if (!stacked) {
+      expect(pulsed.length).toBeGreaterThan(0);
+      expect(pulsed.every(state => state.pulseInside)).toBe(true);
+    }
 
     // The preview document stays mounted while new blocks arrive.
     expect(await page.evaluate(() => window.__remounts)).toBe(0);
@@ -168,6 +246,27 @@ try {
     await expect(page.locator('.intro')).toHaveCount(0);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
     await page.close();
+  }
+
+  // The intro returns after a version update and stays away on a version the
+  // visitor has already seen; the boot splash agrees with the app.
+  {
+    const { page, seen } = await playIntro('version', {});
+    await page.close();
+    expect(seen).toBeTruthy();
+
+    const current = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await current.addInitScript(value => localStorage.setItem('reactive-md:intro-seen', value), seen);
+    await current.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
+    await expect(current.locator('html[data-intro="off"]')).toHaveCount(1);
+    await expect(current.locator('.intro')).toHaveCount(0);
+    await current.close();
+
+    const stale = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await stale.addInitScript(() => localStorage.setItem('reactive-md:intro-seen', 'stale-version'));
+    await stale.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
+    await expect(stale.locator('.intro')).toBeVisible();
+    await stale.close();
   }
 
   // The intro follows the saved theme and language.

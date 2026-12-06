@@ -9,20 +9,22 @@ import {
   shouldPlayIntro,
   type IntroPhase,
 } from './intro-timeline';
+import { INTRO_VERSION } from './intro-version';
 
 /** The playground underneath has rendered its first document. */
 const APP_READY_SELECTOR = '.workbench .local-document, .workbench .preview-error';
 
 function initialPhase(): IntroPhase {
-  let seen = false;
+  let seen: string | null = null;
   try {
-    seen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
+    seen = window.localStorage.getItem(INTRO_SEEN_KEY);
   } catch {
     // Storage can be unavailable; the intro then plays on every load.
   }
   return shouldPlayIntro({
     search: window.location.search,
     seen,
+    version: INTRO_VERSION,
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   }) ? 'boot' : 'done';
 }
@@ -49,13 +51,16 @@ export function useIntroTimeline(): IntroTimeline {
   const readyRef = useRef(false);
 
   const skip = useCallback(() => {
-    setPhase(current => (current === 'out' || current === 'done' ? current : 'out'));
+    // The text layer leaves first, then the backdrop; a skip during the last
+    // step ends the intro at once.
+    setPhase(current => (current === 'fade' ? 'done' : current === 'out' || current === 'done' ? current : 'out'));
   }, []);
 
   useEffect(() => {
     if (phase === 'done') return;
     try {
-      window.sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+      // Record the version the intro played for, so it returns after an update.
+      window.localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION);
     } catch {
       // Optional storage: the intro simply plays again next time.
     }

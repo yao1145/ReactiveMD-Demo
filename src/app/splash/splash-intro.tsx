@@ -8,7 +8,7 @@ import { getDemoHost } from '../../settings/component-mode';
 import { useLanguage, type Language } from '../../ui/i18n';
 import './splash-intro.css';
 import { INTRO_DOCUMENT } from './intro-document';
-import { completedBlocks, driveValueAt, typedAt } from './intro-timeline';
+import { completedBlocks, driveValuesAt, ringParametersAt, typedAt } from './intro-timeline';
 import { tokenizeIntroLine } from './intro-tokens';
 import { useIntroTimeline } from './use-intro';
 
@@ -114,11 +114,11 @@ export function SplashIntro() {
 
   // The engine's author-script sandbox has no timers, so the host writes the
   // control values that the intro animates.
-  const reactProgress = phase === 'react' ? progress : phase === 'reveal' || phase === 'out' ? 1 : -1;
+  const reactProgress = phase === 'react'
+    ? progress
+    : phase === 'reveal' || phase === 'hold' || phase === 'out' || phase === 'fade' ? 1 : -1;
   const driveValues = useMemo(
-    () => (reactProgress < 0
-      ? null
-      : drives.map(drive => ({ parameter: drive.parameter, value: driveValueAt(drive, reactProgress) }))),
+    () => (reactProgress < 0 ? null : driveValuesAt(drives, reactProgress)),
     [reactProgress, drives],
   );
 
@@ -173,6 +173,12 @@ export function SplashIntro() {
     : activeDrive?.block ?? -1;
   const activeLines = activeBlock >= 0 ? blockLines[activeBlock] : null;
   const lines = source.slice(0, typed).split('\n');
+  // The demo moves the controls without a pointer, so the driven control wears
+  // a focus ring that carries the eye from the source to the preview.
+  const ring = phase === 'react' ? ringParametersAt(drives, progress).join(' ') : '';
+  // The last drive fills the loading bar, so the card can read as ready.
+  const lastDrive = drives.at(-1);
+  const complete = reactProgress >= 0 && lastDrive !== undefined && reactProgress >= lastDrive.end;
 
   return (
     <div
@@ -229,7 +235,12 @@ export function SplashIntro() {
           </span>
 
           <div className="intro-preview">
-            <div className="intro-page" ref={pageRef}>
+            <div
+              className="intro-page"
+              ref={pageRef}
+              data-drive={ring || undefined}
+              data-complete={complete || undefined}
+            >
               {instance ? (
                 <LocalDocumentView
                   document={instance.document}

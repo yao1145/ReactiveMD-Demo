@@ -5,7 +5,9 @@ import {
   INTRO_DURATIONS,
   completedBlocks,
   driveValueAt,
+  driveValuesAt,
   nextPhase,
+  ringParametersAt,
   shouldPlayIntro,
   typedAt,
   type IntroPhase,
@@ -23,6 +25,7 @@ const options: LocalCompileOptions = {
 };
 
 const { source, blockEnds, blockLines, drives } = INTRO_DOCUMENT;
+const [load, zh, finish] = drives;
 
 describe('intro document', () => {
   it('ends every block on a block boundary', () => {
@@ -40,34 +43,47 @@ describe('intro document', () => {
     if (!result.ok) return;
     expect(result.diagnostics).toEqual([]);
     const runtime = createLocalRuntime(result.document);
-    expect(runtime.parameterNames()).toEqual(expect.arrayContaining(['readers', 'zh']));
-    for (const drive of drives) expect(runtime.getParameter(drive.parameter)).toEqual(drive.from);
+    expect(runtime.parameterNames()).toEqual(expect.arrayContaining(['load', 'zh']));
+    expect(runtime.getParameter('load')).toEqual(load.from);
+    expect(runtime.getParameter('zh')).toEqual(zh.from);
+    runtime.dispose();
+  });
+
+  it('fills the loading bar to exactly 100% at the end of the drive', () => {
+    const result = compileLocal(source, options);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const runtime = createLocalRuntime(result.document);
+    for (const { parameter, value } of driveValuesAt(drives, 1)) runtime.setParameter(parameter, value);
+    expect(runtime.getParameter('load')).toBe(10);
     runtime.dispose();
   });
 });
 
 describe('intro timeline', () => {
   it('walks the phases in order and stops at done', () => {
-    const order: IntroPhase[] = ['boot', 'frame', 'type', 'react', 'reveal', 'out'];
-    expect(order.map(nextPhase)).toEqual(['frame', 'type', 'react', 'reveal', 'out', 'done']);
+    const order: IntroPhase[] = ['boot', 'frame', 'type', 'react', 'reveal', 'hold', 'out', 'fade'];
+    expect(order.map(nextPhase)).toEqual(['frame', 'type', 'react', 'reveal', 'hold', 'out', 'fade', 'done']);
     expect(nextPhase('done')).toBe('done');
     expect(Object.keys(INTRO_DURATIONS).sort()).toEqual([...order].sort());
   });
 
-  it('plays once per session, unless the URL or motion settings say otherwise', () => {
-    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: false })).toBe(true);
-    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: true })).toBe(false);
-    expect(shouldPlayIntro({ search: '', reducedMotion: true, seen: false })).toBe(false);
-    expect(shouldPlayIntro({ search: '?intro=0', reducedMotion: false, seen: false })).toBe(false);
-    expect(shouldPlayIntro({ search: '?intro=1', reducedMotion: true, seen: true })).toBe(true);
+  it('plays on a first visit and after a version update, unless the URL or motion settings say otherwise', () => {
+    const version = 'a1b2c3d';
+    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: null, version })).toBe(true);
+    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: 'old-version', version })).toBe(true);
+    expect(shouldPlayIntro({ search: '', reducedMotion: false, seen: version, version })).toBe(false);
+    expect(shouldPlayIntro({ search: '', reducedMotion: true, seen: null, version })).toBe(false);
+    expect(shouldPlayIntro({ search: '?intro=0', reducedMotion: false, seen: null, version })).toBe(false);
+    expect(shouldPlayIntro({ search: '?intro=1', reducedMotion: true, seen: version, version })).toBe(true);
   });
 
   it('types every block inside its own slice', () => {
-    const count = blockEnds.length;
     expect(typedAt(0, blockEnds, source.length)).toBe(0);
     expect(typedAt(1, blockEnds, source.length)).toBe(source.length);
-    blockEnds.forEach((end, index) => {
-      expect(typedAt((index + 1) / count, blockEnds, source.length)).toBe(end);
+    // A block gets the share of the phase that matches its share of the source.
+    blockEnds.forEach(end => {
+      expect(typedAt(end / source.length, blockEnds, source.length)).toBe(end);
     });
     let previous = 0;
     for (let step = 0; step <= 200; step += 1) {
@@ -86,12 +102,30 @@ describe('intro timeline', () => {
   });
 
   it('eases numeric drives and flips boolean drives at the end of their window', () => {
-    const [readers, zh] = drives;
-    expect(driveValueAt(readers, readers.start)).toBe(readers.from);
-    expect(driveValueAt(readers, readers.end)).toBe(readers.to);
-    expect(driveValueAt(readers, (readers.start + readers.end) / 2)).toBeGreaterThan(readers.from as number);
+    expect(driveValueAt(load, load.start)).toBe(load.from);
+    expect(driveValueAt(load, load.end)).toBe(load.to);
+    expect(driveValueAt(load, (load.start + load.end) / 2)).toBeGreaterThan(load.from as number);
     expect(driveValueAt(zh, zh.start)).toBe(false);
     expect(driveValueAt(zh, zh.end)).toBe(true);
+  });
+
+  it('writes one value per parameter, letting the latest started window win', () => {
+    const at = (progress: number) => Object.fromEntries(
+      driveValuesAt(drives, progress).map(({ parameter, value }) => [parameter, value]),
+    );
+    expect(at(0)).toEqual({ load: 0, zh: false });
+    expect(at(load.end)).toEqual({ load: 9, zh: false });
+    expect(at(zh.end)).toEqual({ load: 9, zh: true });
+    expect(at(finish.end)).toEqual({ load: 10, zh: true });
+    expect(at(1)).toEqual({ load: 10, zh: true });
+  });
+
+  it('rings the control being driven and nothing else', () => {
+    expect(ringParametersAt(drives, 0)).toEqual([]);
+    expect(ringParametersAt(drives, (load.start + load.end) / 2)).toEqual(['load']);
+    expect(ringParametersAt(drives, zh.start + 0.01)).toEqual(['zh']);
+    expect(ringParametersAt(drives, (finish.start + finish.end) / 2)).toEqual(['load']);
+    expect(ringParametersAt(drives, 1)).toEqual([]);
   });
 });
 

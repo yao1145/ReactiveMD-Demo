@@ -39,18 +39,25 @@
   background: radial-gradient(ellipse 62% 52% at 50% 46%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 72%);
 }
 
-.intro[data-phase="out"] {
-  opacity: 0;
+/* The text layer leaves first; the backdrop stays until the main interface
+   fades in behind it. */
+.intro:is([data-phase="out"], [data-phase="fade"]) {
   pointer-events: none;
 }
 
-.intro[data-phase="out"]::before,
-.intro[data-phase="out"]::after {
+.intro[data-phase="fade"] {
   opacity: 0;
 }
 
-/* Wordmark: centred while the sheet is still hidden, docked above it after. */
+.intro[data-phase="fade"]::before,
+.intro[data-phase="fade"]::after {
+  opacity: 0;
+}
+
+/* Wordmark: centred while it stands alone and while it hands over, docked above
+   the sheet in between. */
 .intro-brand {
+  --intro-brand-rise: 0px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -58,11 +65,32 @@
   gap: var(--space-2);
   text-align: center;
   transform-origin: center;
-  transition: transform 620ms var(--ease-standard);
+  transition:
+    transform 620ms var(--ease-standard),
+    opacity 200ms var(--ease-standard);
 }
 
-.intro[data-phase="boot"] .intro-brand {
-  transform: translateY(calc(50vh - var(--intro-pad) - 50%)) scale(1.25);
+.intro:is([data-phase="boot"], [data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-brand {
+  transform: translateY(calc(50vh - var(--intro-pad) - 50% + var(--intro-brand-rise))) scale(1.25);
+}
+
+/* The stage empties first, so the wordmark sweeps in over a clear pane. */
+.intro[data-phase="reveal"] .intro-brand {
+  transition-delay: 60ms;
+}
+
+/* The brand travels over the sheet it hands back to the playground. */
+.intro:is([data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-brand {
+  z-index: 2;
+}
+
+/* The text layer lifts away before the main interface fades in, so the
+   wordmark never crosses the workbench. */
+.intro:is([data-phase="out"], [data-phase="fade"]) .intro-brand {
+  --intro-brand-rise: -8px;
+  opacity: 0;
+  transition-duration: 200ms;
+  transition-delay: 0ms;
 }
 
 .intro-mark {
@@ -72,7 +100,7 @@
   line-height: var(--leading-tight);
 }
 
-/* The wordmark waits as a line being written until the sheet takes over. */
+/* The wordmark waits as a line being written while it stands alone. */
 .intro-mark::after {
   content: "";
   display: inline-block;
@@ -84,7 +112,7 @@
   animation: intro-caret 1s steps(1) infinite;
 }
 
-.intro:not([data-phase="boot"]) .intro-mark::after {
+.intro:is([data-phase="frame"], [data-phase="type"], [data-phase="react"]) .intro-mark::after {
   display: none;
 }
 
@@ -119,8 +147,12 @@
   transform: none;
 }
 
-.intro[data-phase="out"] .intro-sheet {
-  transform: scale(1.015);
+/* The sheet dissolves once its source has collapsed and the brand takes the
+   centre back. */
+.intro:is([data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-sheet {
+  opacity: 0;
+  transform: translateY(12px) scale(0.985);
+  transition-delay: 150ms;
 }
 
 .intro-bar {
@@ -206,7 +238,7 @@
     opacity 260ms var(--ease-standard);
 }
 
-.intro:is([data-phase="reveal"], [data-phase="out"]) .intro-source {
+.intro:is([data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-source {
   flex-grow: 0;
   flex-basis: 0;
   padding-right: 0;
@@ -320,10 +352,13 @@
   left: 50%;
   width: 1px;
   background: var(--line);
+  /* The pulse is wider than the wire and travels its whole height, so the
+     wire keeps it inside the sheet. */
+  clip-path: inset(0 -2px);
   transition: opacity 260ms var(--ease-standard);
 }
 
-.intro:is([data-phase="reveal"], [data-phase="out"]) .intro-wire {
+.intro:is([data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-wire {
   opacity: 0;
 }
 
@@ -358,13 +393,20 @@
   overflow: hidden;
   transition:
     border-color 320ms var(--ease-standard),
-    box-shadow 320ms var(--ease-standard);
+    box-shadow 320ms var(--ease-standard),
+    opacity 160ms var(--ease-standard);
 }
 
 /* The page lights up while the intro moves its controls. */
 .intro[data-phase="react"] .intro-page {
   border-color: var(--blue-line);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 10%, transparent);
+}
+
+/* The document clears the stage as the brand travels back to the centre, so
+   the wordmark never crosses live content. */
+.intro:is([data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-page {
+  opacity: 0;
 }
 
 /* The document lays out narrower and scales back up, so its type reads at
@@ -376,24 +418,65 @@
   transform-origin: top left;
 }
 
+/* The demo moves the controls without a pointer, so the driven control wears a
+   soft focus ring that carries the eye from the source to the preview. The
+   ring stands clear of the control, so its label and value keep their air. */
+.intro-page .local-document [data-rmd-component="slider"],
+.intro-page .local-document [data-rmd-component="toggle"] {
+  border-radius: var(--radius-control);
+  box-shadow:
+    0 0 0 5px transparent,
+    0 0 0 7px transparent,
+    0 0 0 12px transparent,
+    0 10px 30px transparent;
+  transition: box-shadow 220ms var(--ease-standard);
+}
+
+.intro-page[data-drive~="load"] .local-document [data-rmd-component="slider"],
+.intro-page[data-drive~="zh"] .local-document [data-rmd-component="toggle"] {
+  box-shadow:
+    0 0 0 5px var(--document-bg),
+    0 0 0 7px color-mix(in srgb, var(--blue) 62%, transparent),
+    0 0 0 12px color-mix(in srgb, var(--blue) 14%, transparent),
+    0 10px 30px color-mix(in srgb, var(--blue) 20%, transparent);
+}
+
+/* A full bar reads as ready. */
+.intro-page[data-complete] .local-progress-value::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.26em;
+  margin-left: 0.5em;
+  border-bottom: 2px solid var(--success);
+  border-left: 2px solid var(--success);
+  transform: translateY(-0.12em) rotate(-45deg);
+}
+
 .intro-foot {
   display: flex;
   justify-content: center;
   color: var(--ink-muted);
   font-size: var(--text-xs);
+  transition: opacity 200ms var(--ease-standard);
+}
+
+.intro:is([data-phase="out"], [data-phase="fade"]) .intro-foot {
+  opacity: 0;
 }
 
 @keyframes intro-pulse {
   from {
     opacity: 0;
-    transform: translateY(-100%);
+    transform: translateY(0);
   }
   20% {
     opacity: 1;
   }
   to {
     opacity: 0;
-    transform: translateY(340%);
+    /* The pulse is 30% of the wire, so this ends with its tail on the wire. */
+    transform: translateY(233%);
   }
 }
 
@@ -422,7 +505,7 @@
     display: none;
   }
 
-  .intro:is([data-phase="reveal"], [data-phase="out"]) .intro-source {
+  .intro:is([data-phase="reveal"], [data-phase="hold"], [data-phase="out"], [data-phase="fade"]) .intro-source {
     flex-basis: 0;
     padding-top: 0;
     padding-bottom: 0;
