@@ -18,8 +18,8 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.10.0-cbe9c9430505.tgz` | `reactive-md` | `0.10.0` |
-| `reactive-md-editor-0.3.0-353e174b16e4.tgz` | `reactive-md-editor` | `0.3.0` |
+| `reactive-md-0.10.0-082aae876146.tgz` | `reactive-md` | `0.10.0` |
+| `reactive-md-editor-0.3.0-fda46652d207.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -42,8 +42,8 @@ The engine 0.10.0 candidate was built from `ce5a9a0`. Its SHA256 is `b098c45b61e
 
 The 0.10.0 candidate `2ee52f0a65c4` adds literal source fallback for streaming and loose final previews. Its SHA256 is `2ee52f0a65c41150b92c3577bda7dbb59865188a47fff2c29f753b86ea70c0cd`.
 
-The current 0.10.0 candidate adds `ad5728e`: a label-only edit of standalone numeric controls reuses the validated bindings, updates source ranges, adopts the revision into the runtime without rebuilding control state, and notifies React only for the labels that changed. It keeps the `e50fb09` same-source compile snapshot and isolated prose fast path, the `ae1c066` direct block projection and lazy snapshots, and source-navigation marker refresh. It was built from `a77e9f8`. Its SHA256 is `cbe9c9430505cfac514602d4f91801d565445ecd38c5ba7ccf78a7b15a09459e`.
+The current 0.10.0 candidate fixes authoring highlighting: tag-end and attribute scans skip `{{ ... }}`, so expression quotes in `value="{{["yaozi"]}}"` no longer close the attribute early and the whole interpolation becomes an expression token. It keeps the `ad5728e` label-only control edits, the `e50fb09` same-source compile snapshot and isolated prose fast path, the `ae1c066` direct block projection and lazy snapshots, and source-navigation marker refresh. It was built from `9e4a4a8`. Its SHA256 is `082aae876146726c2d157ff8a2e7e0c0dd082981e5794e14038093b6d2587344`.
 
-The editor 0.3.0 candidate was built from `cdcbfec` with its engine dependency pinned to `3601de2a2ef8`. Its analysis Worker bundles that engine candidate. Its peer range is `reactive-md@^0.10.0` and its SHA256 is `353e174b16e48f93ec449c8d18fc7c3cdda5e7971d206303196b5291f0173396`.
+The editor 0.3.0 candidate was built from `8269371` with its engine dependency pinned to `082aae876146`. Its analysis Worker bundles that engine candidate. Its peer range is `reactive-md@^0.10.0` and its SHA256 is `fda46652d207e2682ae2ca4aceb7a992590f0db0c5ff114a1dc35cf33667f49f`.
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.

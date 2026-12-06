@@ -18,8 +18,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.0-cbe9c9430505.tgz` | `reactive-md` | `0.10.0` |
-| `reactive-md-editor-0.3.0-353e174b16e4.tgz` | `reactive-md-editor` | `0.3.0` |
+| `reactive-md-0.10.0-082aae876146.tgz` | `reactive-md` | `0.10.0` |
+| `reactive-md-editor-0.3.0-fda46652d207.tgz` | `reactive-md-editor` | `0.3.0` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -42,8 +42,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 0.10.0 候选包 `2ee52f0a65c4` 加入流式和宽松最终预览的原文回退。SHA256 为 `2ee52f0a65c41150b92c3577bda7dbb59865188a47fff2c29f753b86ea70c0cd`。
 
-当前 0.10.0 候选包加入 `ad5728e`：独立数值控件只修改纯文本标签时复用已验证的绑定，更新源码范围，将修订采纳进运行时而不重建控件状态，React 只通知标签变化的控件。候选包继续包含 `e50fb09` 的同源编译快照与孤立散文快速路径、`ae1c066` 的独立块投影与惰性快照，以及源码导航标记刷新。候选包由 `a77e9f8` 构建。SHA256 为 `cbe9c9430505cfac514602d4f91801d565445ecd38c5ba7ccf78a7b15a09459e`。
+当前 0.10.0 候选包修复 authoring 高亮：标签结束与属性扫描会跳过 `{{ ... }}`，`value="{{["yaozi"]}}"` 中表达式的引号不再提前结束属性，整个插值作为表达式 token 高亮。候选包继续包含 `ad5728e` 的纯标签控件编辑、`e50fb09` 的同源编译快照与孤立散文快速路径、`ae1c066` 的独立块投影与惰性快照，以及源码导航标记刷新。候选包由 `9e4a4a8` 构建。SHA256 为 `082aae876146726c2d157ff8a2e7e0c0dd082981e5794e14038093b6d2587344`。
 
-编辑器 0.3.0 候选包基于 `cdcbfec` 构建。构建依赖和分析 Worker 使用同一个 `3601de2a2ef8` 引擎候选包。peer 范围为 `reactive-md@^0.10.0`，SHA256 为 `353e174b16e48f93ec449c8d18fc7c3cdda5e7971d206303196b5291f0173396`。
+编辑器 0.3.0 候选包基于 `8269371` 构建。构建依赖和分析 Worker 使用同一个 `082aae876146` 引擎候选包。peer 范围为 `reactive-md@^0.10.0`，SHA256 为 `fda46652d207e2682ae2ca4aceb7a992590f0db0c5ff114a1dc35cf33667f49f`。
 
 主题夹具由提交 `351b341` 构建，SHA256 为 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`。
