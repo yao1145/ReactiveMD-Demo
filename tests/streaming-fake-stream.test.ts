@@ -142,7 +142,7 @@ describe('character-paced fake stream', () => {
     expect(controller.getSnapshot().speedTps).toBe(1000);
   });
 
-  it('uses the GPT-4o tokenizer by default', () => {
+  it('uses the r50k tokenizer by default', () => {
     const submissions: Submission[] = [];
     const controller = new FakeStreamController({
       source: 'hello world',

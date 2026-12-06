@@ -1,4 +1,4 @@
-import { decode as decodeGpt4o, encode as encodeGpt4o } from 'gpt-tokenizer/model/gpt-4o';
+import { decode as decodeR50k, encode as encodeR50k } from 'gpt-tokenizer/encoding/r50k_base';
 import type {
   Diagnostic,
   LocalCompileResult,
@@ -48,15 +48,15 @@ export const STREAM_SPEED_SLIDER_MAX = 100;
 /** Reveal cadence; the number of tokens per tick follows the speed. */
 export const STREAM_TICK_MS = 100;
 
-/** Tokenizer contract; the default implementation is the GPT-4o encoding. */
+/** Tokenizer contract; the default implementation is the r50k_base encoding. */
 export interface StreamTokenizer {
   encode(source: string): readonly number[];
   decode(tokens: readonly number[]): string;
 }
 
-const GPT4O_TOKENIZER: StreamTokenizer = {
-  encode: (source) => encodeGpt4o(source, { disallowedSpecial: new Set() }),
-  decode: (tokens) => decodeGpt4o(tokens),
+const R50K_TOKENIZER: StreamTokenizer = {
+  encode: (source) => encodeR50k(source, { disallowedSpecial: new Set() }),
+  decode: (tokens) => decodeR50k(tokens),
 };
 
 export type StreamStatus = 'idle' | 'draft' | 'streaming' | 'finalizing' | 'done' | 'failed' | 'cancelled';
@@ -107,7 +107,7 @@ export interface FakeStreamOptions {
   /** Built-in source used by the example mode. */
   source?: string;
   speedTps?: number;
-  /** Tokenizer override; defaults to the GPT-4o model encoding. */
+  /** Tokenizer override; defaults to the r50k_base encoding. */
   tokenizer?: StreamTokenizer;
   /** Called once per revealed prefix and for the final snapshot. */
   submit(source: string, phase: LocalSourcePhase): void;
@@ -188,7 +188,7 @@ export class FakeStreamController {
     this.exampleSource = options.source ?? STREAM_SOURCE;
     this.targetSource = this.exampleSource;
     this.speedTps = clampSpeed(options.speedTps ?? STREAM_DEFAULT_TPS);
-    this.tokenizer = options.tokenizer ?? GPT4O_TOKENIZER;
+    this.tokenizer = options.tokenizer ?? R50K_TOKENIZER;
     this.strict = options.strict ?? true;
     this.submitSnapshot = options.submit;
     this.resetTransport = options.resetTransport;
