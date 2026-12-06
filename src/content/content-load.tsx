@@ -1,4 +1,4 @@
-import { Component, Suspense, type PropsWithChildren } from 'react';
+import { Component, Suspense, type PropsWithChildren, type ReactNode } from 'react';
 import { useCopy } from '../ui/i18n';
 
 export function ContentLoading() {
@@ -14,7 +14,7 @@ export function ContentLoadError() {
   </div>;
 }
 
-export class ContentLoadBoundary extends Component<PropsWithChildren> {
+export class ContentLoadBoundary extends Component<PropsWithChildren<{ fallback?: ReactNode }>> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -23,7 +23,7 @@ export class ContentLoadBoundary extends Component<PropsWithChildren> {
 
   render() {
     return this.state.failed ? <ContentLoadError /> : (
-      <Suspense fallback={<ContentLoading />}>{this.props.children}</Suspense>
+      <Suspense fallback={this.props.fallback ?? <ContentLoading />}>{this.props.children}</Suspense>
     );
   }
 }

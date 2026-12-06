@@ -81,8 +81,21 @@ export async function verifyOnDemandContent(browser, baseURL) {
       releaseProposal();
     }
 
+    // Entering a view plays the loading animation for exactly as long as its
+    // resources take to arrive.
+    const loading = page.locator('.view-loading');
+    const guideSource = contentAsset(GUIDE_EN);
+    const { promise: guideGate, resolve: releaseGuide } = Promise.withResolvers();
+    await page.route(guideSource, async route => {
+      await guideGate;
+      await route.continue();
+    }, { times: 1 });
     await nav.getByRole('button', { name: 'User Guide' }).click();
+    await expect(loading).toBeVisible();
+    await expect(loading).toContainText('Loading the user guide…');
+    releaseGuide();
     await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
+    await expect(loading).toHaveCount(0);
     expect(requested(GUIDE_EN)).toBe(true);
     expect(requested(GUIDE_ZH)).toBe(false);
     await switchWorkbenchLanguage(page);
@@ -90,9 +103,19 @@ export async function verifyOnDemandContent(browser, baseURL) {
     expect(requested(GUIDE_ZH)).toBe(true);
     expect(requested(BLOG_ZH)).toBe(false);
 
+    const streamingChunk = contentAsset('src/streaming/streaming-sample.tsx');
+    const { promise: streamingGate, resolve: releaseStreaming } = Promise.withResolvers();
+    await page.route(streamingChunk, async route => {
+      await streamingGate;
+      await route.continue();
+    }, { times: 1 });
     await nav.getByRole('button', { name: '流式', exact: true }).click();
+    await expect(loading).toBeVisible();
+    await expect(loading).toContainText('正在加载流式示例…');
+    releaseStreaming();
     await page.getByTestId('streaming-start').click();
     await expect(page.getByTestId('streaming-preview').locator('.local-document')).toBeVisible();
+    await expect(loading).toHaveCount(0);
     expect(requested('src/streaming/streaming-sample.tsx')).toBe(true);
     await nav.getByRole('button', { name: 'Playground' }).click();
     await expect(preview).toContainText('重读《背影》');

@@ -45,6 +45,11 @@ export interface DemoCopy {
     failed: string;
     reload: string;
   };
+  /** Shown while a view loads the resources it needs. */
+  viewLoading: {
+    streaming: string;
+    guide: string;
+  };
   authorTools: {
     ariaLabel: string;
     lightTheme: string;
@@ -206,6 +211,10 @@ const ENGLISH: DemoCopy = {
     loading: 'Loading content…',
     failed: 'Could not load this content.',
     reload: 'Reload page',
+  },
+  viewLoading: {
+    streaming: 'Loading the streaming sample…',
+    guide: 'Loading the user guide…',
   },
   authorTools: {
     ariaLabel: 'Document tools',
@@ -382,6 +391,10 @@ const CHINESE: DemoCopy = {
     loading: '正在加载内容…',
     failed: '内容加载失败。',
     reload: '重新加载页面',
+  },
+  viewLoading: {
+    streaming: '正在加载流式示例…',
+    guide: '正在加载使用指南…',
   },
   authorTools: {
     ariaLabel: '文档工具',
