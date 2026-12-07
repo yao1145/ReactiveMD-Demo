@@ -3,11 +3,14 @@ import type { LocalDocument, SourceRange } from 'reactive-md';
 import type { EditorViewMode, ReactiveMarkdownEditorHandle } from 'reactive-md-editor';
 import { documentOutline, flattenOutline, outlineHeadingAt, type OutlineHeading } from './document-outline-model';
 import { useCopy } from '../ui/i18n';
-import { FilesIcon, OutlineIcon, SlidersIcon } from '../ui/icons';
+import { CloseIcon, FilesIcon, OutlineIcon, SlidersIcon } from '../ui/icons';
 import { useScrollContainer } from '../ui/use-scroll-container';
 import './document-outline.css';
 
 export type SidebarTab = 'documents' | 'outline' | 'devtools';
+
+/** Matches --motion-base, the length of the drawer's closing animation. */
+const DRAWER_LEAVE_MS = 220;
 
 export interface OutlineWorkspaceProps {
   document: LocalDocument | null;
@@ -56,6 +59,22 @@ export function OutlineWorkspace({
   const [active, setActive] = useState<string | null>(null);
   const current = document?.source === source;
   const outlineVisible = sidebarOpen && sidebarTab === 'outline';
+
+  // The sidebar animates out before it leaves the DOM, so closing is not a hard
+  // cut. Reduced motion keeps the original instant close.
+  const [leaving, setLeaving] = useState(false);
+  const [wasOpen, setWasOpen] = useState(sidebarOpen);
+  if (wasOpen !== sidebarOpen) {
+    setWasOpen(sidebarOpen);
+    setLeaving(!sidebarOpen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  const open = sidebarOpen || leaving;
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(false), DRAWER_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
 
   useEffect(() => { setCollapsed(new Set()); setActive(null); }, [documentKey]);
 
@@ -165,10 +184,10 @@ export function OutlineWorkspace({
     })}</ul>;
   }
 
-  return <div ref={root} className={`workspace has-editor${sidebarOpen ? ' has-sidebar' : ''}`}
+  return <div ref={root} className={`workspace has-editor${open ? ' has-sidebar' : ''}${leaving ? ' is-sidebar-leaving' : ''}`}
     onKeyUp={sourcePosition} onPointerUp={sourcePosition} onFocusCapture={sourcePosition}>
-    {sidebarOpen ? <button type="button" className="sidebar-backdrop" aria-label={sidebarCopy.close} onClick={close} /> : null}
-    <aside id="document-sidebar" className="workspace-sidebar" hidden={!sidebarOpen} aria-label={sidebarCopy.region}
+    {open ? <button type="button" className={`sidebar-backdrop${leaving ? ' is-leaving' : ''}`} aria-label={sidebarCopy.close} onClick={close} /> : null}
+    <aside id="document-sidebar" className={`workspace-sidebar${leaving ? ' is-leaving' : ''}`} hidden={!open} aria-label={sidebarCopy.region}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.preventDefault();
@@ -176,21 +195,30 @@ export function OutlineWorkspace({
         }
       }}>
       {sidebarHeader}
-      <div className="sidebar-tabs" role="tablist" aria-label={sidebarCopy.region}>
-        <button type="button" role="tab" aria-selected={sidebarTab === 'documents'} title={sidebarCopy.documents}
-          aria-label={sidebarCopy.documents} className="sidebar-tab"
-          onClick={() => onSidebarTabChange('documents')}>
-          <FilesIcon />
-        </button>
-        <button type="button" role="tab" aria-selected={sidebarTab === 'outline'} title={sidebarCopy.outline}
-          aria-label={sidebarCopy.outline} className="sidebar-tab" id="outline-toggle"
-          onClick={() => onSidebarTabChange('outline')}>
-          <OutlineIcon />
-        </button>
-        <button type="button" role="tab" aria-selected={sidebarTab === 'devtools'} title={sidebarCopy.developerTools}
-          aria-label={sidebarCopy.developerTools} className="sidebar-tab"
-          onClick={() => onSidebarTabChange('devtools')}>
-          <SlidersIcon />
+      <div className="sidebar-tabs-bar">
+        <div className="sidebar-tabs" role="tablist" aria-label={sidebarCopy.region}>
+          <button type="button" role="tab" aria-selected={sidebarTab === 'documents'} title={sidebarCopy.documents}
+            aria-label={sidebarCopy.documents} className="sidebar-tab"
+            onClick={() => onSidebarTabChange('documents')}>
+            <FilesIcon />
+            <span className="sidebar-tab-label">{sidebarCopy.documents}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={sidebarTab === 'outline'} title={sidebarCopy.outline}
+            aria-label={sidebarCopy.outline} className="sidebar-tab" id="outline-toggle"
+            onClick={() => onSidebarTabChange('outline')}>
+            <OutlineIcon />
+            <span className="sidebar-tab-label">{sidebarCopy.outline}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={sidebarTab === 'devtools'} title={sidebarCopy.developerTools}
+            aria-label={sidebarCopy.developerTools} className="sidebar-tab"
+            onClick={() => onSidebarTabChange('devtools')}>
+            <SlidersIcon />
+            <span className="sidebar-tab-label">{sidebarCopy.developerToolsShort}</span>
+          </button>
+        </div>
+        <button type="button" className="icon-button sidebar-close" title={sidebarCopy.close}
+          aria-label={sidebarCopy.close} onClick={close}>
+          <CloseIcon />
         </button>
       </div>
       <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'documents'}>

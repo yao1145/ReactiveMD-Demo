@@ -130,6 +130,8 @@ export interface DemoCopy {
     documents: string;
     outline: string;
     developerTools: string;
+    /** Fits the drawer's tab strip, where the full name would be cut off. */
+    developerToolsShort: string;
     close: string;
   };
   preview: {
@@ -304,6 +306,7 @@ const ENGLISH: DemoCopy = {
     documents: 'Documents',
     outline: 'Outline',
     developerTools: 'Developer tools',
+    developerToolsShort: 'Tools',
     close: 'Close sidebar',
   },
   preview: {
@@ -477,6 +480,7 @@ const CHINESE: DemoCopy = {
     documents: '文档',
     outline: '大纲',
     developerTools: '开发者工具',
+    developerToolsShort: '工具',
     close: '关闭侧栏',
   },
   preview: {

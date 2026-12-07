@@ -62,9 +62,12 @@
   color: var(--ink);
 }
 
+/* A tint and an accent bar rather than a solid block, which reads as a
+   selection instead of a button. */
 .tree-row.is-active {
-  background: var(--blue);
-  color: var(--surface);
+  background: var(--blue-soft);
+  color: var(--accent-text, var(--blue-deep));
+  box-shadow: inset 2px 0 var(--blue);
 }
 
 .tree-row.is-muted {
@@ -225,4 +228,21 @@
   color: var(--ink-soft);
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
+}
+
+@media (max-width: 1099px) {
+  .tree-toolbar {
+    border-bottom: 0;
+  }
+
+  .tree-toolbar .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tree-row {
+    min-height: 44px;
+    margin: 0 var(--space-1);
+    padding-right: var(--space-1);
+  }
 }

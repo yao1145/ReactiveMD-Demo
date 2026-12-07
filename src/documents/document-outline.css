@@ -6,6 +6,32 @@
   background: var(--surface-subtle);
 }
 
+/* The docked column keeps two tracks on both sides of the toggle, so its width
+   animates instead of jumping and the editor never changes column. */
+@media (min-width: 1100px) {
+  /* :not() outranks .app-shell.is-simple .workspace, which also sets one track. */
+  .app-shell .workspace.has-editor:not(.has-sidebar) {
+    grid-template-columns: 0px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* Every state the column passes through needs the transition, because a
+     transition runs on the style the element is changing into. */
+  .app-shell .workspace.has-editor:not(.has-sidebar),
+  .app-shell .workspace.has-editor.has-sidebar,
+  .app-shell .workspace.has-editor.has-sidebar.is-sidebar-leaving {
+    transition: grid-template-columns var(--motion-base) var(--ease-standard);
+  }
+
+  .app-shell .workspace.has-editor > .pane-editor {
+    grid-column: 2;
+  }
+
+  .app-shell .workspace.has-editor.has-sidebar.is-sidebar-leaving {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+}
+
 .workspace-sidebar {
   position: sticky;
   top: var(--space-3);
@@ -24,6 +50,11 @@
 
 .workspace-sidebar[hidden] {
   display: none;
+}
+
+.workspace-sidebar.is-leaving {
+  pointer-events: none;
+  animation: rmd-ui-sidebar-out var(--motion-base) var(--ease-standard) both;
 }
 
 /* The sidebar keeps only the document identity here. Its toggle, compile
@@ -119,6 +150,21 @@
   flex: 0 0 auto;
 }
 
+/* The bar only exists to carry the drawer's close button, which the docked
+   sidebar does not need. */
+.sidebar-tabs-bar {
+  display: contents;
+}
+
+.sidebar-tab-label {
+  display: none;
+}
+
+/* Outranks .icon-button, which would otherwise show the drawer-only control. */
+.workspace-sidebar .sidebar-close {
+  display: none;
+}
+
 .sidebar-tabs {
   display: flex;
   align-items: center;
@@ -157,10 +203,8 @@
 }
 
 .sidebar-tab[aria-selected="true"] {
-  background: var(--blue);
-  color: var(--surface);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--blue-deep) 35%, transparent);
-  transform: scale(1.02);
+  background: var(--blue-soft);
+  color: var(--accent-text, var(--blue-deep));
 }
 
 .sidebar-tab[aria-selected="true"]:active {
@@ -310,20 +354,28 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* A floating sheet rather than a full-height slab, so the drawer keeps the
+     rounded card shape the rest of the site uses. */
   .workspace-sidebar {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset:
+      max(var(--space-2), env(safe-area-inset-top))
+      auto
+      max(var(--space-2), env(safe-area-inset-bottom))
+      max(var(--space-2), env(safe-area-inset-left));
     z-index: 60;
-    width: min(310px, 88vw);
-    height: 100dvh;
+    width: min(310px, calc(88vw - var(--space-2)));
+    height: auto;
     max-height: none;
     margin: 0;
-    border-radius: 0;
-    border-left: 0;
-    border-top: 0;
-    border-bottom: 0;
-    box-shadow: 0 18px 60px color-mix(in srgb, var(--ink) 24%, transparent);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 12px 40px color-mix(in srgb, var(--ink) 14%, transparent);
     animation: rmd-ui-sidebar-drawer-in var(--motion-base) var(--ease-standard) both;
+  }
+
+  .workspace-sidebar.is-leaving {
+    animation: rmd-ui-sidebar-drawer-out var(--motion-base) var(--ease-standard) both;
   }
 
   .sidebar-backdrop {
@@ -333,13 +385,95 @@
     z-index: 50;
     padding: 0;
     border: 0;
-    background: color-mix(in srgb, var(--ink) 36%, transparent);
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    backdrop-filter: blur(3px);
     cursor: default;
     animation: rmd-ui-sidebar-backdrop-in var(--motion-base) var(--ease-standard) both;
   }
 
+  .sidebar-backdrop.is-leaving {
+    animation: rmd-ui-sidebar-backdrop-out var(--motion-base) var(--ease-standard) both;
+  }
+
+  /* A closing drawer must not swallow taps meant for the page underneath. */
+  .workspace-sidebar.is-leaving,
+  .sidebar-backdrop.is-leaving {
+    pointer-events: none;
+  }
+
+  /* The tab strip becomes a labelled segmented control, and the drawer gains
+     its own way out. */
+  .sidebar-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2) var(--space-1);
+  }
+
+  .sidebar-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--neutral-soft);
+  }
+
+  .sidebar-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 40px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+  }
+
+  /* Three labelled segments fill a phone drawer on their own, so the icons go. */
+  .sidebar-tab svg {
+    display: none;
+  }
+
+  .sidebar-tab-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar-tab[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
+    transform: none;
+  }
+
+  .workspace-sidebar .sidebar-close {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-pill);
+  }
+
+  .sidebar-head {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
   .outline-scroll {
     max-height: none;
+  }
+
+  .outline-row {
+    min-height: 44px;
   }
 
   .outline-disclosure,
@@ -349,18 +483,33 @@
 }
 
 @keyframes rmd-ui-sidebar-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateX(-12px); }
   to { opacity: 1; transform: none; }
 }
 
+@keyframes rmd-ui-sidebar-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-12px); }
+}
+
 @keyframes rmd-ui-sidebar-drawer-in {
-  from { opacity: 0; transform: translateX(-12px); }
+  from { opacity: 0; transform: translateX(-20px); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes rmd-ui-sidebar-drawer-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-20px); }
 }
 
 @keyframes rmd-ui-sidebar-backdrop-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes rmd-ui-sidebar-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes rmd-ui-sidebar-panel-in {
