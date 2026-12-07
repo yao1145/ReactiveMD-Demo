@@ -1,6 +1,7 @@
 import {useMemo} from 'react';
 import {compileLocal, type LocalCompileOptions} from 'reactive-md';
 import {LocalReactiveDocument, type LocalHostRenderer} from 'reactive-md/react';
+import {documentOutline, type OutlineHeading} from '../documents/document-outline-model';
 import type {Language} from '../ui/i18n';
 
 export const GUIDE_COMPILE_OPTIONS: LocalCompileOptions = {
@@ -14,8 +15,14 @@ export const GUIDE_COMPILE_OPTIONS: LocalCompileOptions = {
   }],
 };
 
+export interface PreparedGuide {
+  source: string;
+  examples: Record<string, string>;
+  headings: OutlineHeading[];
+}
+
 /** Keep the guide intact while inserting independent documents after its code blocks. */
-export function buildGuideExamples(source: string) {
+export function prepareGuide(source: string): PreparedGuide {
   const result = compileLocal(source);
   if (!result.ok) throw new Error('The user guide must compile before adding live examples.');
   const examples: Record<string, string> = {};
@@ -29,11 +36,20 @@ export function buildGuideExamples(source: string) {
       + `\n\n<guide-example kind="guide" ref="${ref}" />\n\n`;
     cursor = node.range.end;
   }
-  return {source: enriched + source.slice(cursor), examples};
+  return {
+    source: enriched + source.slice(cursor),
+    examples,
+    headings: documentOutline(result.document),
+  };
 }
 
-export function GuideDocument({source, language}: {source: string; language: Language}) {
-  const guide = useMemo(() => buildGuideExamples(source), [source]);
+export function buildGuideExamples(source: string) {
+  const {source: prepared, examples} = prepareGuide(source);
+  return {source: prepared, examples};
+}
+
+export function GuideDocument({source, language, prepared}: {source: string; language: Language; prepared?: PreparedGuide}) {
+  const guide = useMemo(() => prepared ?? prepareGuide(source), [prepared, source]);
   const renderExample: LocalHostRenderer = (node, data) => {
     if (node.name !== 'guide-example' || typeof data !== 'string') return null;
     const title = language === 'zh' ? '实际效果' : 'Live example';

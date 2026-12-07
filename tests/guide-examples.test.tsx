@@ -2,8 +2,9 @@ import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {compileLocal, createLocalRuntime, type LocalNode} from 'reactive-md';
-import {buildGuideExamples, GuideDocument, GUIDE_COMPILE_OPTIONS} from '../src/content/guide-examples';
+import {buildGuideExamples, GuideDocument, GUIDE_COMPILE_OPTIONS, prepareGuide} from '../src/content/guide-examples';
 import {GUIDE_PATHS} from '../src/content/guide-sources';
+import {flattenOutline} from '../src/documents/document-outline-model';
 
 const flatten = (nodes: LocalNode[]): LocalNode[] => nodes.flatMap(node => [node, ...flatten(node.children ?? [])]);
 
@@ -30,6 +31,12 @@ describe('user guide live examples', () => {
       const html = renderToStaticMarkup(<GuideDocument source={source} language={language} />);
       expect((html.match(/class="guide-example"/g) ?? [])).toHaveLength(code.length);
       expect(html).not.toContain('local-host-unavailable');
+    });
+    it(`${language}: builds its outline from rendered headings only`, () => {
+      const headings = flattenOutline(prepareGuide(source).headings);
+      expect(headings[0]?.title).toBe(language === 'zh' ? 'Reactive MD 新用户指南' : 'Reactive MD beginner guide');
+      expect(headings.some(heading => heading.title === (language === 'zh' ? '费用估算' : 'Cost estimate'))).toBe(false);
+      expect(headings.some(heading => heading.title === (language === 'zh' ? '5. 输入控件' : '5. Input controls'))).toBe(true);
     });
     it(`${language}: interactions in one example leave the next example unchanged`, () => {
       const {examples} = buildGuideExamples(source);
