@@ -105,11 +105,23 @@ if (!EXAMPLES.some(example => example.id === SURVEY_EXAMPLE_ID)) {
 export const DEFAULT_EXAMPLE_ID = 'welcome';
 export const DEFAULT_EXAMPLE = EXAMPLES.find(example => example.id === DEFAULT_EXAMPLE_ID)!;
 
-/** Keep old bookmarks useful after games and the survey example moved. */
+const EXAMPLE_ALIASES: Record<string, string> = {
+  'minimal-budget': 'proposal',
+  'repair-desks': 'workshop-macros',
+  blog: 'welcome',
+  feedback: 'actions',
+  visuals: 'layout',
+  'author-css': 'author',
+  'author-javascript': 'author',
+  'extended-html': 'author',
+};
+
+/** Keep old bookmarks useful after examples move or merge. */
 export function resolveExampleId(id: string | null | undefined): string | undefined {
-  const resolved = id === 'tetris' || id === 'game-2048' ? 'games'
+  const moved = id === 'tetris' || id === 'game-2048' ? 'games'
     : id === 'network-survey' || id === 'bitcoin' ? 'network-questionnaire'
       : id;
+  const resolved = moved ? EXAMPLE_ALIASES[moved] ?? moved : moved;
   return EXAMPLES.find(example => example.id === resolved)?.id;
 }
 

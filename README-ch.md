@@ -30,7 +30,7 @@ npm run dev
 
 打开 `http://127.0.0.1:5173`。
 
-打开 `/?example=minimal-budget` 试用工作坊预算示例。在「开发者工具」中切换默认与精简组件，在「导出」对话框中选择 PDF。PDF 使用所选起始值。本地服务安装 Chromium 后可直接下载 PDF，安装命令为 `npx playwright install chromium`。静态站点打开浏览器打印窗口，在其中保存 PDF；导出追踪把这条路径记为 `printed`，把下载的文件记为 `ok`。
+打开 `/?example=proposal` 试用方案展示示例。在「开发者工具」中切换默认与精简组件，在「导出」对话框中选择 PDF。PDF 使用所选起始值。本地服务安装 Chromium 后可直接下载 PDF，安装命令为 `npx playwright install chromium`。静态站点打开浏览器打印窗口，在其中保存 PDF；导出追踪把这条路径记为 `printed`，把下载的文件记为 `ok`。
 
 `npm ci` 需要 `package-lock.json`。在没有 lockfile 的全新检出中，先运行一次 `npm install --legacy-peer-deps`，然后提交结果。
 

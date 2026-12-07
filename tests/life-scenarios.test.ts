@@ -79,15 +79,4 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
       expect(runtime.evaluate('displayName')).toBe(language === 'zh' ? '这位同学' : 'This participant');
     } finally { runtime.dispose(); }
   });
-
-  it('keeps the literary reading choice and personal note as independent inputs', async () => {
-    const { runtime, set } = await start('blog');
-    try {
-      expect(runtime.evaluate('detail')).toBe('steps');
-      set('detail', 'dust');
-      set('note', '  A small gesture stayed with me.  ');
-      expect(runtime.evaluate('detail')).toBe('dust');
-      expect(runtime.evaluate('trim(note)')).toBe('A small gesture stayed with me.');
-    } finally { runtime.dispose(); }
-  });
 });

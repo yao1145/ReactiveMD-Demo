@@ -15,13 +15,21 @@ describe('capability documents', () => {
     expect(EXAMPLES.some(example => ['explore','gallery'].includes(example.id))).toBe(false);
   });
 
-  it('drops bookmarks for retired tours while keeping game aliases', () => {
+  it('drops retired tours and redirects merged examples', () => {
     expect(resolveExampleId('explore')).toBeUndefined();
     expect(resolveExampleId('gallery')).toBeUndefined();
     expect(resolveExampleId('statistics')).toBeUndefined();
     expect(resolveExampleId('features')).toBeUndefined();
     expect(resolveExampleId('tetris')).toBe('games');
     expect(resolveExampleId('game-2048')).toBe('games');
+    expect(resolveExampleId('minimal-budget')).toBe('proposal');
+    expect(resolveExampleId('repair-desks')).toBe('workshop-macros');
+    expect(resolveExampleId('blog')).toBe('welcome');
+    expect(resolveExampleId('feedback')).toBe('actions');
+    expect(resolveExampleId('visuals')).toBe('layout');
+    expect(resolveExampleId('author-css')).toBe('author');
+    expect(resolveExampleId('author-javascript')).toBe('author');
+    expect(resolveExampleId('extended-html')).toBe('author');
     expect(resolveExampleId('missing')).toBeUndefined();
   });
 

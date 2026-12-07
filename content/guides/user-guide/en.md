@@ -540,7 +540,7 @@ West room has **{{ west }}** seats.
 
 The prologue `<!-- reactive-md: local-draft-4 + macros -->` enables macro syntax. Definitions sit at document level, and calls may appear before their definitions. Parameters receive plain text or one complete expression; literal values belong in static attributes such as `initial`.
 
-Each instance owns its bindings. An output listed in `outputs` is shared with the caller through `bind-<output>`. Panel Reset restores the bindings inside that panel and updates other controls that share them. Open the Workshop rooms example for two independent calls, and the Repair desks example for nested macros where one macro calls another and maps both outputs to document parameters.
+Each instance owns its bindings. An output listed in `outputs` is shared with the caller through `bind-<output>`. Panel Reset restores the bindings inside that panel and updates other controls that share them. Open the Workshop macros example for independent calls and for nested macros where one macro calls another and maps both outputs to document parameters.
 
 ## 10. Custom features
 
@@ -575,4 +575,4 @@ Only `default` is built in. A document selects any other theme by name only when
 
 ### Components
 
-A host can register custom components. Their tag names, attributes and behavior belong to the host; the document uses them like built-in tags, and an unavailable component produces a fallback warning instead of stopping the page. The Bitcoin quote card in the Integrations group is a host component with a live data subscription. The host can also grant author CSS, author JavaScript and extended HTML; the Capabilities group has one example for each, and those tags only take effect while the host enables the corresponding capability.
+A host can register custom components. Their tag names, attributes and behavior belong to the host; the document uses them like built-in tags, and an unavailable component produces a fallback warning instead of stopping the page. The Bitcoin quote card in the Integrations group is a host component with a live data subscription. The host can also grant author CSS, author JavaScript and extended HTML; the Author extensions example in the Capabilities group shows all three, and each tag takes effect only while the host enables the corresponding capability.

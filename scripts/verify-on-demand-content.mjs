@@ -7,10 +7,10 @@ function contentAsset(path) {
 
 const WELCOME_EN = 'content/examples/scenarios/welcome/en.reactive.md';
 const PROPOSAL_EN = 'content/examples/scenarios/proposal/en.reactive.md';
-const BLOG_EN = 'content/examples/scenarios/blog/en.reactive.md';
+const SURVEY_EN = 'content/examples/scenarios/survey/en.reactive.md';
 const WELCOME_ZH = 'content/examples/scenarios/welcome/zh.reactive.md';
 const CLASSROOM_EN = 'content/examples/scenarios/classroom/en.reactive.md';
-const BLOG_ZH = 'content/examples/scenarios/blog/zh.reactive.md';
+const SURVEY_ZH = 'content/examples/scenarios/survey/zh.reactive.md';
 const GUIDE_EN = 'content/guides/user-guide/en.md';
 const GUIDE_ZH = 'content/guides/user-guide/zh.md';
 
@@ -51,7 +51,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await expect(preview.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
     expect(requested(WELCOME_EN)).toBe(true);
     await expect(page.locator('#source-editor, .developer-tools')).toHaveCount(0);
-    for (const name of [PROPOSAL_EN, BLOG_EN, WELCOME_ZH, CLASSROOM_EN, 'src/content/games-source.ts', GUIDE_EN, GUIDE_ZH, 'src/streaming/streaming-sample.tsx', 'src/app/workbench-editor.ts', 'src/developer/developer-tools.tsx']) {
+    for (const name of [PROPOSAL_EN, SURVEY_EN, WELCOME_ZH, CLASSROOM_EN, 'src/content/games-source.ts', GUIDE_EN, GUIDE_ZH, 'src/streaming/streaming-sample.tsx', 'src/app/workbench-editor.ts', 'src/developer/developer-tools.tsx']) {
       expect(requested(name), name).toBe(false);
     }
 
@@ -68,15 +68,15 @@ export async function verifyOnDemandContent(browser, baseURL) {
       const requestedProposal = page.waitForRequest(request => proposal(request.url()));
       await page.locator('[data-tree-id="proposal"]').click();
       await requestedProposal;
-      await page.locator('[data-tree-id="blog"]').click();
-      await expect(preview).toContainText('Rereading The Back View');
+      await page.locator('[data-tree-id="survey"]').click();
+      await expect(preview).toContainText('What shall we learn this weekend?');
       const response = page.waitForResponse(response => proposal(response.url()));
       releaseProposal();
       await (await response).finished();
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:blog')))
-        .toContain('Rereading The Back View');
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:survey')))
+        .toContain('What shall we learn this weekend?');
       expect(await page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:proposal'))).toBeNull();
-      await expect(preview).toContainText('Rereading The Back View');
+      await expect(preview).toContainText('What shall we learn this weekend?');
       expect(compileWorkers).toHaveLength(1);
     } finally {
       releaseProposal();
@@ -102,7 +102,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await switchWorkbenchLanguage(page);
     await expect(page.getByRole('heading', { name: 'Reactive MD 新用户指南' })).toBeVisible();
     expect(requested(GUIDE_ZH)).toBe(true);
-    expect(requested(BLOG_ZH)).toBe(false);
+    expect(requested(SURVEY_ZH)).toBe(false);
 
     const streamingChunk = contentAsset('src/streaming/streaming-sample.tsx');
     const { promise: streamingGate, resolve: releaseStreaming } = Promise.withResolvers();
@@ -119,8 +119,8 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await expect(loading).toHaveCount(0);
     expect(requested('src/streaming/streaming-sample.tsx')).toBe(true);
     await nav.getByRole('button', { name: 'Playground' }).click();
-    await expect(preview).toContainText('重读《背影》');
-    expect(requested(BLOG_ZH)).toBe(true);
+    await expect(preview).toContainText('这个周末，一起学点什么？');
+    expect(requested(SURVEY_ZH)).toBe(true);
     expect(errors).toEqual([]);
   } finally {
     await page.close();

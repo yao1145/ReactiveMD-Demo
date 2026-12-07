@@ -152,7 +152,7 @@ describe.each(['en', 'zh'] as const)('%s author capability examples', language =
   }
 
   it('demonstrates document and component CSS with a bound slider', async () => {
-    const document = await compileExample('author-css');
+    const document = await compileExample('author');
     expect(document.capabilities?.styles[0].text).toContain('h1');
     expect(Object.values(document.capabilities?.componentStyles ?? {})).toEqual([
       'max-width: 24rem; border-inline-start: 4px solid #0f766e; padding-inline-start: 1rem',
@@ -161,14 +161,14 @@ describe.each(['en', 'zh'] as const)('%s author capability examples', language =
   });
 
   it('keeps JavaScript and extended HTML behind their own switches', async () => {
-    expect((await compileExample('author-javascript')).capabilities?.scripts).toEqual([]);
-    const scripted = await compileExample('author-javascript', { enableJavaScript: true });
+    expect((await compileExample('author')).capabilities?.scripts).toEqual([]);
+    const scripted = await compileExample('author', { enableJavaScript: true });
     expect(scripted.capabilities?.scripts[0].text).toContain('rmd.handleAction');
     expect(scripted.capabilities?.actionTargets['stamp-card']).toBeDefined();
     expect(scripted.bindings.stamps.initial).toBe(1);
 
-    expect(flatten((await compileExample('extended-html')).nodes).some(node => node.type === 'extendedHtml')).toBe(false);
-    const extended = await compileExample('extended-html', { enableExtendedHtml: true });
+    expect(flatten((await compileExample('author')).nodes).some(node => node.type === 'extendedHtml')).toBe(false);
+    const extended = await compileExample('author', { enableExtendedHtml: true });
     expect(flatten(extended.nodes).filter(node => node.type === 'extendedHtml')).toHaveLength(2);
     expect(extended.bindings.reminder.initial).toBe(false);
   });

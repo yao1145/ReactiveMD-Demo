@@ -24,7 +24,7 @@ npm run dev
 
 Open `http://127.0.0.1:5173`.
 
-The Workshop budget example is at `/?example=minimal-budget`. Switch component
+The Proposal example is at `/?example=proposal`. Switch component
 modes in Developer tools and select PDF in the Export dialog. PDF uses the selected starting
 values. With Playwright Chromium installed (`npx playwright install chromium`),
 the local dev server downloads the PDF. The static site opens the browser print
