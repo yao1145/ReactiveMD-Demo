@@ -27,6 +27,7 @@ interface LocalPreviewProps {
   images: readonly ImageAsset[];
   reactConfig?: LocalReactConfig;
   network?: NetworkConfig;
+  colorScheme?: 'light' | 'dark';
   onSourceNavigate?(target: LocalSourceTarget): void;
   trackOutlineHeadings?: boolean;
 }
@@ -37,7 +38,7 @@ export function PreviewSourceFallback({ source }: { source: string }) {
   </article>;
 }
 
-export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
+export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
   const language = useLanguage();
   const copy = useCopy();
   const imageProps = useMemo(() => imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl]))), [images]);
@@ -135,6 +136,7 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
       {...imageProps}
       document={instance.document}
       runtime={instance.runtime}
+      colorScheme={colorScheme}
       capabilityGrants={capabilityGrants}
       authorScriptPaused={authorScriptPaused || instance.document !== document}
       recoverRenderErrors={recoverRenderErrors}

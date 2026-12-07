@@ -836,6 +836,7 @@ export default function App() {
           recoverRenderErrors={!strict}
           session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
           capabilityGrants={htmlOptions}
+          colorScheme={dark ? 'dark' : 'light'}
           reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
           onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
           trackOutlineHeadings={sidebarOpen && sidebarTab === 'outline'} />
@@ -980,7 +981,7 @@ export default function App() {
             key={view === 'guide' ? `guide:${language}` : view}
             fallback={<ViewLoading view={view} />}
           >
-            {view === 'guide' ? <GuideView onBack={() => setView('playground')} /> : <StreamingSample strict={strict} />}
+            {view === 'guide' ? <GuideView onBack={() => setView('playground')} /> : <StreamingSample strict={strict} colorScheme={dark ? 'dark' : 'light'} />}
           </ContentLoadBoundary>
         ) : (
         <main className="workbench">
@@ -1155,7 +1156,7 @@ export default function App() {
           onObservation={recordObservation}
         />
       </div>
-      <SplashIntro />
+      <SplashIntro colorScheme={dark ? 'dark' : 'light'} />
     </LanguageProvider>
   );
 }

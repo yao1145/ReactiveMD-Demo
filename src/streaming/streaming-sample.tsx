@@ -46,7 +46,7 @@ function DiagnosticItems({ diagnostics, testId }: { diagnostics: readonly Diagno
  * snapshot through LocalReactiveDocument. It never touches the Playground
  * editor state.
  */
-export function StreamingSample({ strict }: { strict: boolean }) {
+export function StreamingSample({ strict, colorScheme }: { strict: boolean; colorScheme: 'light' | 'dark' }) {
   const copy = useCopy().streaming;
   const language = useLanguage();
   const compileOptions: LocalCompileOptions = { markdownBreaks: true, strict };
@@ -219,6 +219,7 @@ export function StreamingSample({ strict }: { strict: boolean }) {
                 key={`stream-generation-${state.generation}`}
                 source={state.source}
                 sourcePhase={final ? 'final' : 'streaming'}
+                colorScheme={colorScheme}
                 compileOptions={compileOptions}
                 onDiagnostics={items => setRenderDiagnostics({ generation: state.generation, source: state.source, final, items })}
                 locale={language}

@@ -54,7 +54,7 @@ const ignoreDiagnostics = () => {};
  * so the preview reacts, and hands the sheet over to the playground, which
  * mounts and loads its resources underneath while the intro plays.
  */
-export function SplashIntro() {
+export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) {
   const language = useLanguage();
   const copy = COPY[language];
   const { source, blockEnds, blockLines, drives } = INTRO_DOCUMENT;
@@ -247,6 +247,7 @@ export function SplashIntro() {
                   document={instance.document}
                   runtime={instance.runtime}
                   reactConfig={reactConfig}
+                  colorScheme={colorScheme}
                   stableComponentKeys
                   locale={language}
                   onDiagnostics={ignoreDiagnostics}
