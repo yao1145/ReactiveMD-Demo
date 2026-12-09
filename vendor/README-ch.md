@@ -18,8 +18,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.0-082aae876146.tgz` | `reactive-md` | `0.10.0` |
-| `reactive-md-editor-0.3.0-fda46652d207.tgz` | `reactive-md-editor` | `0.3.0` |
+| `reactive-md-0.10.1-13a1d9565b2b.tgz` | `reactive-md` | `0.10.1` |
+| `reactive-md-editor-0.3.1-3d9aec0e3247.tgz` | `reactive-md-editor` | `0.3.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -47,3 +47,5 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 编辑器 0.3.0 候选包基于 `8269371` 构建。构建依赖和分析 Worker 使用同一个 `082aae876146` 引擎候选包。peer 范围为 `reactive-md@^0.10.0`，SHA256 为 `fda46652d207e2682ae2ca4aceb7a992590f0db0c5ff114a1dc35cf33667f49f`。
 
 主题夹具由提交 `351b341` 构建，SHA256 为 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`。
+
+当前 0.10.1 候选包基于 `main` 的 `38755458115b` 构建，检查点编译器已取代旧编译器：公共 Worker 固定使用检查点会话，`createCompilerV2CompileSession` 保留为默认会话的别名。SHA256 为 `13a1d9565b2b7be4281b1a8f7f589b7ddd395bb2161c5d0523b872b21c050278`。
