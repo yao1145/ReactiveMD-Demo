@@ -24,7 +24,8 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
   if (workerFailure === 'script') {
     await page.route('**/local-compile-worker-v3-*.js', route => route.abort());
   }
-  await page.addInitScript(({ draft, workerFailure }) => {
+  await page.addInitScript(({ draft, workerFailure, blockWasm }) => {
+    if (workerFailure && blockWasm) window.WebAssembly = undefined;
     if (draft) localStorage.setItem('reactive-md:local:source:en:sci-fi-theme', draft);
     window.compiles = [];
     const times = window.renderTimes = {};
@@ -60,7 +61,8 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
         this.addEventListener('message', ({ data }) => {
           if (!data.metrics) return;
           window.compiles.push({
-            backend: data.metrics.backend ?? 'v2',
+            backend: data.metrics.backend,
+            route: data.metrics.route,
             fallback: data.metrics.fallbackReason,
             restored: data.metrics.precompiledMs !== undefined,
             analysis: Boolean(data.analysis),
@@ -72,10 +74,10 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
         });
       }
     };
-  }, { draft: draft ? draftSource : undefined, workerFailure });
+  }, { draft: draft ? draftSource : undefined, workerFailure, blockWasm });
   const url = new URL(baseURL);
   url.searchParams.set('example', example);
-  if (backend === 'v3') url.searchParams.set('compiler', 'v3');
+  if (backend === 'v2') url.searchParams.set('compiler', 'v2');
   else url.searchParams.delete('compiler');
   await openWorkbench(page, url.href);
   await expect(page.locator('.local-document')).toBeVisible();
@@ -191,7 +193,7 @@ try {
       for (const next of ['v2', 'v3']) {
         await card.getByRole('button', { name: next.toUpperCase(), exact: true }).click();
         await expect.poll(() => page.evaluate(() => window.compiles.at(-1).backend)).toBe(next);
-        expect(new URL(page.url()).searchParams.get('compiler')).toBe(next === 'v3' ? 'v3' : null);
+        expect(new URL(page.url()).searchParams.get('compiler')).toBe(next === 'v2' ? 'v2' : null);
         expect(await readEditorSource(page)).toBe(source);
         await expect(slider).toHaveAttribute('aria-valuenow', '3');
         const marker = 'Checked with ' + next.toUpperCase();
@@ -213,13 +215,18 @@ try {
     await page.close();
   }
 
-  for (const workerFailure of ['missing', 'script']) {
-    const page = await workbench('sci-fi-theme', 'v3', { workerFailure });
+  for (const [workerFailure, backend, blockWasm] of [
+    ['missing', 'v3', false], ['script', 'v3', false], ['missing', 'v3', true], ['missing', 'v2', false],
+  ]) {
+    const page = await workbench('sci-fi-theme', backend, { workerFailure, blockWasm });
     await viewModeButton(page, 'split').click();
     await replaceWorkbenchSource(page, '# No Worker\n\n<slider bind="n" label="Fallback" initial="2">\n\nValue: {{ n }}');
     const slider = page.getByRole('slider', { name: 'Fallback', exact: true });
     await slider.press('ArrowRight');
     await expect(page.locator('.preview-stage')).toContainText('Value: 3');
+    const runtime = await openDeveloperCard(page, 'Runtime');
+    await expect(runtime).toContainText(blockWasm ? 'V2' : backend.toUpperCase());
+    if (blockWasm) await expect(runtime).toContainText('wasm-load');
     await page.close();
   }
   const games = await workbench('games', 'v3');
@@ -250,6 +257,7 @@ try {
     const page = await workbench('sci-fi-theme', 'v3', { width: 390, corrupt: true, blockWasm });
     const first = await page.evaluate(() => window.compiles[0]);
     expect(first.restored).toBe(false);
+    expect(first.route).toBe(blockWasm ? 'js' : 'rust-blocks');
     if (blockWasm) expect(first.fallback).toBe('wasm-load');
     await expect(page.getByRole('slider', { name: 'People', exact: true })).toBeVisible();
     await page.close();

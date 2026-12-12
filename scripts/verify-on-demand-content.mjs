@@ -17,7 +17,7 @@ const GUIDE_ZH = 'content/guides/user-guide/zh.md';
 export async function verifyOnDemandContent(browser, baseURL) {
   const entry = new URL(baseURL);
   entry.searchParams.set('intro', '0');
-  const workerName = entry.searchParams.get('compiler') === 'v3' ? 'local-compile-worker-v3' : 'local-compile-worker';
+  const workerName = entry.searchParams.get('compiler') === 'v2' ? 'local-compile-worker' : 'local-compile-worker-v3';
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const requests = [];
   const compileWorkers = [];

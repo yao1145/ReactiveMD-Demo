@@ -24,7 +24,7 @@ try {
         window.workers.push(stats);
         this.addEventListener('message', ({ data }) => {
           if (!data.analysis) return;
-          stats.reports.push({ backend: data.incremental?.backend ?? 'v2',
+          stats.reports.push({ backend: data.incremental?.backend,
             source: data.result?.document?.source, diagnostics: (data.result?.diagnostics ?? data.analysis.diagnostics).length });
         });
       }
@@ -68,7 +68,7 @@ try {
   console.log('PASS packed editor private V3 Worker: cursor, rapid input, completions, diagnostics, switch and cleanup');
 
   const url = new URL(base);
-  url.searchParams.set('compiler', 'v3');
+  url.searchParams.delete('compiler');
   url.searchParams.set('example', 'sci-fi-theme');
   await openWorkbench(page, url.href);
   await viewModeButton(page, 'split').click();

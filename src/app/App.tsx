@@ -225,7 +225,7 @@ export default function App() {
   const [backend, setBackend] = useState<CompilerBackend>(initialBackend);
   const changeBackend = useCallback((next: CompilerBackend) => {
     const url = new URL(window.location.href);
-    if (next === 'v3') url.searchParams.set('compiler', next);
+    if (next === 'v2') url.searchParams.set('compiler', next);
     else url.searchParams.delete('compiler');
     window.history.replaceState(window.history.state, '', url);
     setBackend(next);
@@ -490,7 +490,7 @@ export default function App() {
   const resetHtmlOptions = useCallback(() => setHtmlOptions(freshHtmlOptions()), []);
 
   const resetDefaults = useCallback(() => {
-    changeBackend('v2');
+    changeBackend('v3');
     setHtmlOptions(freshHtmlOptions());
     setMarkdownBreaks(true);
     setStrict(true);
@@ -1074,7 +1074,7 @@ export default function App() {
               diagnosticsCount={currentDiagnostics.length}
               compileDuration={compilation.duration}
               compileMode={[compilation.mode, compilation.backend?.toUpperCase(),
-                compilation.precompiled && '.rmdc', compilation.fallbackReason].filter(Boolean).join(' · ')}
+                compilation.precompiled ? '.rmdc' : compilation.route, compilation.fallbackReason].filter(Boolean).join(' · ')}
               extensions={extensionExamples}
               scope={scope}
               currentDiagnostics={currentDiagnostics}

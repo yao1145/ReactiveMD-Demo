@@ -80,6 +80,7 @@ try {
       if (/^https?:/i.test(request.url())) network.push(request.url());
     });
     await exported.goto(pathToFileURL(htmlPath).href);
+    await expect(exported.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
     const exportedSlider = exported.getByRole('slider', { name: 'People', exact: true });
     await expect(exportedSlider).toBeVisible();
     await expect(exportedSlider).toHaveCSS('--rmd-slider-thumb-width', '14px');
@@ -155,6 +156,7 @@ try {
       if (/^https?:/i.test(request.url())) network.push(request.url());
     });
     await restored.goto(url);
+    await expect(restored.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
     const restoredEast = restored.getByRole('region', { name: 'East room', exact: true });
     await expect(restoredEast.getByLabel('Reserved seats')).toHaveValue('7');
     await restored.getByRole('button', { name: 'Reset East room', exact: true }).click();
@@ -218,6 +220,7 @@ try {
     const interactivePath = path.join(artifacts, 'demo-export-range.html');
     await (await interactive).saveAs(interactivePath);
     await rangePage.goto(pathToFileURL(interactivePath).href);
+    await expect(rangePage.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
     await expect(start).toHaveAttribute('aria-valuenow', '7');
     await expect(end).toHaveAttribute('aria-valuenow', '9');
     await rangePage.close();

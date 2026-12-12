@@ -115,6 +115,7 @@ try {
         await expect(exported.locator(mode === 'interactive' ? '[data-game-2048]' : '[data-game-2048-static]')).toBeVisible();
         expect(await exported.locator('[data-tetris-board]').evaluate(element => getComputedStyle(element).display)).toBe('grid');
         if (mode === 'interactive') {
+          await expect(exported.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
           const offlineGame = exported.locator('[data-tetris]');
           const before = Number(await offlineGame.getAttribute('data-tetris-moves'));
           await exported.locator('[data-tetris-drop]').click();

@@ -7,7 +7,7 @@ const control = createRef();
 const root = createRoot(document.getElementById('root'));
 function Editor() {
   const [source, setSource] = useState('# Analysis\n\n<slider bind="n" label="Value" initial="2">\n\nTotal {{ n }}');
-  const [backend, setBackend] = useState('v3');
+  const [backend, setBackend] = useState();
   const [key, setKey] = useState('a');
   window.fixture = {
     setBackend, switchDocument(key, value) { setKey(key); setSource(value); },

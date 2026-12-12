@@ -1,4 +1,4 @@
-import { startLocalCompileWorker } from 'reactive-md';
+import { startCompilerV2Worker } from 'reactive-md/compiler/v2';
 import { workerOptions } from './worker-options';
 
-startLocalCompileWorker(undefined, workerOptions);
+startCompilerV2Worker(undefined, workerOptions);

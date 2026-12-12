@@ -18,8 +18,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.1-4f6ebdd94df4.tgz` | `reactive-md` | `0.10.1` |
-| `reactive-md-editor-0.3.1-16cbf7e4c1a5.tgz` | `reactive-md-editor` | `0.3.1` |
+| `reactive-md-0.10.1-e051f43cc517.tgz` | `reactive-md` | `0.10.1` |
+| `reactive-md-editor-0.3.1-5262a856ba0b.tgz` | `reactive-md-editor` | `0.3.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -53,3 +53,5 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 引擎提交 `2f6b825` 的候选包包含首屏渐进渲染、预编译 IR 校验与 Worker 读取。SHA256 为 `4d40daf49be6071c48ee4c1294c7e33b189a09524ef2356df4e1d0f6f6011bac`。
 
 V3 实验版配对使用引擎 `b1fb75a`（SHA256 `4f6ebdd94df428aae2cf3ced1b14fbad05619e1c62ebe63db7147ec2c74a8eb7`）和编辑器 `635ddeb`（SHA256 `16cbf7e4c1a58d4ab41516397eb3beb99a7718f4b2a9091e9ae64a9fcdf76a10`）。编辑器私有分析 Worker 和预览使用同一构建的引擎。详见[浏览器验收](../docs/compiler-v3-p1.md)。
+
+[默认优先使用 Wasm 的构建](../docs/compiler-v3-default.md)锁定引擎 `21b9169`（SHA256 `e051f43cc5173ca1f3b1caf1116d08b7fc4ba98bbb30b7bbe15f92ebf3cb9481`）和编辑器 `4e6613f`（SHA256 `5262a856ba0bb12a2abec6d120ffb3f57ebd9d3fa13cd7c0d1b0228d8a6786f7`）。两个包均为本地构建，不是新发布的 npm 版本。

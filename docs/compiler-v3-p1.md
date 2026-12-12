@@ -1,10 +1,14 @@
 # Compiler V3 · Playground P1 验收
 
+> 本文记录 P1 实验阶段的数据。当前默认路径见[默认后端与浏览器验收](./compiler-v3-default.md)。
+>
+> Historical P1 measurements. See [current browser verification](./compiler-v3-default.md).
+
 2026-12-13，本地 Windows x64、Node 22.19.0、Playwright 1.64.1、Chromium 156.0.8078.4。使用 [vendor 固定包](../vendor/README-ch.md)（引擎 `b1fb75a`，编辑器 `635ddeb`），Demo 基于 `933fe2a` 加本次 P1 改动。未发布 npm 包、未更新线上站点。
 
-**V2 仍是默认后端。** 在开发者工具的“编译器”卡片选择 V3，或使用 `?compiler=v3`。运行时卡片显示实际后端、预编译命中和回退原因。切回 V2 保留当前草稿和有效绑定值。选了 V3 不代表每个节点都由 Rust 解析：复杂语法可进入共享的 TypeScript 解析和语义管线。
+**本次 P1 测量时，默认后端为 V2。** 在开发者工具的“编译器”卡片选择 V3，或使用 `?compiler=v3`。运行时卡片显示实际后端、预编译命中和回退原因。切回 V2 保留当前草稿和有效绑定值。选了 V3 不代表每个节点都由 Rust 解析：复杂语法可进入共享的 TypeScript 解析和语义管线。
 
-**English.** V2 remains the default. Select V3 on the Compiler card or add `?compiler=v3`. Check the Runtime card for the actual backend, precompiled hits and fallback reasons. Switching back keeps the draft and compatible values. V3 uses the shared TypeScript pipeline where needed. These are local results for pinned tarballs, not a release or an online-site measurement.
+**English.** V2 was the default for the P1 measurements. Select V3 on the Compiler card or add `?compiler=v3`. Check the Runtime card for the actual backend, precompiled hits and fallback reasons. Switching back keeps the draft and compatible values. V3 uses the shared TypeScript pipeline where needed. These are local results for pinned tarballs, not a release or an online-site measurement.
 
 ## 真实 Playground / built Playground
 

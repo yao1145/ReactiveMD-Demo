@@ -576,6 +576,7 @@ export async function buildShareableHtml(
   const htmlOptions = {
     title,
     source,
+    compiled,
     state,
     macroState,
     staticMarkup,

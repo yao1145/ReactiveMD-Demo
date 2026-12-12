@@ -3,7 +3,7 @@ import type { LocalCompileWorker } from 'reactive-md';
 
 export type CompilerBackend = 'v2' | 'v3';
 export const initialBackend: CompilerBackend = typeof window !== 'undefined'
-  && new URLSearchParams(window.location.search).get('compiler') === 'v3' ? 'v3' : 'v2';
+  && new URLSearchParams(window.location.search).get('compiler') === 'v2' ? 'v2' : 'v3';
 
 function createWorker(backend: CompilerBackend): Worker {
   if (typeof Worker === 'undefined') throw new Error('This browser does not support Web Workers');

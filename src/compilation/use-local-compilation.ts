@@ -22,6 +22,7 @@ export interface LocalCompilation {
   pending: boolean;
   mode: LocalCompileMode;
   backend?: CompilerBackend;
+  route?: string;
   precompiled: boolean;
   fallbackReason?: string;
   /** Why the compile worker was abandoned, if it was. */
@@ -108,6 +109,7 @@ export function useLocalCompilation({
     if (!active) return;
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     const scheduler = new LocalCompileScheduler({
+      backend,
       createWorker: () => createCompileWorker(backend),
       shareResults: true,
       delay: 20,
@@ -164,13 +166,15 @@ export function useLocalCompilation({
   // catches up. The preview applies the current mount grants immediately.
   const previewDocument = scope !== null && preview?.scope.documentKey === documentKey
     && preview.scope.previewKey === previewKey ? preview.document : null;
+  const work = outcome?.metrics?.worker ?? outcome?.metrics?.main;
   return {
     analysis: includeAuthorAnalysis && source !== null && outcome?.analysis ? { source, optionsKey, analysis: outcome.analysis } : null,
     result: outcome?.result ?? null,
     duration: outcome?.duration ?? 0,
-    backend: outcome ? outcome.metrics?.worker?.backend ?? 'v2' : undefined,
+    backend: work?.backend,
+    route: work?.route,
     precompiled: outcome?.metrics?.worker?.precompiledMs !== undefined,
-    fallbackReason: outcome?.metrics?.worker?.fallbackReason,
+    fallbackReason: work?.fallbackReason,
     previewDocument,
     pending: active && (schedulerPending || outcome === null),
     ...transport,

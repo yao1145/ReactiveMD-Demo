@@ -147,6 +147,7 @@ try {
     await expect(imgs).toHaveCount(3);
     await expect.poll(() => imgs.evaluateAll(images => images.every(img => img.complete && img.naturalWidth === 12))).toBe(true);
     if (mode === 'interactive') {
+      await expect(exported.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
       // Reactive MD renders a custom ARIA slider (a div with role="slider"),
       // not a native input[type=range], so Playwright's fill() cannot drive it.
       // Focus it and step it with the keyboard the way a reader does.

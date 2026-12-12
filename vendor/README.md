@@ -18,8 +18,8 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.10.1-4f6ebdd94df4.tgz` | `reactive-md` | `0.10.1` |
-| `reactive-md-editor-0.3.1-16cbf7e4c1a5.tgz` | `reactive-md-editor` | `0.3.1` |
+| `reactive-md-0.10.1-e051f43cc517.tgz` | `reactive-md` | `0.10.1` |
+| `reactive-md-editor-0.3.1-5262a856ba0b.tgz` | `reactive-md-editor` | `0.3.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
 | `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
@@ -53,3 +53,5 @@ The previous 0.10.1 candidate is built from `main` at `38755458115b`, after the 
 The `2f6b825` candidate added progressive mounting, precompiled IR verification and Worker loading. SHA256: `4d40daf49be6071c48ee4c1294c7e33b189a09524ef2356df4e1d0f6f6011bac`.
 
 The opt-in V3 candidate pairs `reactive-md` at `b1fb75a` (SHA256 `4f6ebdd94df428aae2cf3ced1b14fbad05619e1c62ebe63db7147ec2c74a8eb7`) with `reactive-md-editor` at `635ddeb` (SHA256 `16cbf7e4c1a58d4ab41516397eb3beb99a7718f4b2a9091e9ae64a9fcdf76a10`). The private analysis Worker and the preview use the same engine build. See [browser verification](../docs/compiler-v3-p1.md).
+
+The [Wasm-first build](../docs/compiler-v3-default.md) uses engine `21b9169` (SHA256 `e051f43cc5173ca1f3b1caf1116d08b7fc4ba98bbb30b7bbe15f92ebf3cb9481`) and editor `4e6613f` (SHA256 `5262a856ba0bb12a2abec6d120ffb3f57ebd9d3fa13cd7c0d1b0228d8a6786f7`). These are local builds, not new npm releases.
