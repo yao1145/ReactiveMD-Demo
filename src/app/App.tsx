@@ -1,3 +1,4 @@
+import { earlyExampleSource } from '../compilation/early-example';
 import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
 import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
@@ -145,7 +146,9 @@ export default function App() {
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(initial.mode);
   const [selectedExample, setSelectedExample] = useState(initial.exampleId);
   const [exampleDraft, setExampleDraft] = useState(() => ({
-    source: initial.mode === 'example' ? savedDraft(initial.exampleId, language) : null,
+    source: initial.mode === 'example'
+      ? savedDraft(initial.exampleId, language) ?? earlyExampleSource(initial.exampleId, language)
+      : null,
     failed: false,
   }));
   const setExampleSource = useCallback((source: string | null) => setExampleDraft({ source, failed: false }), []);

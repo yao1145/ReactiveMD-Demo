@@ -1,3 +1,4 @@
+import { prefetchExample } from './early-example';
 import type { LocalCompileWorker } from 'reactive-md';
 
 function createWorker(): Worker {
@@ -23,6 +24,7 @@ if (typeof window !== 'undefined') {
     // The scheduler owns fallback and diagnostics, including blocked Workers.
     discard();
   }
+  prefetchExample(spare);
 }
 
 export function createCompileWorker(): LocalCompileWorker {
