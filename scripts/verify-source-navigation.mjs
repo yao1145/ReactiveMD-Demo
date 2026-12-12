@@ -7,6 +7,9 @@ const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge';
 const browser = await chromium.launch({ ...(channel === 'chromium' ? {} : { channel }), headless: true });
 const baseURL = process.env.DEMO_URL ?? 'http://127.0.0.1:5173';
 await mkdir('artifacts/source-navigation', { recursive: true });
+const exampleURL = new URL(baseURL);
+exampleURL.searchParams.set('example', 'sci-fi-theme');
+exampleURL.searchParams.set('intro', '0');
 
 // Public ranges address the raw document source. The demo normalizes imported
 // example sources to LF before compiling, and CodeMirror stores LF, so raw
@@ -34,7 +37,7 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     // Force a clean, known example so the raw-line-ending mapping is deterministic.
     await page.addInitScript(() => { try { localStorage.clear(); } catch {} });
-    await page.goto(`${baseURL}/?example=sci-fi-theme&intro=0`);
+    await page.goto(exampleURL.href);
     const preview = page.locator('.pane-preview');
     const source = page.locator('#source-editor');
     await expect(preview).toBeVisible();
@@ -128,7 +131,7 @@ try {
   await diagnosticPage.addInitScript(source => {
     localStorage.setItem('reactive-md:local:source:en:sci-fi-theme', source);
   }, brokenSource);
-  await diagnosticPage.goto(`${baseURL}/?example=sci-fi-theme`);
+  await diagnosticPage.goto(exampleURL.href);
   const locate = diagnosticPage.locator('.preview-error .diagnostic-item');
   await expect(locate).toHaveCount(1);
   await expect(diagnosticPage.locator('#source-editor')).toHaveCount(0);

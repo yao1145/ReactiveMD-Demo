@@ -1,8 +1,15 @@
 import { prefetchExample } from './early-example';
 import type { LocalCompileWorker } from 'reactive-md';
 
-function createWorker(): Worker {
+export type CompilerBackend = 'v2' | 'v3';
+export const initialBackend: CompilerBackend = typeof window !== 'undefined'
+  && new URLSearchParams(window.location.search).get('compiler') === 'v3' ? 'v3' : 'v2';
+
+function createWorker(backend: CompilerBackend): Worker {
   if (typeof Worker === 'undefined') throw new Error('This browser does not support Web Workers');
+  if (backend === 'v3') {
+    return new Worker(new URL('./local-compile-worker-v3.ts', import.meta.url), { type: 'module' });
+  }
   return new Worker(
     new URL('./local-compile-worker.ts', import.meta.url),
     { type: 'module' },
@@ -18,7 +25,7 @@ function discard() {
 }
 if (typeof window !== 'undefined') {
   try {
-    spare = createWorker();
+    spare = createWorker(initialBackend);
     spare.addEventListener('error', discard, { once: true });
   } catch {
     // The scheduler owns fallback and diagnostics, including blocked Workers.
@@ -27,8 +34,9 @@ if (typeof window !== 'undefined') {
   prefetchExample(spare);
 }
 
-export function createCompileWorker(): LocalCompileWorker {
-  if (!spare) return createWorker();
+export function createCompileWorker(backend: CompilerBackend = initialBackend): LocalCompileWorker {
+  if (backend !== initialBackend) discard();
+  if (!spare) return createWorker(backend);
   const worker = spare;
   spare = undefined;
   worker.removeEventListener('error', discard);

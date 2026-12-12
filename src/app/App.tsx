@@ -73,6 +73,7 @@ import {
   type Language,
 } from '../ui/i18n';
 import { useLocalCompilation } from '../compilation/use-local-compilation';
+import { initialBackend, type CompilerBackend } from '../compilation/worker-boot';
 import { PreviewStateSession } from '../compilation/preview-state';
 import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './preview-workbench';
 import { SplashIntro } from './splash/splash-intro';
@@ -221,6 +222,14 @@ export default function App() {
   const [htmlOptions, setHtmlOptions] = useState<DemoHtmlOptions>(freshHtmlOptions);
   const [markdownBreaks, setMarkdownBreaks] = useState(true);
   const [strict, setStrict] = useState(true);
+  const [backend, setBackend] = useState<CompilerBackend>(initialBackend);
+  const changeBackend = useCallback((next: CompilerBackend) => {
+    const url = new URL(window.location.href);
+    if (next === 'v3') url.searchParams.set('compiler', next);
+    else url.searchParams.delete('compiler');
+    window.history.replaceState(window.history.state, '', url);
+    setBackend(next);
+  }, []);
   const [componentMode, setComponentMode] = useState<EditorComponentMode>('default');
   const [editorToolbar, setEditorToolbar] = useState(true);
   const [editorAuthoring, setEditorAuthoring] = useState(true);
@@ -404,6 +413,7 @@ export default function App() {
   const recordObservation = useCallback((observation: ScopedObservation) => journal.record(observation), [journal]);
   const compilation = useLocalCompilation({
     active: view === 'playground',
+    backend,
     documentKey: libraryMode === 'example' ? `${documentKey}:${language}` : documentKey,
     source: activeSource,
     options: compileOptions,
@@ -480,6 +490,7 @@ export default function App() {
   const resetHtmlOptions = useCallback(() => setHtmlOptions(freshHtmlOptions()), []);
 
   const resetDefaults = useCallback(() => {
+    changeBackend('v2');
     setHtmlOptions(freshHtmlOptions());
     setMarkdownBreaks(true);
     setStrict(true);
@@ -490,7 +501,7 @@ export default function App() {
     setPreviewSession(new PreviewStateSession(true));
     setInstanceKey((key) => key + 1);
     setRuntimeDiagnostics([]);
-  }, []);
+  }, [changeBackend]);
 
   // The preview applies grants now and adopts the recompiled document into
   // its current runtime when the worker responds.
@@ -1030,6 +1041,8 @@ export default function App() {
               onMarkdownBreaksChange={setMarkdownBreaks}
               strict={strict}
               onStrictChange={setStrict}
+              backend={backend}
+              onBackendChange={changeBackend}
               componentMode={componentMode}
               onComponentModeChange={changeComponentMode}
               htmlOptions={htmlOptions}
@@ -1060,7 +1073,8 @@ export default function App() {
               trashCount={trashItemCount}
               diagnosticsCount={currentDiagnostics.length}
               compileDuration={compilation.duration}
-              compileMode={compilation.mode ?? 'idle'}
+              compileMode={[compilation.mode, compilation.backend?.toUpperCase(),
+                compilation.precompiled && '.rmdc', compilation.fallbackReason].filter(Boolean).join(' · ')}
               extensions={extensionExamples}
               scope={scope}
               currentDiagnostics={currentDiagnostics}

@@ -15,13 +15,16 @@ const GUIDE_EN = 'content/guides/user-guide/en.md';
 const GUIDE_ZH = 'content/guides/user-guide/zh.md';
 
 export async function verifyOnDemandContent(browser, baseURL) {
+  const entry = new URL(baseURL);
+  entry.searchParams.set('intro', '0');
+  const workerName = entry.searchParams.get('compiler') === 'v3' ? 'local-compile-worker-v3' : 'local-compile-worker';
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const requests = [];
   const compileWorkers = [];
   const errors = [];
   page.on('request', request => requests.push(request.url()));
   page.on('worker', worker => {
-    if (contentAsset('src/compilation/local-compile-worker.ts')(worker.url())) compileWorkers.push(worker);
+    if (contentAsset('src/compilation/' + workerName + '.ts')(worker.url())) compileWorkers.push(worker);
   });
   page.on('pageerror', error => errors.push(error.message));
   const requested = name => requests.some(contentAsset(name));
@@ -38,7 +41,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     }, { times: 1 });
     try {
       const sourceRequested = page.waitForRequest(request => welcome(request.url()));
-      await page.goto(`${baseURL}/?intro=0`, { waitUntil: 'domcontentloaded' });
+      await page.goto(entry.href, { waitUntil: 'domcontentloaded' });
       await sourceRequested;
       await expect.poll(() => compileWorkers.length, {
         message: 'The compile Worker starts while the first example is loading',
@@ -133,7 +136,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await saved.addInitScript(() => {
       localStorage.setItem('reactive-md:local:source:welcome', '# Saved draft');
     });
-    await saved.goto(`${baseURL}/?intro=0`);
+    await saved.goto(entry.href);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
     expect(savedRequests.some(contentAsset(WELCOME_EN))).toBe(false);
     const welcome = contentAsset(WELCOME_EN);

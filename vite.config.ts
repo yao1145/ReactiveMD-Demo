@@ -40,9 +40,13 @@ function earlyWorker(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   appType: 'mpa',
-  plugins: [react(), earlyWorker(), precompiledExamples(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
+  plugins: [react(), earlyWorker(), precompiledExamples(), reactiveMd({
+    includeMinimal: true, fonts: playgroundFonts,
+    // Keep acceptance-only SDK examples out of the production registry.
+    ...(mode === 'v3-plugins' ? { pluginDir: 'scripts/fixtures/v3-plugins' } : {}),
+  }), exportAssets(), pdfExport(), surveyApi()],
   // Vitest and the host bundle builder use their own Vite instances.
   cacheDir: 'node_modules/.vite-demo',
   // The export dialog imports the server renderer and the streaming view
@@ -57,4 +61,4 @@ export default defineConfig({
       input: { main: 'index.html', 'worker-boot': 'src/compilation/worker-boot.ts' },
     },
   },
-});
+}));

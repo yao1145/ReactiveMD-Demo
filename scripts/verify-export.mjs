@@ -5,6 +5,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const baseURL = process.env.DEMO_URL ?? 'http://127.0.0.1:5173';
+function exampleURL(id) {
+  const url = new URL(baseURL);
+  url.searchParams.set('example', id);
+  url.searchParams.set('intro', '0');
+  return url.href;
+}
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge';
 const artifacts = path.resolve('artifacts');
 await mkdir(artifacts, { recursive: true });
@@ -23,7 +29,7 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${baseURL}/?example=sci-fi-theme&intro=0`);
+  await page.goto(exampleURL('sci-fi-theme'));
   await page.getByRole('slider', { name: 'People', exact: true }).waitFor();
   const slider = page.getByRole('slider', { name: 'People', exact: true });
   await slider.focus();
@@ -66,7 +72,7 @@ try {
     expect(html).toContain('application/reactive-md+json');
     expect(html).toContain('data-reactive-md-auto');
     expect(html).not.toContain('<link rel="stylesheet"');
-    const exported = await context.newPage();
+    const exported = await browser.newPage({ offline: true });
     const exportedErrors = [];
     const network = [];
     exported.on('pageerror', (error) => exportedErrors.push(error.message));
@@ -81,6 +87,9 @@ try {
     await expect(exportedSlider).toHaveCSS('border-radius', '0px');
     await expect(exported.locator('.local-slider .md-slider-value')).toHaveText('6');
     await expect(exported.locator('.local-document')).toContainText('Current headcount: 6');
+    await exportedSlider.press('ArrowRight');
+    await expect(exported.locator('.local-document')).toContainText('Current headcount: 7');
+    await expect(exported.locator('.local-document')).toContainText('Monthly total: 700 USD. Annual total: 8400 USD.');
     expect(exportedErrors).toEqual([]);
     expect(network).toEqual([]);
     await exported.close();
@@ -100,7 +109,7 @@ try {
     const html = await readFile(staticPath, 'utf8');
     expect(html).not.toMatch(/<script\b/);
     expect(html).not.toContain('application/reactive-md+json');
-    const staticPage = await context.newPage();
+    const staticPage = await browser.newPage({ offline: true, javaScriptEnabled: false });
     await staticPage.goto(pathToFileURL(staticPath).href);
     await expect(staticPage.locator('.local-static')).toHaveCount(1);
     await expect(staticPage.locator('.local-document')).toContainText('Current headcount: 6');
@@ -108,7 +117,7 @@ try {
   });
 
   await check('macro state restores before offline hydration and resets to author defaults', async () => {
-    await page.goto(`${baseURL}/?example=workshop-macros&intro=0`);
+    await page.goto(exampleURL('workshop-macros'));
     const east = page.getByRole('region', { name: 'East room', exact: true });
     const west = page.getByRole('region', { name: 'West room', exact: true });
     await east.getByLabel('Reserved seats').fill('7');
@@ -127,7 +136,7 @@ try {
     const macroPath = path.join(artifacts, 'demo-export-macros.html');
     await (await downloadPromise).saveAs(macroPath);
     const url = pathToFileURL(macroPath).href;
-    const staticContext = await browser.newContext({ javaScriptEnabled: false });
+    const staticContext = await browser.newContext({ javaScriptEnabled: false, offline: true });
     try {
       const first = await staticContext.newPage();
       await first.goto(url);
@@ -135,7 +144,7 @@ try {
     } finally {
       await staticContext.close();
     }
-    const restored = await context.newPage();
+    const restored = await browser.newPage({ offline: true });
     const offlineErrors = [];
     const network = [];
     restored.on('pageerror', error => offlineErrors.push(error.message));
@@ -182,7 +191,7 @@ try {
       '</macro>',
     ].join('\n');
     await rangePage.addInitScript(source => localStorage.setItem('reactive-md:local:source:en:classroom', source), rangeSource);
-    await rangePage.goto(`${baseURL}/?example=classroom`);
+    await rangePage.goto(exampleURL('classroom'));
     const start = rangePage.getByRole('slider', { name: 'Band Start', exact: true });
     const end = rangePage.getByRole('slider', { name: 'Band End', exact: true });
     for (let index = 0; index < 6; index += 1) await end.press('ArrowRight');

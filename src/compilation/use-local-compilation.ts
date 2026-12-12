@@ -1,4 +1,4 @@
-import { createCompileWorker } from './worker-boot';
+import { createCompileWorker, type CompilerBackend } from './worker-boot';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
 import type {
@@ -21,6 +21,9 @@ export interface LocalCompilation {
   previewDocument: LocalCompiledDocument | null;
   pending: boolean;
   mode: LocalCompileMode;
+  backend?: CompilerBackend;
+  precompiled: boolean;
+  fallbackReason?: string;
   /** Why the compile worker was abandoned, if it was. */
   failure: string | null;
 }
@@ -48,6 +51,7 @@ interface CompileTransport {
 
 interface LocalCompilationOptions {
   active: boolean;
+  backend: CompilerBackend;
   documentKey: string;
   source: string | null;
   options?: LocalCompileOptions;
@@ -58,6 +62,7 @@ interface LocalCompilationOptions {
 
 export function useLocalCompilation({
   active,
+  backend,
   documentKey,
   source,
   options,
@@ -75,7 +80,7 @@ export function useLocalCompilation({
   const sourceReady = active && source !== null;
   const scope = useMemo<CompilationScope | null>(
     () => sourceReady ? { documentKey, previewKey } : null,
-    [sourceReady, documentKey, previewKey, workerOptionsKey],
+    [sourceReady, documentKey, previewKey, workerOptionsKey, backend],
   );
   const [published, setPublished] = useState<PublishedCompilation | null>(null);
   const [schedulerPending, setSchedulerPending] = useState(false);
@@ -103,7 +108,7 @@ export function useLocalCompilation({
     if (!active) return;
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     const scheduler = new LocalCompileScheduler({
-      createWorker: createCompileWorker,
+      createWorker: () => createCompileWorker(backend),
       shareResults: true,
       delay: 20,
       observer: {
@@ -133,7 +138,7 @@ export function useLocalCompilation({
       scheduledRequest.current = null;
       scheduler.dispose();
     };
-  }, [active]);
+  }, [active, backend]);
 
   useLayoutEffect(() => {
     const request = currentRequest.current;
@@ -163,6 +168,9 @@ export function useLocalCompilation({
     analysis: includeAuthorAnalysis && source !== null && outcome?.analysis ? { source, optionsKey, analysis: outcome.analysis } : null,
     result: outcome?.result ?? null,
     duration: outcome?.duration ?? 0,
+    backend: outcome ? outcome.metrics?.worker?.backend ?? 'v2' : undefined,
+    precompiled: outcome?.metrics?.worker?.precompiledMs !== undefined,
+    fallbackReason: outcome?.metrics?.worker?.fallbackReason,
     previewDocument,
     pending: active && (schedulerPending || outcome === null),
     ...transport,

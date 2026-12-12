@@ -42,7 +42,7 @@ export interface DeveloperToolsCopy {
   modifiedBadge: string;
   copied: string;
   cards: {
-    compiler: { title: string; markdownBreaks: string; strict: string; componentMode: string; modes: Record<EditorComponentMode, string> };
+    compiler: { title: string; backend: string; experimental: string; markdownBreaks: string; strict: string; componentMode: string; modes: Record<EditorComponentMode, string> };
     html: { title: string; css: string; javascript: string; extendedHtml: string };
     editor: { title: string; viewMode: string; views: Record<EditorViewMode, string>; toolbar: string; authoring: string; trial: string };
     export: { title: string; open: string; markdown: string };
@@ -66,6 +66,8 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
         title: 'Compiler',
         markdownBreaks: 'Markdown line breaks',
         strict: 'Strict parsing',
+        backend: 'Compiler',
+        experimental: 'Experimental',
         componentMode: 'Component mode',
         modes: { default: 'Default', minimal: 'Minimal' },
       },
@@ -139,6 +141,8 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
         title: '编译器',
         markdownBreaks: 'Markdown 换行',
         strict: '严格解析',
+        backend: '编译器',
+        experimental: '实验版',
         componentMode: '组件模式',
         modes: { default: '默认', minimal: '精简' },
       },
@@ -209,6 +213,8 @@ export interface DeveloperToolsProps {
   markdownBreaks: boolean;
   onMarkdownBreaksChange(checked: boolean): void;
   strict: boolean;
+  backend: 'v2' | 'v3';
+  onBackendChange(backend: 'v2' | 'v3'): void;
   componentMode: EditorComponentMode;
   onComponentModeChange(mode: EditorComponentMode): void;
   onStrictChange(checked: boolean): void;
@@ -330,6 +336,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
   const totalApis = API_GROUPS.reduce((sum, group) => sum + group.names.length, 0);
   const htmlDefault = isDefaultHtmlOptions(props.htmlOptions);
   const defaults = props.markdownBreaks === DEFAULT_CAPABILITIES.markdownBreaks
+    && props.backend === 'v2'
     && props.componentMode === 'default'
     && props.strict === DEFAULT_CAPABILITIES.strict
     && props.editorToolbar === DEFAULT_CAPABILITIES.toolbar
@@ -427,6 +434,14 @@ export function DeveloperTools(props: DeveloperToolsProps) {
       <div className="devtools-cards">
         <DevCard title={copy.cards.compiler.title}
           icon={<CodeIcon />} tone="green" badge={badge}>
+          <div className="dev-option dev-option-static">
+            <span className="dev-option-copy"><strong>{copy.cards.compiler.backend}</strong></span>
+            <span className="dev-segment" role="group" aria-label={copy.cards.compiler.backend}>
+              <button type="button" aria-pressed={props.backend === 'v2'} onClick={() => props.onBackendChange('v2')}>V2</button>
+              <button type="button" aria-pressed={props.backend === 'v3'} onClick={() => props.onBackendChange('v3')}
+                title={copy.cards.compiler.experimental}>V3</button>
+            </span>
+          </div>
           <div className="dev-option dev-option-static">
             <span className="dev-option-copy"><strong>{copy.cards.compiler.componentMode}</strong></span>
             <span className="dev-segment" role="group" aria-label={copy.cards.compiler.componentMode}>

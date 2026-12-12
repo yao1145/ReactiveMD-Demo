@@ -16,7 +16,8 @@ try {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await openWorkbench(page,baseURL);
-  await clickWorkbenchAction(page, 'Show source');
+  // Lazy images start decoding once the preview is in the viewport.
+  await viewModeButton(page, 'split').click();
   const editor = page.locator('#source-editor');
   const source = '# Image document\n\n<slider bind="people" label="People" initial="2" min="1" max="10">\n\nBefore AFTER';
   await replaceWorkbenchSource(page, source);
