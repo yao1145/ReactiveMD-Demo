@@ -53,7 +53,10 @@ export function OutlineWorkspace({
   const sidebarCopy = copy.sidebar;
   const root = useRef<HTMLDivElement>(null);
   const outlineScroll = useScrollContainer<HTMLElement>();
-  const headings = useMemo(() => documentOutline(document), [document]);
+  // Do not build or reconcile a hidden tree on every preview revision.
+  // Keep collapsed/active state in this workspace when changing tabs.
+  const outlineDocument = sidebarTab === 'outline' ? document : null;
+  const headings = useMemo(() => documentOutline(outlineDocument), [outlineDocument]);
   const flat = useMemo(() => flattenOutline(headings), [headings]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [active, setActive] = useState<string | null>(null);

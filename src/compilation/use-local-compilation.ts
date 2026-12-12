@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createCompileWorker } from './worker-boot';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
 import type {
   LocalCompileMode,
   LocalCompileOptions,
   LocalCompileOutcome,
   LocalCompileResult,
-  LocalCompileWorker,
   AuthorAnalysis, LocalCompileEditHint,
 } from 'reactive-md';
 import type { LocalObserver } from 'reactive-md/observability';
@@ -56,31 +56,6 @@ interface LocalCompilationOptions {
   observer?: LocalObserver;
 }
 
-function createWorker(): LocalCompileWorker {
-  if (typeof Worker === 'undefined') throw new Error('This browser does not support Web Workers');
-  return new Worker(
-    new URL('./local-compile-worker.ts', import.meta.url),
-    { type: 'module' },
-  );
-}
-
-let spareWorker: LocalCompileWorker | null = null;
-
-/** Boot the worker ahead of the first compile so its modules load in parallel with other work. */
-export function prewarmCompileWorker(): void {
-  try {
-    spareWorker ??= createWorker();
-  } catch {
-    // The scheduler reports the missing worker support when it needs one.
-  }
-}
-
-function createCompileWorker(): LocalCompileWorker {
-  const worker = spareWorker ?? createWorker();
-  spareWorker = null;
-  return worker;
-}
-
 export function useLocalCompilation({
   active,
   documentKey,
@@ -124,7 +99,7 @@ export function useLocalCompilation({
 
   // The Playground owns the Worker for the lifetime of the route. The initial
   // example and later uncached examples can load while the Worker is available.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     const scheduler = new LocalCompileScheduler({
@@ -160,7 +135,7 @@ export function useLocalCompilation({
     };
   }, [active]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const request = currentRequest.current;
     const scheduler = schedulerRef.current;
     if (!scheduler || !request) return;
@@ -170,10 +145,12 @@ export function useLocalCompilation({
     scheduledRequest.current = request;
     scheduler.schedule(request.source, options, editHint, undefined, {
       documentId: request.scope.documentKey,
-      immediate: previous?.scope !== request.scope || analysisChanged,
+      // The Worker coalesces revisions while busy. An available one can
+      // start immediately, without adding a fixed debounce to every edit.
+      immediate: transport.mode === 'worker' || previous?.scope !== request.scope || analysisChanged,
       includeAuthorAnalysis: request.includeAuthorAnalysis,
     });
-  }, [scope, source, includeAuthorAnalysis, options, editHint]);
+  }, [scope, source, includeAuthorAnalysis, options, editHint, transport.mode]);
 
   const current = published?.current;
   const outcome = scope !== null && current?.scope === scope && current.outcome.source === source ? current.outcome : null;

@@ -50,7 +50,6 @@ import { DocumentTree, TREE_COPY } from '../documents/document-tree';
 import { OutlineWorkspace, type SidebarTab } from '../documents/document-outline';
 import { CompileStatusIcon, DownloadIcon, MenuIcon, PanelLeftIcon } from '../ui/icons';
 import { PreviewFullscreenToggle, PreviewOverlayControls, usePreviewFullscreen } from '../preview/preview-fullscreen';
-import { ExportDialog } from '../export/export-dialog';
 import { createImageAsset, ImageAssetError, MAX_IMAGE_BYTES, MAX_IMAGE_TOTAL_BYTES, validateImageManifest, type ImageAsset } from '../images/image-assets';
 import { IMAGE_COPY } from '../images/image-copy';
 import { useDocumentImages } from '../images/use-document-images';
@@ -78,6 +77,7 @@ import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './p
 import { SplashIntro } from './splash/splash-intro';
 import { ViewLoading } from './view-loading';
 
+const ExportDialog = lazy(() => import('../export/export-dialog').then(({ ExportDialog }) => ({ default: ExportDialog })));
 const GuideView = lazy(() => import('../content/guide-view').then(({ GuideView }) => ({ default: GuideView })));
 const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(({ StreamingSample }) => ({ default: StreamingSample })));
 const DeveloperTools = lazy(() => import('../developer/developer-tools').then(({ DeveloperTools }) => ({ default: DeveloperTools })));
@@ -209,6 +209,7 @@ export default function App() {
   const [instanceKey, setInstanceKey] = useState(0);
   const [retainPreviewState, setRetainPreviewState] = useState(true);
   const [previewSession, setPreviewSession] = useState(() => new PreviewStateSession());
+  const [exportActivated, setExportActivated] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [runtimeDiagnostics, setRuntimeDiagnostics] = useState<Diagnostic[]>([]);
   // Capabilities are session-only: they start from the documented defaults on
@@ -527,7 +528,10 @@ export default function App() {
     setComponentMode(mode);
   }, []);
   const openExportDialog = useCallback(() => {
-    if (sourceReady) setExportOpen(true);
+    if (sourceReady) {
+      setExportActivated(true);
+      setExportOpen(true);
+    }
   }, [sourceReady]);
   const closeExportDialog = useCallback(() => setExportOpen(false), []);
 
@@ -732,7 +736,7 @@ export default function App() {
   }, [previewScriptKey, instanceKey, previewDocument, previewScripts]);
 
   const exportDocument = compiled && compiled.ok ? compiled.document : null;
-  const exportCurrentState = exportDocument ? previewSession.currentState(exportDocument) : null;
+  const exportCurrentState = exportOpen && exportDocument ? previewSession.currentState(exportDocument) : null;
   const exportCompileError = compiled && !compiled.ok
     ? (compiled.diagnostics[0]?.message ?? null)
     : null;
@@ -832,6 +836,7 @@ export default function App() {
       ) : null}
       {previewShowsSource ? <PreviewSourceFallback source={source} /> : previewDocument ? (
         <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
+          workerFallback={compilation.mode === 'fallback'}
           authorScriptPaused={previewFailed || previewDocument.source !== source}
           recoverRenderErrors={!strict}
           session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
@@ -1133,28 +1138,30 @@ export default function App() {
             event.currentTarget.value = '';
           }} />
 
-        <ExportDialog
-          imageAssets={documentImages.assets}
-          imageBusy={imageBusy || !documentImages.ready}
-          imageError={imageError}
-          imageStorageError={documentImages.storageError}
-          onImageFiles={addImages}
-          onRemoveImage={removeImage}
-          open={exportOpen && sourceReady}
-          componentMode={componentMode}
-          source={source}
-          baseName={exportBaseName}
-          document={exportDocument}
-          currentState={exportCurrentState}
-          pending={compiling}
-          compileError={exportCompileError}
-          compileOptions={compileOptions}
-          dark={dark}
-          onClose={closeExportDialog}
-          onDownloadMarkdown={exportSource}
-          scope={scope}
-          onObservation={recordObservation}
-        />
+        {exportActivated && <ContentLoadBoundary>
+          <ExportDialog
+            imageAssets={documentImages.assets}
+            imageBusy={imageBusy || !documentImages.ready}
+            imageError={imageError}
+            imageStorageError={documentImages.storageError}
+            onImageFiles={addImages}
+            onRemoveImage={removeImage}
+            open={exportOpen && sourceReady}
+            componentMode={componentMode}
+            source={source}
+            baseName={exportBaseName}
+            document={exportDocument}
+            currentState={exportCurrentState}
+            pending={compiling}
+            compileError={exportCompileError}
+            compileOptions={compileOptions}
+            dark={dark}
+            onClose={closeExportDialog}
+            onDownloadMarkdown={exportSource}
+            scope={scope}
+            onObservation={recordObservation}
+          />
+        </ContentLoadBoundary>}
       </div>
       <SplashIntro colorScheme={dark ? 'dark' : 'light'} />
     </LanguageProvider>

@@ -118,15 +118,14 @@ export function ExportDialog({
   const [buildError, setBuildError] = useState<string | null>(null);
   // Routing is a stable boolean, so recompiling the same kind of document does
   // not restart preparation or refetch anything.
-  const extensionRoute = documentUsesExtensionBundle(compiledDocument, componentMode);
+  const extensionRoute = open && documentUsesExtensionBundle(compiledDocument, componentMode);
   const documentReady = compiledDocument !== null && !pending;
   // Each dialog operation is filed under the source and compile configuration
   // it exports. Without an explicit scope (tests, embedded hosts), derive one
   // from the current props with the same stable option key as the app scope.
-  const compileKey = localCompileOptionsKey(compileOptions);
   const dialogScope = useMemo(
-    () => scope ?? createDiagnosticScope('export', baseName, source, compileKey),
-    [scope, baseName, source, compileKey],
+    () => scope ?? createDiagnosticScope('export', baseName, source, localCompileOptionsKey(compileOptions)),
+    [scope, baseName, source, compileOptions],
   );
 
   const cancelActiveExport = useCallback(() => {

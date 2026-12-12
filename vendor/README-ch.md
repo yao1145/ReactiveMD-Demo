@@ -18,7 +18,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.1-2303fe9ea820.tgz` | `reactive-md` | `0.10.1` |
+| `reactive-md-0.10.1-4d40daf49be6.tgz` | `reactive-md` | `0.10.1` |
 | `reactive-md-editor-0.3.1-3d9aec0e3247.tgz` | `reactive-md-editor` | `0.3.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
@@ -50,4 +50,4 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 上一版 0.10.1 候选包基于 `main` 的 `38755458115b` 构建，检查点编译器已取代旧编译器：公共 Worker 固定使用检查点会话，`createCompilerV2CompileSession` 保留为默认会话的别名。SHA256 为 `13a1d9565b2b7be4281b1a8f7f589b7ddd395bb2161c5d0523b872b21c050278`。
 
-当前候选包来自本地引擎提交 `91644d9`，包含首屏渐进渲染、预编译 IR 校验与 Worker 读取。SHA256 为 `2303fe9ea820086d57ac4571079bf55811d3e2b28e509a41f1947a5ca6bbebf6`。
+当前候选包来自本地引擎提交 `2f6b825`，包含首屏渐进渲染、预编译 IR 校验与 Worker 读取。SHA256 为 `4d40daf49be6071c48ee4c1294c7e33b189a09524ef2356df4e1d0f6f6011bac`。

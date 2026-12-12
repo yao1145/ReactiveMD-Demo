@@ -12,6 +12,7 @@ import { COMPONENT_STATE_WRITE_DELAY, createSavedComponentStateStorage, hasSavab
 import { unexpectedDiagnostic } from '../compilation/diagnostics';
 
 interface LocalPreviewProps {
+  workerFallback?: boolean;
   document: LocalCompiledDocument;
   session: PreviewStateSession;
   /** Stable document identity used to scope saved component progress. */
@@ -38,7 +39,14 @@ export function PreviewSourceFallback({ source }: { source: string }) {
   </article>;
 }
 
-export const LocalPreview = memo(function LocalPreview({ document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
+export const LocalPreview = memo(function LocalPreview({ workerFallback = false, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
+  // With no Worker the first render already runs in the main-thread compile
+  // turn. For prose and simple leaf controls a second pass costs more than it
+  // saves. Keep expensive nested projections interruptible on either route.
+  const progressive = useMemo(() => !workerFallback || document.nodes.some(root =>
+    root.type === 'component' && ((root.children?.length ?? 0) > 1
+      || root.name === 'chart' || root.name === 'plot' || root.name === 'diagram' || root.name === 'data-table')),
+  [workerFallback, document]);
   const language = useLanguage();
   const copy = useCopy();
   const imageProps = useMemo(() => imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl]))), [images]);
@@ -131,7 +139,7 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
   }
   return (
     <LocalDocumentView
-      progressive
+      progressive={progressive}
       reactConfig={reactConfig}
       network={network}
       {...imageProps}

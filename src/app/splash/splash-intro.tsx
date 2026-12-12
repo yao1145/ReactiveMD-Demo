@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { compileLocal, type LocalCompileOptions, type LocalRuntime } from 'reactive-md';
 import { LocalDocumentView } from 'reactive-md/react';
 import { PreviewStateSession } from '../../compilation/preview-state';
-import { prewarmCompileWorker } from '../../compilation/use-local-compilation';
 import type { LocalCompiledDocument } from '../../compilation/use-local-compilation';
 import { getDemoHost } from '../../settings/component-mode';
 import { useLanguage, type Language } from '../../ui/i18n';
@@ -67,12 +66,6 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
   } | null>(null);
   const sourceScroll = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-
-  // The playground loads its first document underneath the intro; starting the
-  // compile worker now lets its modules download in the same window.
-  useEffect(() => {
-    if (phase !== 'done') prewarmCompileWorker();
-  }, [phase]);
 
   useLayoutEffect(() => {
     document.getElementById(INTRO_BOOT_ID)?.remove();

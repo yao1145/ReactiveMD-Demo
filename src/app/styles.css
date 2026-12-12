@@ -754,7 +754,9 @@ body {
   box-shadow: none;
 }
 
-.preview-stage > .local-document {
+/* Scaling a long article around its midpoint moves the first heading as
+   deferred roots fill in and forces a large composited layer. */
+.preview-stage > .local-document:not([data-rmd-long-prose]) {
   animation: document-enter var(--motion-base) var(--ease-standard);
 }
 
@@ -1094,9 +1096,8 @@ body {
   animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 100ms backwards;
 }
 
-.workbench {
-  animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 120ms backwards;
-}
+/* Only the chrome is staggered. Keep the preview visible as soon as
+   its first controls are ready, even on a reduced-motion or skipped intro. */
 
 .guide-view {
   animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 120ms backwards;

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { reactiveMd } from 'reactive-md/vite';
 import { precompiledExamples } from './vite.precompiled.ts';
@@ -22,9 +22,27 @@ const siteVersion = (() => {
   }
 })();
 
+function earlyWorker(): Plugin {
+  let base = '/';
+  return {
+    name: 'demo-early-worker',
+    apply: 'build',
+    configResolved(config) { base = config.base; },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const entry = Object.values(bundle ?? {}).find(asset =>
+          asset.type === 'chunk' && asset.isEntry && asset.name === 'worker-boot');
+        if (!entry) return;
+        return [{ tag: 'script', attrs: { type: 'module', async: true, src: base + entry.fileName }, injectTo: 'head-prepend' }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   appType: 'mpa',
-  plugins: [react(), precompiledExamples(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
+  plugins: [react(), earlyWorker(), precompiledExamples(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
   // Vitest and the host bundle builder use their own Vite instances.
   cacheDir: 'node_modules/.vite-demo',
   // The export dialog imports the server renderer and the streaming view
@@ -34,5 +52,9 @@ export default defineConfig({
   optimizeDeps: { include: ['react-dom/server', 'gpt-tokenizer/encoding/r50k_base'] },
   define: { __INTRO_VERSION__: JSON.stringify(siteVersion) },
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
-  build: { rolldownOptions: { input: { main: 'index.html' } } },
+  build: {
+    rolldownOptions: {
+      input: { main: 'index.html', 'worker-boot': 'src/compilation/worker-boot.ts' },
+    },
+  },
 });
