@@ -131,6 +131,7 @@ export const LocalPreview = memo(function LocalPreview({ document, session, stat
   }
   return (
     <LocalDocumentView
+      progressive
       reactConfig={reactConfig}
       network={network}
       {...imageProps}

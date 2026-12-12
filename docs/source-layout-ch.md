@@ -56,3 +56,11 @@
 应用为编译和导出提供稳定的 `LocalObserver`。开发者工具显示最近 50 条链路事件以及保留的作用域历史，并复制包含引擎、Editor、React 和 Vite 版本的 `reactive-md-diagnostic/v1` 报告。报告只组合当前文档源码下的诊断和事件；面板会标注其他文档或其他源码代次的条目。报告包含浏览器环境、源码摘要、诊断位置和选定资源字段。导出失败保留最近一次尝试的编译、bundle 和 SSR 结构化诊断。每次导出都会发出 `export-start` 和恰好一个终态事件，两者带相同的 trace id、阶段和耗时：文件下载完成时是 `export-end`（`ok`），浏览器打印交互结束时是 `export-end`（`printed`），失败时是 `export-error`（`failed` 与失败码），导出进行中关闭对话框时是 `export-cancel`（`cancelled`）。PDF 由浏览器打印窗口保存，所以打印路径确认的是交互结束，而不是文件已保存。取消会保留该次尝试此前的观察，并丢弃之后到达的结果。报告生成器脱敏源码相关的自由文本和资源 owner 路径。
 
 `vite.config.ts` 注册 React 插件、`reactiveMd({ includeMinimal: true })`、`exportAssets()`、`pdfExport()` 和 `surveyApi()`，并以 `index.html` 作为构建输入。`reactiveMd()` 发现 `plugin/` 中的组件包与 `theme/` 中的主题。`vite.pdf-export.ts` 提供本地 `/__reactive-md/pdf` 端点，通过 `reactive-md/pdf` 渲染供打印的 HTML。`vite.survey.ts` 提供联网问卷示例使用、仅限本机回环的 HTTP 与 SSE 端点。`vitest.config.ts` 只注册 ReactiveMD 与导出资源插件；PDF 与问卷插件仅在开发服务器中生效。仓库根目录的 `extensions.ts` 提供 Games 示例元数据和供测试使用的 host 导出。
+
+## 预编译示例与长文预览
+
+生产构建时，`vite.precompiled.ts` 通过公开的 `loadLocalDirectoryHost` 获取与预览一致的注册表。每个能按默认选项编译成功的内置中英文示例生成一个内容寻址的 `.rmdc`，Worker 只下载当前示例对应的文件。脚本内的清单校验文件完整性，引擎再验证版本、源码、选项和组件契约。开发服务器、诊断示例、用户文档和改动过的草稿走常规编译。网络超时、文件损坏或校验不通过时，也从源码重建，不会把草稿上传到服务端。
+
+`LocalPreview` 开启渐进挂载。大纲在测量位置前发送 `rmd:reveal`，离线导出使用完整文档。预编译命中的 `precompiledMs`、源码编译的 `compileMs` 及 Worker 回包到挂载的耗时是三个不同指标。
+
+生产验证：先运行 `npm run build`，再运行 `node scripts/verify-progressive.mjs dist`。环境变量 `PLAYWRIGHT_CHANNEL=msedge` 选择 Edge，`ROUNDS=5` 每种屏宽测五次，`CHECK_EXPORT=1` 增测长文离线导出。若已单独保存改动前的产物，可传入对应的输出目录并追加 `--baseline`。记录里的 `first` 是首批 DOM 提交，`end` 是全文 DOM 挂载完毕，单位均为毫秒；`frame` 为下一次动画帧回调，并非像素绘制时间。

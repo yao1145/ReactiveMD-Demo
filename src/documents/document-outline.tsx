@@ -137,6 +137,8 @@ export function OutlineWorkspace({
     if (mode === 'edit') {
       onRevealSource(heading.range);
     } else {
+      // Flush deferred blocks before reading their final offsets or opening details.
+      root.current?.querySelector('.preview-stage > [data-rmd-progressive]')?.dispatchEvent(new Event('rmd:reveal'));
       const element = previewHeadings().get(heading.nodeId);
       if (element && !element.closest('[hidden]')) {
         if (mode === 'split') onRevealSource(heading.range);

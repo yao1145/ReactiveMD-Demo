@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { reactiveMd } from 'reactive-md/vite';
+import { precompiledExamples } from './vite.precompiled.ts';
 import { exportAssets } from './vite.export-assets.ts';
 import { playgroundFonts } from './vite.fonts.ts';
 import { pdfExport } from './vite.pdf-export.ts';
@@ -23,7 +24,7 @@ const siteVersion = (() => {
 
 export default defineConfig({
   appType: 'mpa',
-  plugins: [react(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
+  plugins: [react(), precompiledExamples(), reactiveMd({ includeMinimal: true, fonts: playgroundFonts }), exportAssets(), pdfExport(), surveyApi()],
   // Vitest and the host bundle builder use their own Vite instances.
   cacheDir: 'node_modules/.vite-demo',
   // The export dialog imports the server renderer and the streaming view

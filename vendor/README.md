@@ -18,7 +18,7 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.10.1-13a1d9565b2b.tgz` | `reactive-md` | `0.10.1` |
+| `reactive-md-0.10.1-2303fe9ea820.tgz` | `reactive-md` | `0.10.1` |
 | `reactive-md-editor-0.3.1-3d9aec0e3247.tgz` | `reactive-md-editor` | `0.3.1` |
 | `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
 | `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
@@ -48,4 +48,6 @@ The editor 0.3.0 candidate was built from `8269371` with its engine dependency p
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.
 
-The current 0.10.1 candidate is built from `main` at `38755458115b`, after the checkpoint compiler replaced the previous compiler. The public worker always runs the checkpoint session, and `createCompilerV2CompileSession` remains as an alias of the default session. Its SHA256 is `13a1d9565b2b7be4281b1a8f7f589b7ddd395bb2161c5d0523b872b21c050278`.
+The previous 0.10.1 candidate is built from `main` at `38755458115b`, after the checkpoint compiler replaced the previous compiler. The public worker always runs the checkpoint session, and `createCompilerV2CompileSession` remains as an alias of the default session. Its SHA256 is `13a1d9565b2b7be4281b1a8f7f589b7ddd395bb2161c5d0523b872b21c050278`.
+
+The current candidate is built from engine commit `91644d9`: progressive mounting, precompiled IR verification and Worker loading. SHA256: `2303fe9ea820086d57ac4571079bf55811d3e2b28e509a41f1947a5ca6bbebf6`.
