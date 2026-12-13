@@ -37,6 +37,25 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     // Force a clean, known example so the raw-line-ending mapping is deterministic.
     await page.addInitScript(() => { try { localStorage.clear(); } catch {} });
+    // Delay one real compiler dispatch; editing stays live while the previous
+    // preview is visible. Do not change the reply or mock the compiled output.
+    await page.addInitScript(() => {
+      window.Worker = class extends Worker {
+        constructor(url, ...options) {
+          super(url, ...options);
+          if (!String(url).includes('local-compile-worker')) return;
+          const send = this.postMessage.bind(this);
+          this.postMessage = (request, ...args) => {
+            if (window.holdPreview && (request?.edit || typeof request?.source === 'string')) {
+              window.holdPreview = false;
+              window.releasePreview = () => send(request, ...args);
+              return;
+            }
+            return send(request, ...args);
+          };
+        }
+      };
+    });
     await page.goto(exampleURL.href);
     const preview = page.locator('.pane-preview');
     const source = page.locator('#source-editor');
@@ -115,6 +134,43 @@ try {
       expect(after.start).toBe(before.start);
       expect(after.end).toBe(before.end);
       await expect(preview.locator('.md-slider-value')).toHaveText('7');
+
+      // A stale preview must keep its DOM markers without navigating to an
+      // outdated source. After release, both the nested slider and an inline
+      // expression must point to the translated ranges, with state retained.
+      const at = exampleSource.indexOf('console-style');
+      expect(at).toBeGreaterThan(0);
+      const originalHeading = await preview.locator('h2').first().getAttribute('id');
+      await page.evaluate(at => {
+        window.rmdEditorProbe.select(document.querySelector('#source-editor'), at);
+        window.holdPreview = true;
+      }, at);
+      await page.keyboard.press('x');
+      await page.waitForFunction(() => typeof window.releasePreview === 'function', undefined, { timeout: 4000 });
+      await expect(preview.locator('.preview-stage')).toHaveAttribute('aria-busy', 'true');
+      await expect(linked).toHaveAttribute('data-rmd-source-start', String(sourceRange.start));
+      await linked.click();
+      const stale = await selection(page);
+      expect(stale.start).toBe(at + 1);
+      expect(stale.end).toBe(at + 1);
+      await page.evaluate(() => window.releasePreview());
+      await expect(preview.locator('.preview-stage')).toHaveAttribute('aria-busy', 'false');
+      await expect(linked).toHaveAttribute('data-rmd-source-start', String(sourceRange.start + 1));
+      await expect(linked).toHaveAttribute('data-rmd-source-end', String(sourceRange.end + 1));
+      await expect(preview.locator('h2').first()).toHaveAttribute('id', originalHeading);
+      await linked.click();
+      await expect.poll(async () => (await selection(page)).start).toBe(sourceRange.start + 1);
+      expect((await selection(page)).value).toBe(rawSlice(exampleSource, sourceRange));
+      await label.click();
+      await expect.poll(async () => (await selection(page)).start).toBe(labelRange.start + 1);
+      expect((await selection(page)).value).toBe(labelSelection.value);
+      await expect(thumb).toHaveAttribute('aria-valuenow', '7');
+      await thumb.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(thumb).toHaveAttribute('aria-valuenow', '8');
+      await expect(linked).toHaveText('8');
+      await linked.click();
+      await expect.poll(async () => (await selection(page)).start).toBe(sourceRange.start + 1);
     } else {
       // Narrow layouts have no split mode, so source navigation stays off.
       await page.locator('[data-mobile-view-option="edit"]').click();

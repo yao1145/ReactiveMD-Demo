@@ -858,7 +858,7 @@ export default function App() {
           colorScheme={dark ? 'dark' : 'light'}
           reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
           onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
-          trackOutlineHeadings={sidebarOpen && sidebarTab === 'outline'} />
+          includeSourceLocations={editorView === 'split' || (sidebarOpen && sidebarTab === 'outline')} />
       ) : !previewFailed && (
         <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
       )}

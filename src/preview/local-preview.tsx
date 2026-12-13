@@ -30,7 +30,7 @@ interface LocalPreviewProps {
   network?: NetworkConfig;
   colorScheme?: 'light' | 'dark';
   onSourceNavigate?(target: LocalSourceTarget): void;
-  trackOutlineHeadings?: boolean;
+  includeSourceLocations?: boolean;
 }
 
 export function PreviewSourceFallback({ source }: { source: string }) {
@@ -39,7 +39,9 @@ export function PreviewSourceFallback({ source }: { source: string }) {
   </article>;
 }
 
-export const LocalPreview = memo(function LocalPreview({ workerFallback = false, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, trackOutlineHeadings }: LocalPreviewProps) {
+const PreviewDocument = memo(LocalDocumentView);
+
+export const LocalPreview = memo(function LocalPreview({ workerFallback = false, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
   // With no Worker the first render already runs in the main-thread compile
   // turn. For prose and simple leaf controls a second pass costs more than it
   // saves. Keep expensive nested projections interruptible on either route.
@@ -111,7 +113,15 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
     flush: () => activeRef.current?.lease.runtime.services?.state.flush(),
   }), []);
 
+  // In split view the old preview remains visible while the Worker compiles.
+  // Keep the element tree and its range markers intact, but never select a
+  // location unless both the host and this committed view have caught up.
+  const navigation = useRef({ instance, onSourceNavigate });
+  useLayoutEffect(() => {
+    navigation.current = { instance, onSourceNavigate: instance?.document === document ? onSourceNavigate : undefined };
+  }, [instance, document, onSourceNavigate]);
   const navigateToSource = useCallback((target: LocalSourceTarget) => {
+    const { instance, onSourceNavigate } = navigation.current;
     if (!onSourceNavigate) return;
     if (target.nodeType === 'heading' && instance?.document.macroConfigKey) {
       const pending = [...instance.document.nodes];
@@ -125,7 +135,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
       }
     }
     onSourceNavigate(target);
-  }, [instance, onSourceNavigate]);
+  }, []);
 
   if (initError) {
     if (recoverRenderErrors) return <PreviewSourceFallback source={document.source} />;
@@ -138,7 +148,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
     return <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>;
   }
   return (
-    <LocalDocumentView
+    <PreviewDocument
       progressive={progressive}
       reactConfig={reactConfig}
       network={network}
@@ -147,11 +157,11 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
       runtime={instance.runtime}
       colorScheme={colorScheme}
       capabilityGrants={capabilityGrants}
-      authorScriptPaused={authorScriptPaused || instance.document !== document}
+      authorScriptPaused={Boolean(instance.document.capabilities?.scripts.length && (authorScriptPaused || instance.document !== document))}
       recoverRenderErrors={recoverRenderErrors}
       onDiagnostics={onDiagnostics}
       locale={language}
-      onSourceNavigate={onSourceNavigate || trackOutlineHeadings ? navigateToSource : undefined}
+      onSourceNavigate={onSourceNavigate || includeSourceLocations ? navigateToSource : undefined}
     />
   );
 });
