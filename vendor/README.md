@@ -18,18 +18,18 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.11.0-8c2812588800.tgz` | `reactive-md` | `0.11.0` |
-| `reactive-md-editor-0.4.0-02f1d5cfe137.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-0.11.0-338716b2661a.tgz` | `reactive-md` | `0.11.0` |
+| `reactive-md-editor-0.4.0-6a25ef77fb6f.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
 | `reactive-md-tetris-package-0.1.1-e96842c6fc27.tgz` | `reactive-md-tetris-package` | `0.1.1` |
 | `reactive-md-game-2048-package-0.1.1-b7b5059ad208.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
 
 Filenames include a SHA256 prefix; `package-lock.json` records the full npm integrity value. Use the exact vendor filenames in `package.json` and update the lockfile whenever package contents change. Older builds are archived locally under `archive/`. That directory is git-ignored, so it is neither committed nor uploaded.
 
-The engine and fixtures were built from ba0c033, and editor 5cd22a4 pins the 0.11.0 engine and bundles it in its analysis Worker. These 0.11.0/0.4.0 release candidates use the following SHA-256 digests. The lockfile records npm SHA-512 integrity values.
+The engine and fixtures were built from aa834dd, and editor 5cd22a4 pins the 0.11.0 engine and bundles it in its analysis Worker. These 0.11.0/0.4.0 release candidates use the following SHA-256 digests. The lockfile records npm SHA-512 integrity values.
 
-- reactive-md@0.11.0: `8c281258880032793602e75a30e3dfdc142099a11b94c74e5ac4d1e788efd991`
-- reactive-md-editor@0.4.0: `02f1d5cfe13722a426385d7f97d50bb5b5cca6b56ccf7523d665819c4cc94f97`
+- reactive-md@0.11.0: `338716b2661ade9f5bb1d2a84ca3ac9087112bf40ff566b8b105a83be6d70043`
+- reactive-md-editor@0.4.0: `6a25ef77fb6f6a93fdf1368e4088c9754f36bc1d1b67e7aa20e9c9e050372fd0`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
 - reactive-md-tetris-package@0.1.1: `e96842c6fc27ec025588ad5f76806c0801f95c631a2bb1cb2da54cc7ac6072ea`
 - reactive-md-sci-fi-theme@1.0.1: `25c2b951e2e28f7de65672901c7bd963f7a7bc8b9772c0811e856676255f3c98`

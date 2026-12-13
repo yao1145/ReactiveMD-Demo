@@ -18,18 +18,18 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.11.0-8c2812588800.tgz` | `reactive-md` | `0.11.0` |
-| `reactive-md-editor-0.4.0-02f1d5cfe137.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-0.11.0-338716b2661a.tgz` | `reactive-md` | `0.11.0` |
+| `reactive-md-editor-0.4.0-6a25ef77fb6f.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
 | `reactive-md-tetris-package-0.1.1-e96842c6fc27.tgz` | `reactive-md-tetris-package` | `0.1.1` |
 | `reactive-md-game-2048-package-0.1.1-b7b5059ad208.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
 
 文件名包含 SHA256 前缀；`package-lock.json` 记录完整的 npm integrity 值。在 `package.json` 中使用确切的 vendor 文件名，包内容变化时同步更新 lockfile。旧构建归档在本地 `archive/`，该目录被 `.gitignore` 忽略，不会提交，也不会上传。
 
-引擎与夹具基于 ba0c033，Editor 5cd22a4 锁定 0.11.0 引擎并内置同一引擎的分析 Worker。以下为 0.11.0/0.4.0 发布候选的 SHA-256，完整的 npm SHA-512 保存在锁文件中。
+引擎与夹具基于 aa834dd，Editor 5cd22a4 锁定 0.11.0 引擎并内置同一引擎的分析 Worker。以下为 0.11.0/0.4.0 发布候选的 SHA-256，完整的 npm SHA-512 保存在锁文件中。
 
-- reactive-md@0.11.0: `8c281258880032793602e75a30e3dfdc142099a11b94c74e5ac4d1e788efd991`
-- reactive-md-editor@0.4.0: `02f1d5cfe13722a426385d7f97d50bb5b5cca6b56ccf7523d665819c4cc94f97`
+- reactive-md@0.11.0: `338716b2661ade9f5bb1d2a84ca3ac9087112bf40ff566b8b105a83be6d70043`
+- reactive-md-editor@0.4.0: `6a25ef77fb6f6a93fdf1368e4088c9754f36bc1d1b67e7aa20e9c9e050372fd0`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
 - reactive-md-tetris-package@0.1.1: `e96842c6fc27ec025588ad5f76806c0801f95c631a2bb1cb2da54cc7ac6072ea`
 - reactive-md-sci-fi-theme@1.0.1: `25c2b951e2e28f7de65672901c7bd963f7a7bc8b9772c0811e856676255f3c98`
