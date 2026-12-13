@@ -14,8 +14,8 @@ Demo 基于 `vendor/` 中已提交的 tarball 构建：引擎、编辑器、科�
 4. **按内容前缀重命名。** 改为 `<name>-<version>-<sha256 前 12 位十六进制>.tgz`，例如 `reactive-md-0.8.0-63e6e77341c5.tgz`。前缀只标识内容，重命名不会改变哈希。
 5. **移出旧文件。** 把被替换的 tarball 归档到 `vendor/archive/`（已被 Git 忽略），再把新 tarball 复制到 `vendor/`。
 6. **更新依赖路径。** 指向精确的 vendor 文件名：`"reactive-md": "file:vendor/reactive-md-0.8.0-63e6e77341c5.tgz"`。`reactive-md-editor`、`reactive-md-sci-fi-theme`、`reactive-md-tetris-package` 和 `reactive-md-game-2048-package` 同样处理。
-7. **重新生成锁文件。** 运行 `npm install --legacy-peer-deps`，它会在新路径旁记录 tarball 的 `sha512` integrity。不要手工修改 `integrity` 值。
-8. **按锁文件安装。** 切换候选包时先删除 `node_modules`，再运行 `npm ci --legacy-peer-deps`。完整性不匹配会导致安装失败，这正是校验的目的。
+7. **重新生成锁文件。** 运行 `npm install --package-lock-only --strict-peer-deps`，它会在新路径旁记录 tarball 的 `sha512` integrity。不要手工修改 `integrity` 值。
+8. **按锁文件安装。** 切换候选包时先删除 `node_modules`，再运行 `npm ci --strict-peer-deps`。完整性不匹配会导致安装失败，这正是校验的目的。
 9. **核对已安装的包。** 运行 `node -e "console.log(require('./node_modules/reactive-md/package.json').version)"`；引擎再加 `node -e "import('reactive-md/export-assets').then(m => console.log(m.listExportAssets().protocol))"`。两者都应报告刚打包的候选版本。
 10. **运行受影响的检查。** 引擎：在引擎仓库运行 `npm run check`；安装到本仓库后运行 `npm test`、`npm run build`、`npm run test:export` 和 `npm run test:runtime-extensions`。编辑器：在编辑器仓库运行 `npm run check`，然后在本仓库运行 `npm run test:editor`、`npm run test:toolbar`、`npm run test:interactions`。主题或游戏包：`npm test`（安装包夹具）和 `npm run test:runtime-extensions`（站点运行时）。涉及全站改动时最后运行 `npm run build`。
 11. **记录结果。** 在 `vendor/README.md` 与 `vendor/README-ch.md` 中更新候选包表格和末尾段落，写明版本、所属仓库 commit、构建内容和 SHA256。

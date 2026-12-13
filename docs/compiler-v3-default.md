@@ -9,7 +9,7 @@
 ## 从安装到实际入口
 
 ```powershell
-npm ci --legacy-peer-deps
+npm ci --strict-peer-deps
 npm test -- --maxWorkers=2
 npm run build
 npm run test:compiler-matrix

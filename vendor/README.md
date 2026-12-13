@@ -14,25 +14,33 @@ Every dependency the Demo installs from a tarball lives here. The engine and edi
 
 The site renders the local extension source in [plugin/](../plugin/README.md) and [theme/](../theme/README.md). No product path imports the three fixture tarballs. `tests/local-game-directories.test.ts` and `tests/local-theme-directory.test.ts` check that the local directories supply the components and the theme without them.
 
-## Inventory
+## Active dependencies
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.10.1-e051f43cc517.tgz` | `reactive-md` | `0.10.1` |
-| `reactive-md-editor-0.3.1-5262a856ba0b.tgz` | `reactive-md-editor` | `0.3.1` |
-| `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
-| `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
-| `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
+| `reactive-md-0.10.2-b0753ec09329.tgz` | `reactive-md` | `0.10.2` |
+| `reactive-md-editor-0.3.2-3849093a94b8.tgz` | `reactive-md-editor` | `0.3.2` |
+| `reactive-md-sci-fi-theme-1.0.1-0a2e9c3ffb12.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
+| `reactive-md-tetris-package-0.1.1-f0d9de189f81.tgz` | `reactive-md-tetris-package` | `0.1.1` |
+| `reactive-md-game-2048-package-0.1.1-73a259ceff41.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
 
 Filenames include a SHA256 prefix; `package-lock.json` records the full npm integrity value. Use the exact vendor filenames in `package.json` and update the lockfile whenever package contents change. Older builds are archived locally under `archive/`. That directory is git-ignored, so it is neither committed nor uploaded.
 
+The engine and fixtures were built from d79b74379570. Editor 21163e9071c1 bundles the same engine in its analysis Worker. These local, unpublished candidates use the following SHA-256 digests. The lockfile records npm SHA-512 integrity values.
+
+- reactive-md@0.10.2: `b0753ec09329b35fa0bce0dc2e71a0e19c4803f8d68b59dde746411958793b3b`
+- reactive-md-editor@0.3.2: `3849093a94b8f398771f8f82db9f9b4f3fb0bf888bd2503c146d91d39c0a03cd`
+- reactive-md-game-2048-package@0.1.1: `73a259ceff419e4bbcef3796f221ae2803f0e457e0de4a2c20c9a19a14995d7c`
+- reactive-md-tetris-package@0.1.1: `f0d9de189f8116a5a825f1cdee9fed3553dce0685fa374495841e1fc15c20328`
+- reactive-md-sci-fi-theme@1.0.1: `0a2e9c3ffb12700ed179cece0b88dbc9021cf2165a166c92459d21daaa450a58`
+
 ## Installed fixture coverage
 
-- `tests/installed-tetris.test.ts` resolves `reactive-md-tetris-package/react` from `node_modules` and checks the built entry, declarations, license, notices and CSS. It also checks the `^0.8.0-next.0` peer range, the absence of `src/`, and the lockfile integrity against the tarball bytes.
+- `tests/installed-tetris.test.ts` resolves `reactive-md-tetris-package/react` from `node_modules` and checks the built entry, declarations, license, notices and CSS. It also checks the `0.10.2` peer range, the absence of `src/`, and the lockfile integrity against the tarball bytes.
 - `tests/extension-host.test.tsx` composes the installed Tetris package into a React host and renders static SSR markup.
 - `tests/directory-discovery.test.ts` re-exports the installed Tetris and 2048 entries from a temporary `plugin/` directory and builds a theme from the installed theme CSS. It then checks the virtual host, the offline bundle and the absence of a registration module.
 
-The game packages declare a `reactive-md` peer range of `^0.8.0-next.0` and a React peer range of `^19.0.0`. Install with `npm ci --legacy-peer-deps`, or `npm install --legacy-peer-deps` on a checkout without a lockfile.
+All three private fixtures are built from the same engine commit’s `examples/` sources. Their exact engine peer is `0.10.2`. Install with `npm ci --strict-peer-deps`. `tests/installed-candidates.test.ts` verifies the five archives, locks and the Editor’s engine pin.
 
 ## Update a tarball
 

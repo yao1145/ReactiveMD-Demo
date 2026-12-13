@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库使用 `vendor/` 中锁定的本地构建 `reactive-md@0.10.1` 和 `reactive-md-editor@0.3.1`。[默认编译器](docs/compiler-v3-default.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
+Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库使用 `vendor/` 中锁定的本地构建 `reactive-md@0.10.2` 和 `reactive-md-editor@0.3.2`。[默认编译器](docs/compiler-v3-default.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 
@@ -24,7 +24,7 @@ Vite 启用 `reactiveMd()`。主题放入 `theme/<名称>/theme.css`；组件在
 ## 安装与运行
 
 ```sh
-npm ci --legacy-peer-deps
+npm ci --strict-peer-deps
 npm run dev
 ```
 
@@ -32,7 +32,7 @@ npm run dev
 
 打开 `/?example=proposal` 试用方案展示示例。在「开发者工具」中切换默认与精简组件，在「导出」对话框中选择 PDF。PDF 使用所选起始值。本地服务安装 Chromium 后可直接下载 PDF，安装命令为 `npx playwright install chromium`。静态站点打开浏览器打印窗口，在其中保存 PDF；导出追踪把这条路径记为 `printed`，把下载的文件记为 `ok`。
 
-`npm ci` 需要 `package-lock.json`。在没有 lockfile 的全新检出中，先运行一次 `npm install --legacy-peer-deps`，然后提交结果。
+`npm ci` 需要 `package-lock.json`。在没有 lockfile 的全新检出中，先运行一次 `npm install --strict-peer-deps`，然后提交结果。
 
 引擎和编辑器以 `vendor/` 下的 tarball 形式提供。参阅[包清单与哈希](vendor/README-ch.md)和[候选包更新流程](docs/candidate-package-updates-ch.md)。
 

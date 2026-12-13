@@ -2,7 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This checkout uses local builds of `reactive-md@0.10.1` and `reactive-md-editor@0.3.1` pinned in `vendor/`. The [default compiler](docs/compiler-v3-default.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This checkout uses local builds of `reactive-md@0.10.2` and `reactive-md-editor@0.3.2` pinned in `vendor/`. The [default compiler](docs/compiler-v3-default.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
@@ -18,7 +18,7 @@ The engine repository maintains the cross-package [support matrix](https://githu
 ## Install and run
 
 ```sh
-npm ci --legacy-peer-deps
+npm ci --strict-peer-deps
 npm run dev
 ```
 
@@ -31,7 +31,7 @@ the local dev server downloads the PDF. The static site opens the browser print
 dialog, where you save the PDF; the export trace records that path as `printed`
 and a downloaded file as `ok`.
 
-`npm ci` requires `package-lock.json`. On a fresh checkout without a lockfile, run `npm install --legacy-peer-deps` once and commit the result.
+`npm ci` requires `package-lock.json`. On a fresh checkout without a lockfile, run `npm install --strict-peer-deps` once and commit the result.
 
 ## Runtime and fixtures
 

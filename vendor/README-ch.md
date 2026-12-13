@@ -14,25 +14,33 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 站点渲染的是 [plugin/](../plugin/README-ch.md) 与 [theme/](../theme/README-ch.md) 中的本地扩展源码，产品路径不导入这三个夹具 tarball。`tests/local-game-directories.test.ts` 和 `tests/local-theme-directory.test.ts` 验证本地目录无需它们即可提供组件和主题。
 
-## 清单
+## 当前依赖清单
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.10.1-e051f43cc517.tgz` | `reactive-md` | `0.10.1` |
-| `reactive-md-editor-0.3.1-5262a856ba0b.tgz` | `reactive-md-editor` | `0.3.1` |
-| `reactive-md-sci-fi-theme-1.0.0-525cab7ab93f.tgz` | `reactive-md-sci-fi-theme` | `1.0.0` |
-| `reactive-md-tetris-package-0.1.0-fc1fa620038f.tgz` | `reactive-md-tetris-package` | `0.1.0` |
-| `reactive-md-game-2048-package-0.1.0-ce931218c317.tgz` | `reactive-md-game-2048-package` | `0.1.0` |
+| `reactive-md-0.10.2-b0753ec09329.tgz` | `reactive-md` | `0.10.2` |
+| `reactive-md-editor-0.3.2-3849093a94b8.tgz` | `reactive-md-editor` | `0.3.2` |
+| `reactive-md-sci-fi-theme-1.0.1-0a2e9c3ffb12.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
+| `reactive-md-tetris-package-0.1.1-f0d9de189f81.tgz` | `reactive-md-tetris-package` | `0.1.1` |
+| `reactive-md-game-2048-package-0.1.1-73a259ceff41.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
 
 文件名包含 SHA256 前缀；`package-lock.json` 记录完整的 npm integrity 值。在 `package.json` 中使用确切的 vendor 文件名，包内容变化时同步更新 lockfile。旧构建归档在本地 `archive/`，该目录被 `.gitignore` 忽略，不会提交，也不会上传。
 
+引擎与夹具基于 d79b74379570，Editor 基于 21163e9071c1 并内置同一引擎的分析 Worker。以下为本地未发布候选的 SHA-256，完整的 npm SHA-512 保存在锁文件中。
+
+- reactive-md@0.10.2: `b0753ec09329b35fa0bce0dc2e71a0e19c4803f8d68b59dde746411958793b3b`
+- reactive-md-editor@0.3.2: `3849093a94b8f398771f8f82db9f9b4f3fb0bf888bd2503c146d91d39c0a03cd`
+- reactive-md-game-2048-package@0.1.1: `73a259ceff419e4bbcef3796f221ae2803f0e457e0de4a2c20c9a19a14995d7c`
+- reactive-md-tetris-package@0.1.1: `f0d9de189f8116a5a825f1cdee9fed3553dce0685fa374495841e1fc15c20328`
+- reactive-md-sci-fi-theme@1.0.1: `0a2e9c3ffb12700ed179cece0b88dbc9021cf2165a166c92459d21daaa450a58`
+
 ## 安装夹具的测试覆盖
 
-- `tests/installed-tetris.test.ts` 从 `node_modules` 解析 `reactive-md-tetris-package/react`，检查已构建入口、类型声明、许可证、notices 与 CSS，同时检查 `^0.8.0-next.0` peer 范围、不含 `src/`，以及 lockfile integrity 与 tarball 字节一致。
+- `tests/installed-tetris.test.ts` 从 `node_modules` 解析 `reactive-md-tetris-package/react`，检查已构建入口、类型声明、许可证、notices 与 CSS，同时检查 `0.10.2` peer 范围、不含 `src/`，以及 lockfile integrity 与 tarball 字节一致。
 - `tests/extension-host.test.tsx` 将已安装的 Tetris 包组合进 React host，并渲染静态 SSR 标记。
 - `tests/directory-discovery.test.ts` 从临时 `plugin/` 目录再导出已安装的 Tetris 与 2048 入口，用已安装主题 CSS 构建主题，然后检查虚拟 host、离线 bundle，以及消费者无需注册模块。
 
-游戏包声明 `reactive-md` peer 范围 `^0.8.0-next.0` 和 React peer 范围 `^19.0.0`。安装使用 `npm ci --legacy-peer-deps`；在没有 lockfile 的检出中使用 `npm install --legacy-peer-deps`。
+三份私有夹具均由同一引擎提交的 `examples/` 源码打包，精确声明 `reactive-md@0.10.2`。用 `npm ci --strict-peer-deps` 安装。`tests/installed-candidates.test.ts` 核对五个候选包、锁文件和 Editor 使用的引擎。
 
 ## 更新 tarball
 
