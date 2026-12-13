@@ -26,7 +26,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 文件名包含 SHA256 前缀；`package-lock.json` 记录完整的 npm integrity 值。在 `package.json` 中使用确切的 vendor 文件名，包内容变化时同步更新 lockfile。旧构建归档在本地 `archive/`，该目录被 `.gitignore` 忽略，不会提交，也不会上传。
 
-引擎与夹具基于 ba0c033，Editor 基于 6d923e7 并内置同一引擎的分析 Worker。以下为 0.11.0/0.4.0 发布候选的 SHA-256，完整的 npm SHA-512 保存在锁文件中。
+引擎与夹具基于 ba0c033，Editor 5cd22a4 锁定 0.11.0 引擎并内置同一引擎的分析 Worker。以下为 0.11.0/0.4.0 发布候选的 SHA-256，完整的 npm SHA-512 保存在锁文件中。
 
 - reactive-md@0.11.0: `8c281258880032793602e75a30e3dfdc142099a11b94c74e5ac4d1e788efd991`
 - reactive-md-editor@0.4.0: `02f1d5cfe13722a426385d7f97d50bb5b5cca6b56ccf7523d665819c4cc94f97`
