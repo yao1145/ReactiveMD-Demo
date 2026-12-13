@@ -1,5 +1,7 @@
 # Compiler V3 · Playground P1 验收
 
+> 状态：编译器 V3 已是当前默认并随 0.11.0 发布；当前默认见[默认编译器与浏览器验收](./compiler-v3-default.md)，发布状态见 [0.11.0 发布说明](https://github.com/yao1145/ReactiveMD/releases/tag/v0.11.0)。
+>
 > 本文记录 P1 实验阶段的数据。当前默认路径见[默认后端与浏览器验收](./compiler-v3-default.md)。
 >
 > Historical P1 measurements. See [current browser verification](./compiler-v3-default.md).

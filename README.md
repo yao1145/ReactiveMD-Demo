@@ -2,7 +2,9 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This checkout uses local builds of `reactive-md@0.10.2` and `reactive-md-editor@0.3.2` pinned in `vendor/`. The [default compiler](docs/compiler-v3-default.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This checkout uses local builds of `reactive-md@0.11.0` and `reactive-md-editor@0.4.0` pinned in `vendor/`. The [default compiler](docs/compiler-v3-default.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+
+**Release highlight.** `reactive-md@0.11.0` makes compiler V3 the stable default: the Rust/Wasm front end with a JavaScript fallback; the release notes describe large overall performance gains from the new architecture. See the [engine release notes](https://github.com/yao1145/ReactiveMD/releases/tag/v0.11.0) and [default compiler measurements and browser verification](docs/compiler-v3-default.md).
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 

@@ -1,6 +1,6 @@
 # Playground 默认编译器与浏览器验收
 
-2026-12-13 · Windows x64 · Node 22.19.0 · Playwright 1.64.1 · Chromium · 本地生产构建。使用[锁定包](../vendor/README-ch.md)中的引擎 `21b9169` 和编辑器 `4e6613f`。没有发布 npm 包或部署站点。
+2026-12-13 · Windows x64 · Node 22.19.0 · Playwright 1.64.1 · Chromium · 本地生产构建。使用[锁定包](../vendor/README-ch.md)中的 `reactive-md@0.11.0` 和 `reactive-md-editor@0.4.0`。以下数据记录于预发布候选包；正式发布的包保持相同的默认与回退路径。记录时没有发布 npm 包或部署站点，该默认随后随 0.11.0 发布。
 
 **默认优先使用 Rust/Wasm。** 在开发者工具中选择 V2，或添加 `?compiler=v2`，即可强制使用 JavaScript。选择 V3 后会移除 URL 中的覆盖参数。运行时面板区分后端与实际路径：`rust-blocks` 表示采用块记录，`rust-index` 表示共享解析器只取用了 Wasm 索引，`.rmdc`（Worker 的 `route: precompiled`）表示本次读取构建产物。不要把这些路径的时间合并为冷编译速度。
 
