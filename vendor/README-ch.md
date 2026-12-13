@@ -56,7 +56,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 主题夹具由提交 `351b341` 构建，SHA256 为 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`。
 
-上一版 0.10.1 候选包基于 `main` 的 `38755458115b` 构建，检查点编译器已取代旧编译器：公共 Worker 固定使用检查点会话，`createCompilerV2CompileSession` 保留为默认会话的别名。SHA256 为 `13a1d9565b2b7be4281b1a8f7f589b7ddd395bb2161c5d0523b872b21c050278`。
+历史 0.10.1 候选包（非现行依赖）基于 `main` 的 `38449a3` 构建，加速了文档范围内的编译与 Markdown 渲染。候选包沿用 `3875545` 的检查点编译器：公共 Worker 固定使用检查点会话，`createCompilerV2CompileSession` 保留为默认会话的别名。SHA256 为 `5c21c0a8952adc481c889a313c95a9dee2b89517246fa552c44b94e0aed7b51d`。
 
 引擎提交 `2f6b825` 的候选包包含首屏渐进渲染、预编译 IR 校验与 Worker 读取。SHA256 为 `4d40daf49be6071c48ee4c1294c7e33b189a09524ef2356df4e1d0f6f6011bac`。
 

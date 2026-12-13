@@ -56,7 +56,7 @@ The editor 0.3.0 candidate was built from `8269371` with its engine dependency p
 
 The theme fixture was built from commit `351b341` and has SHA256 `525cab7ab93fda6331e8fd5260c2c85aec5935559032bc951ad0ed827f7d4277`.
 
-The previous 0.10.1 candidate is built from `main` at `38755458115b`, after the checkpoint compiler replaced the previous compiler. The public worker always runs the checkpoint session, and `createCompilerV2CompileSession` remains as an alias of the default session. Its SHA256 is `13a1d9565b2b7be4281b1a8f7f589b7ddd395bb2161c5d0523b872b21c050278`.
+A historical 0.10.1 candidate (not an active dependency) was built from `main` at `38449a3`, which speeds up document-scoped compilation and Markdown rendering. It keeps the checkpoint compiler from `3875545`, where the public worker always runs the checkpoint session and `createCompilerV2CompileSession` remains an alias of the default session. Its SHA256 is `5c21c0a8952adc481c889a313c95a9dee2b89517246fa552c44b94e0aed7b51d`.
 
 The `2f6b825` candidate added progressive mounting, precompiled IR verification and Worker loading. SHA256: `4d40daf49be6071c48ee4c1294c7e33b189a09524ef2356df4e1d0f6f6011bac`.
 
