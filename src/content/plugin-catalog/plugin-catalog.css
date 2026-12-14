@@ -1,0 +1,99 @@
+.plugin-catalog {
+  width: min(890px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(800px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 18px 64px rgb(0 0 0 / 20%);
+}
+.plugin-catalog[open] { display: flex; flex-direction: column; }
+.plugin-catalog::backdrop { background: rgb(15 23 42 / 36%); }
+.plugin-catalog header, .plugin-heading, .plugin-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.plugin-catalog header {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.plugin-catalog header > svg { color: var(--blue); width: 22px; }
+.plugin-catalog h2 { font-size: var(--text-base); margin: 0 auto 0 0; }
+.plugin-catalog h3 { font-size: 1.25rem; line-height: 1.35; margin: 0 0 2px; }
+.plugin-catalog h4 { font-size: inherit; margin: var(--space-4) 0 0; }
+.plugin-catalog-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 0; }
+.plugin-catalog nav, .plugin-catalog article {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5);
+}
+.plugin-catalog nav { background: var(--paper); padding: var(--space-4); border-right: 1px solid var(--line); }
+.plugin-catalog nav label, .plugin-catalog dt, .plugin-heading code { color: var(--ink-muted); font-size: var(--text-xs); }
+.plugin-catalog select, .plugin-options button {
+  display: block;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-field);
+}
+.plugin-catalog select { border: 1px solid var(--line-strong); background: var(--surface); margin: 4px 0 var(--space-3); }
+.plugin-options { display: grid; gap: 4px; }
+.plugin-options button:hover { background: var(--surface-hover); }
+.plugin-options button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--blue) 12%, var(--surface));
+  color: var(--blue);
+  font-weight: 600;
+}
+.plugin-heading { justify-content: space-between; }
+.plugin-catalog p { color: var(--ink-soft); margin: var(--space-2) 0; line-height: 1.6; }
+.plugin-catalog [role="alert"] { color: var(--danger); }
+.plugin-catalog dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  margin: var(--space-3) 0 0;
+}
+.plugin-catalog dd { margin: 0; }
+.plugin-catalog code { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.plugin-catalog pre {
+  margin: var(--space-2) 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  background: var(--paper);
+  padding: var(--space-3);
+  border-radius: var(--radius-field);
+}
+.plugin-actions { margin: var(--space-3) 0; }
+.plugin-actions svg { width: 16px; height: 16px; }
+.plugin-catalog summary { color: var(--blue); cursor: pointer; padding: 6px 0; }
+.plugin-catalog :is(button, select, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+@media (max-width: 680px) {
+  .plugin-catalog { width: calc(100vw - 20px); max-height: calc(100dvh - 24px); }
+  .plugin-catalog-body { display: flex; flex-direction: column; overflow-y: auto; }
+  .plugin-catalog nav, .plugin-catalog article { flex: none; overflow: visible; padding: var(--space-3); }
+  .plugin-catalog nav { border: 0; border-bottom: 1px solid var(--line); }
+  .plugin-catalog nav label { display: block; }
+  .plugin-options { display: flex; overflow-x: auto; padding: 3px; }
+  .plugin-options button { white-space: nowrap; width: auto; }
+  .plugin-catalog button, .plugin-catalog select { min-height: 44px; }
+  .plugin-catalog dl { column-gap: var(--space-2); }
+  .plugin-heading > div { min-width: 0; }
+  .plugin-catalog select { margin-bottom: 4px; }
+}
