@@ -4,29 +4,17 @@ export type IntroPhase = 'boot' | 'frame' | 'type' | 'react' | 'reveal' | 'hold'
 
 /** Milliseconds each phase holds before the next one starts. */
 export const INTRO_DURATIONS: Readonly<Record<Exclude<IntroPhase, 'done'>, number>> = {
-  boot: 920,
-  frame: 560,
-  type: 2400,
-  react: 1500,
-  reveal: 700,
-  hold: 700,
-  // The text layer takes 200ms to leave; the rest is the beat before the
-  // backdrop starts to fade.
-  out: 240,
-  fade: 340,
+  boot: 450,
+  frame: 400,
+  type: 1500,
+  react: 1400,
+  reveal: 400,
+  hold: 250,
+  out: 150,
+  fade: 250,
 };
 
-/** The version the intro last played for, kept in local storage. */
 export const INTRO_SEEN_KEY = 'reactive-md:intro-seen';
-
-/** The boot splash already showed the wordmark for this long, so the intro's own boot beat is brief. */
-export const INTRO_BOOT_SKIP_MS = 900;
-
-/** Boot beat length once the boot splash has already held the wordmark. */
-export const INTRO_BOOT_SHORT_MS = 480;
-
-/** A returning visitor already knows the brand, so its beat stays brief. */
-export const INTRO_SHORT_HOLD_MS = 420;
 
 /** How long the react phase waits for the playground underneath before revealing it. */
 export const INTRO_READY_GRACE_MS = 1600;
@@ -52,19 +40,18 @@ export interface IntroRequest {
   reducedMotion: boolean;
   /** Version the intro last played for, or null on a first visit. */
   seen: string | null;
-  /** Version of the running site. */
+  /** Version of the walkthrough. */
   version: string;
 }
 
-/** `full` on a first visit or a version update, `short` for a returning visitor, `off` on request. */
-export type IntroMode = 'full' | 'short' | 'off';
+export type IntroMode = 'full' | 'off';
 
 export function introMode(request: IntroRequest): IntroMode {
   const asked = new URLSearchParams(request.search).get('intro');
   if (asked === '0') return 'off';
   if (asked === '1') return 'full';
   if (request.reducedMotion) return 'off';
-  return request.seen === request.version ? 'short' : 'full';
+  return request.seen === request.version ? 'off' : 'full';
 }
 
 /** Characters typed at `progress` (0..1) of the type phase. */

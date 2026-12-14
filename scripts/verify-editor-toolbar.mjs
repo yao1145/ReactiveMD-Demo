@@ -82,6 +82,7 @@ try {
   const headingTrigger = page.locator('[data-toolbar-id="heading"]');
 
   await restoreWorkbenchExample(page);
+  await expect(toolbar).toBeVisible();
   expectSameIds(
     await visibleToolbarIds(toolbar),
     ['heading', 'bold', 'italic', 'list', 'insert', 'components', 'undo', 'redo', 'download'],

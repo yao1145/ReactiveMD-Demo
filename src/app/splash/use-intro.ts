@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  INTRO_BOOT_SHORT_MS,
-  INTRO_BOOT_SKIP_MS,
   INTRO_DURATIONS,
   INTRO_READY_GRACE_MS,
   INTRO_SEEN_KEY,
-  INTRO_SHORT_HOLD_MS,
   introMode,
   nextPhase,
   type IntroMode,
@@ -32,45 +29,37 @@ function initialMode(): IntroMode {
 }
 
 export interface IntroTimeline {
-  mode: IntroMode;
   phase: IntroPhase;
   /** Progress of the current phase, from 0 to 1. */
   progress: number;
   /** The playground underneath has rendered its first document. */
   ready: boolean;
+  skipping: boolean;
   skip(): void;
 }
 
 /** Drives the intro phases, holds the reveal until the playground is ready, and skips on request. */
 export function useIntroTimeline(): IntroTimeline {
   const [mode] = useState(initialMode);
-  // A returning visitor joins at the brand beat and only sees the handover.
-  const [phase, setPhase] = useState<IntroPhase>(() => (mode === 'full' ? 'boot' : mode === 'short' ? 'hold' : 'done'));
+  const [phase, setPhase] = useState<IntroPhase>(() => (mode === 'full' ? 'boot' : 'done'));
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
-  const [durations] = useState(() => ({
-    ...INTRO_DURATIONS,
-    // The boot splash already held the wordmark while the bundle loaded.
-    boot: performance.now() > INTRO_BOOT_SKIP_MS ? INTRO_BOOT_SHORT_MS : INTRO_DURATIONS.boot,
-    hold: mode === 'short' ? INTRO_SHORT_HOLD_MS : INTRO_DURATIONS.hold,
-  }));
+  // Credit time already spent on the static wordmark.
+  const [bootDuration] = useState(() => Math.max(0, INTRO_DURATIONS.boot - performance.now()));
   const readyRef = useRef(false);
 
-  const skip = useCallback(() => {
-    // The text layer leaves first, then the backdrop; a skip during the last
-    // step ends the intro at once.
-    setPhase(current => (current === 'fade' ? 'done' : current === 'out' || current === 'done' ? current : 'out'));
-  }, []);
+  const [skipping, setSkipping] = useState(false);
+  const skip = useCallback(() => setSkipping(true), []);
 
   useEffect(() => {
-    if (phase === 'done') return;
+    if (mode === 'off') return;
     try {
       // Record the version the intro played for, so it returns after an update.
       window.localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION);
     } catch {
       // Optional storage: the intro simply plays again next time.
     }
-  }, [phase]);
+  }, [mode]);
 
   useEffect(() => {
     // The intro covers the page, so the page stays locked while it plays: a
@@ -92,7 +81,11 @@ export function useIntroTimeline(): IntroTimeline {
 
   useEffect(() => {
     if (phase === 'done') return;
-    const duration = durations[phase];
+    if (skipping) {
+      const timer = window.setTimeout(() => setPhase('done'), 160);
+      return () => window.clearTimeout(timer);
+    }
+    const duration = phase === 'boot' ? bootDuration : INTRO_DURATIONS[phase];
     let frame = 0;
     const start = performance.now();
     const step = (now: number) => {
@@ -105,12 +98,12 @@ export function useIntroTimeline(): IntroTimeline {
         setPhase(nextPhase(phase));
         return;
       }
-      setProgress(Math.min(1, elapsed / duration));
+      if (phase === 'type' || phase === 'react') setProgress(Math.min(1, elapsed / duration));
       frame = window.requestAnimationFrame(step);
     };
     frame = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(frame);
-  }, [phase, durations]);
+  }, [phase, bootDuration, skipping]);
 
   useEffect(() => {
     if (phase === 'done') return;
@@ -121,5 +114,5 @@ export function useIntroTimeline(): IntroTimeline {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase, skip]);
 
-  return { mode, phase, progress, ready, skip };
+  return { phase, progress, ready, skipping, skip };
 }

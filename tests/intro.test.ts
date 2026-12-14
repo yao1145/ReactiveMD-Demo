@@ -25,7 +25,7 @@ const options: LocalCompileOptions = {
 };
 
 const { source, blockEnds, blockLines, drives } = INTRO_DOCUMENT;
-const [load, zh, finish] = drives;
+const [pages, zh] = drives;
 
 describe('intro document', () => {
   it('ends every block on a block boundary', () => {
@@ -43,19 +43,19 @@ describe('intro document', () => {
     if (!result.ok) return;
     expect(result.diagnostics).toEqual([]);
     const runtime = createLocalRuntime(result.document);
-    expect(runtime.parameterNames()).toEqual(expect.arrayContaining(['load', 'zh']));
-    expect(runtime.getParameter('load')).toEqual(load.from);
+    expect(runtime.parameterNames()).toEqual(expect.arrayContaining(['pages', 'zh']));
+    expect(runtime.getParameter('pages')).toEqual(pages.from);
     expect(runtime.getParameter('zh')).toEqual(zh.from);
     runtime.dispose();
   });
 
-  it('fills the loading bar to exactly 100% at the end of the drive', () => {
+  it('fills the progress bar to exactly 100% at the end of the drive', () => {
     const result = compileLocal(source, options);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const runtime = createLocalRuntime(result.document);
     for (const { parameter, value } of driveValuesAt(drives, 1)) runtime.setParameter(parameter, value);
-    expect(runtime.getParameter('load')).toBe(10);
+    expect(runtime.getParameter('pages')).toBe(10);
     runtime.dispose();
   });
 });
@@ -68,11 +68,11 @@ describe('intro timeline', () => {
     expect(Object.keys(INTRO_DURATIONS).sort()).toEqual([...order].sort());
   });
 
-  it('plays in full on a first visit and a version update, short for a returning visitor', () => {
+  it('plays in full on a first visit and a version update, skips for a returning visitor', () => {
     const version = 'a1b2c3d';
     expect(introMode({ search: '', reducedMotion: false, seen: null, version })).toBe('full');
     expect(introMode({ search: '', reducedMotion: false, seen: 'old-version', version })).toBe('full');
-    expect(introMode({ search: '', reducedMotion: false, seen: version, version })).toBe('short');
+    expect(introMode({ search: '', reducedMotion: false, seen: version, version })).toBe('off');
     expect(introMode({ search: '', reducedMotion: true, seen: null, version })).toBe('off');
     expect(introMode({ search: '?intro=0', reducedMotion: false, seen: null, version })).toBe('off');
     expect(introMode({ search: '?intro=1', reducedMotion: true, seen: version, version })).toBe('full');
@@ -102,9 +102,9 @@ describe('intro timeline', () => {
   });
 
   it('eases numeric drives and flips boolean drives at the end of their window', () => {
-    expect(driveValueAt(load, load.start)).toBe(load.from);
-    expect(driveValueAt(load, load.end)).toBe(load.to);
-    expect(driveValueAt(load, (load.start + load.end) / 2)).toBeGreaterThan(load.from as number);
+    expect(driveValueAt(pages, pages.start)).toBe(pages.from);
+    expect(driveValueAt(pages, pages.end)).toBe(pages.to);
+    expect(driveValueAt(pages, (pages.start + pages.end) / 2)).toBeGreaterThan(pages.from as number);
     expect(driveValueAt(zh, zh.start)).toBe(false);
     expect(driveValueAt(zh, zh.end)).toBe(true);
   });
@@ -113,18 +113,16 @@ describe('intro timeline', () => {
     const at = (progress: number) => Object.fromEntries(
       driveValuesAt(drives, progress).map(({ parameter, value }) => [parameter, value]),
     );
-    expect(at(0)).toEqual({ load: 0, zh: false });
-    expect(at(load.end)).toEqual({ load: 9, zh: false });
-    expect(at(zh.end)).toEqual({ load: 9, zh: true });
-    expect(at(finish.end)).toEqual({ load: 10, zh: true });
-    expect(at(1)).toEqual({ load: 10, zh: true });
+    expect(at(0)).toEqual({ pages: 0, zh: false });
+    expect(at(pages.end)).toEqual({ pages: 10, zh: false });
+    expect(at(zh.end)).toEqual({ pages: 10, zh: true });
+    expect(at(1)).toEqual({ pages: 10, zh: true });
   });
 
   it('rings the control being driven and nothing else', () => {
     expect(ringParametersAt(drives, 0)).toEqual([]);
-    expect(ringParametersAt(drives, (load.start + load.end) / 2)).toEqual(['load']);
+    expect(ringParametersAt(drives, (pages.start + pages.end) / 2)).toEqual(['pages']);
     expect(ringParametersAt(drives, zh.start + 0.01)).toEqual(['zh']);
-    expect(ringParametersAt(drives, (finish.start + finish.end) / 2)).toEqual(['load']);
     expect(ringParametersAt(drives, 1)).toEqual([]);
   });
 });

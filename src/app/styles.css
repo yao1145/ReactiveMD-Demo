@@ -9,6 +9,7 @@ body,
 }
 
 body {
+  --motion-fast: 120ms;
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -125,7 +126,7 @@ body {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 14%, transparent);
-  animation: rmd-chrome-rise var(--motion-base) var(--ease-standard) backwards;
+  animation: rmd-menu-in 160ms var(--ease-standard) backwards;
 }
 
 .mobile-menu-row {
@@ -239,11 +240,11 @@ body {
     background-color var(--motion-fast) var(--ease-standard),
     color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard);
+    transform 90ms var(--ease-standard);
 }
 
 .language-toggle:active span {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .language-toggle span.is-active {
@@ -276,12 +277,12 @@ body {
     background-color var(--motion-fast) var(--ease-standard),
     color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard);
+    transform 90ms var(--ease-standard);
 }
 
 .theme-toggle:active,
 .github-link:active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .theme-toggle:hover,
@@ -435,7 +436,7 @@ body {
     border-color var(--motion-fast) var(--ease-standard),
     color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard);
+    transform 90ms var(--ease-standard);
 }
 
 .bar-actions .button {
@@ -462,7 +463,7 @@ body {
 
 .button:active:not(:disabled) {
   background: var(--surface-active);
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .button-secondary:hover:not(:disabled) {
@@ -472,7 +473,7 @@ body {
 
 .button-secondary:active:not(:disabled) {
   background: var(--surface-active);
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .button-primary:hover:not(:disabled) {
@@ -482,7 +483,7 @@ body {
 
 .button-primary:active:not(:disabled) {
   background: var(--blue-deep);
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .button-quiet:hover:not(:disabled) {
@@ -493,7 +494,7 @@ body {
 
 .button-quiet:active:not(:disabled) {
   background: var(--surface-active);
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .button:disabled {
@@ -531,7 +532,7 @@ body {
     background-color var(--motion-fast) var(--ease-standard),
     color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard);
+    transform 90ms var(--ease-standard);
 }
 
 .icon-button:hover:not(:disabled) {
@@ -540,7 +541,7 @@ body {
 }
 
 .icon-button:active:not(:disabled) {
-  transform: scale(0.94);
+  transform: scale(0.97);
 }
 
 .icon-button:focus-visible {
@@ -754,20 +755,14 @@ body {
   box-shadow: none;
 }
 
-/* Scaling a long article around its midpoint moves the first heading as
-   deferred roots fill in and forces a large composited layer. */
-.preview-stage > .local-document:not([data-rmd-long-prose]) {
-  animation: document-enter var(--motion-base) var(--ease-standard);
+/* Only newly visible panes fade in. Editing keeps the document stationary. */
+.workbench .editor-workspace > :is(.editor-preview, .editor-shell) {
+  transition: opacity 150ms var(--ease-standard);
 }
 
-@keyframes document-enter {
-  from {
-    opacity: 0.5;
-    transform: translateY(4px) scale(0.996);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+@starting-style {
+  html[data-intro="off"] .workbench .editor-workspace > :is(.editor-preview, .editor-shell) {
+    opacity: 0;
   }
 }
 
@@ -1084,20 +1079,21 @@ body {
 
 /* Motion */
 
-.masthead-lead {
-  animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 40ms backwards;
+@keyframes rmd-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
 }
 
-.masthead-actions {
-  animation: rmd-chrome-fade var(--motion-base) var(--ease-standard) 120ms backwards;
+body, .masthead, .preview-stage {
+  transition: background-color 200ms var(--ease-standard), color 200ms var(--ease-standard);
 }
 
-.view-switch {
-  animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 100ms backwards;
+@media (max-width: 760px), (pointer: coarse) {
+  .workbench .tree-rename,
+  textarea.streaming-source {
+    font-size: max(16px, var(--text-sm));
+  }
 }
-
-/* Only the chrome is staggered. Keep the preview visible as soon as
-   its first controls are ready, even on a reduced-motion or skipped intro. */
 
 .guide-view {
   animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 120ms backwards;

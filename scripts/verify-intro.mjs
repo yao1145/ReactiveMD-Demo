@@ -15,8 +15,8 @@ await mkdir('artifacts/intro', { recursive: true });
 const ORDER = ['boot', 'frame', 'type', 'react', 'reveal', 'hold', 'out', 'fade'];
 
 /** Read the intro state and the playground underneath it. */
-function readState(page) {
-  return page.evaluate(() => {
+function recordIntro() {
+  function readState() {
     const intro = document.querySelector('.intro');
     const box = document.querySelector('.intro-page');
     const doc = box?.querySelector('.local-document');
@@ -68,13 +68,22 @@ function readState(page) {
       pulseInside,
       fits,
     };
-  });
+  }
+
+  // Record in the browser so screenshot encoding cannot hide short phases.
+  window.introFrames = [];
+  function sample() {
+    const state = readState();
+    if (state.visible) window.introFrames.push(state);
+    if (state.visible || !window.introFrames.length) requestAnimationFrame(sample);
+  }
+  sample();
 }
 
 /** Follow one intro run, recording phases and capturing a screenshot of each new phase. */
 async function watchIntro(page, label, { screenshots = true } = {}) {
   const phases = [];
-  const states = [];
+  await page.evaluate(recordIntro);
   const deadline = Date.now() + 20000;
   let started = false;
   let midTyping = false;
@@ -85,12 +94,11 @@ async function watchIntro(page, label, { screenshots = true } = {}) {
   let revealAt = 0;
   const capture = path => (screenshots ? page.screenshot({ path }) : Promise.resolve());
   while (Date.now() < deadline) {
-    const state = await readState(page);
-    if (!state.visible) {
+    const state = await page.evaluate(() => document.querySelector('.intro') && window.introFrames.at(-1));
+    if (!state) {
       if (started) break;
     } else {
       started = true;
-      states.push(state);
       if (phases.at(-1) !== state.phase) {
         phases.push(state.phase);
         if (state.phase === 'reveal') revealAt = Date.now();
@@ -112,9 +120,11 @@ async function watchIntro(page, label, { screenshots = true } = {}) {
         await capture(`artifacts/intro/${label}-handing-over.png`);
       }
     }
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(32);
   }
-  return { phases, states };
+  const states = await page.evaluate(() => window.introFrames);
+  const sequence = states.map(state => state.phase).filter((phase, index) => phase !== states[index - 1]?.phase);
+  return { phases: sequence, states };
 }
 
 /** Open the intro on a fresh page and follow it to the end. */
@@ -197,12 +207,12 @@ try {
     expect(states.filter(state => state.appReady).length).toBeGreaterThan(0);
     expect(workers.filter(time => time >= started && time <= ended).length).toBeGreaterThan(0);
 
-    // The typed source grew, and the loading bar ended on a full 100%.
-    expect(Math.max(...states.map(state => state.typed))).toBeGreaterThan(300);
+    // The typed source grew, and the reading progress ended on a full 100%.
+    expect(Math.max(...states.map(state => state.typed))).toBeGreaterThan(100);
     const last = states.at(-1);
     expect(last.preview).toContain('100%');
-    expect(last.preview).toContain('准备就绪');
-    expect(last.preview).toContain('这份文档在读者的设备上运行');
+    expect(last.preview).toContain('已读');
+    expect(last.preview).toContain('10 / 10');
     expect(last.status).toContain('ready');
 
     // The document never outgrows its page, so its last line stays visible.
@@ -263,17 +273,15 @@ try {
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
     expect(errors).toEqual([]);
 
-    // A second visit in the same browser only gets the brand and the handover.
-    await page.goto(`${baseURL}/`, { waitUntil: 'commit' });
-    const short = await watchIntro(page, `${label}-short`, { screenshots: false });
-    expect(short.phases).toEqual(['hold', 'out', 'fade']);
+    // Returning visitors go straight from the static wordmark to the workbench.
+    await page.goto(baseURL);
+    await expect(page.locator('#intro-boot')).toHaveCount(0);
     await expect(page.locator('.intro')).toHaveCount(0);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
     await page.close();
   }
 
-  // The intro returns in full after a version update, and a visitor who has
-  // seen this version gets the short one.
+  // Replay only when the walkthrough revision changes.
   {
     const { page, seen } = await playIntro('version', {});
     await page.close();
@@ -282,10 +290,8 @@ try {
     const current = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await current.addInitScript(value => localStorage.setItem('reactive-md:intro-seen', value), seen);
     await current.goto(`${baseURL}/`, { waitUntil: 'commit' });
-    const short = await watchIntro(current, 'same-version', { screenshots: false });
-    expect(short.phases).toEqual(['hold', 'out', 'fade']);
-    // The short intro never types or renders the document.
-    expect(short.states.every(state => state.preview === '')).toBe(true);
+    await expect(current.locator('.workbench .local-document')).toBeVisible();
+    await expect(current.locator('.intro')).toHaveCount(0);
     await current.close();
 
     const stale = await browser.newPage({ viewport: { width: 1440, height: 900 } });

@@ -30,17 +30,19 @@ const COMPILE_OPTIONS: LocalCompileOptions = {
   config: hostConfig,
 };
 
-const COPY: Record<Language, { tagline: string; loading: string; ready: string; skip: string }> = {
+const COPY: Record<Language, { tagline: string; loading: string; ready: string; skip: string; tap: string }> = {
   en: {
     tagline: 'Interactive Markdown that runs on the reader’s device',
     loading: 'Loading the playground',
     ready: 'Playground ready',
+    tap: 'Tap to skip',
     skip: 'Click or press Esc to skip',
   },
   zh: {
     tagline: '在读者设备上运行的交互式 Markdown 文档',
     loading: '正在加载 Playground',
     ready: 'Playground 已就绪',
+    tap: '轻触跳过',
     skip: '点击或按 Esc 跳过',
   },
 };
@@ -57,7 +59,7 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
   const language = useLanguage();
   const copy = COPY[language];
   const { source, blockEnds, blockLines, drives } = INTRO_DOCUMENT;
-  const { mode, phase, progress, ready, skip } = useIntroTimeline();
+  const { phase, progress, ready, skipping, skip } = useIntroTimeline();
   const session = useMemo(() => new PreviewStateSession(), []);
   const lease = useRef<ReturnType<PreviewStateSession['open']> | null>(null);
   const [instance, setInstance] = useState<{
@@ -80,9 +82,9 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
     ? typedAt(progress, blockEnds, source.length)
     : phase === 'boot' || phase === 'frame' ? 0 : source.length;
   const completed = completedBlocks(typed, blockEnds);
-  // Only whole blocks reach the preview, so an unclosed fragment never flashes
-  // there, and the short intro never shows the document at all.
-  const previewSource = mode === 'short' || completed === 0 ? '' : source.slice(0, blockEnds[completed - 1]);
+  // Skip compiling the walkthrough on a return visit.
+  const previewSource = phase === 'done' || completed === 0
+    ? '' : source.slice(0, blockEnds[completed - 1]);
 
   const previewDocument = useMemo(() => {
     if (!previewSource) return null;
@@ -159,25 +161,20 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
 
   if (phase === 'done') return null;
 
-  const activeDrive = phase === 'react'
-    ? drives.find(drive => progress >= drive.start && progress <= drive.end) ?? null
-    : null;
+  const ring = phase === 'react' ? ringParametersAt(drives, progress)[0] : undefined;
+  const activeDrive = drives.find(drive => drive.parameter === ring);
   const activeBlock = phase === 'type'
     ? Math.min(completed, blockEnds.length - 1)
     : activeDrive?.block ?? -1;
   const activeLines = activeBlock >= 0 ? blockLines[activeBlock] : null;
   const lines = source.slice(0, typed).split('\n');
-  // The demo moves the controls without a pointer, so the driven control wears
-  // a focus ring that carries the eye from the source to the preview.
-  const ring = phase === 'react' ? ringParametersAt(drives, progress).join(' ') : '';
-  // The last drive fills the loading bar, so the card can read as ready.
-  const lastDrive = drives.at(-1);
-  const complete = reactProgress >= 0 && lastDrive !== undefined && reactProgress >= lastDrive.end;
+  const complete = reactProgress >= drives[0].end;
 
   return (
     <div
       className="intro"
       data-phase={phase}
+      data-skipping={skipping || undefined}
       role="presentation"
       onClick={event => {
         // Playing with the document itself must not dismiss the intro.
@@ -194,7 +191,7 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
         <div className="intro-bar">
           <span className="intro-file">{INTRO_FILE}</span>
           <span className="intro-status">
-            <span className={`intro-dot${instance ? ' is-live' : ''}`} />
+            <span className={`intro-dot${ready ? ' is-live' : ''}`} />
             {ready ? copy.ready : copy.loading}
           </span>
           <span className="intro-load" aria-hidden="true">
@@ -251,7 +248,10 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
         </div>
       </div>
 
-      <div className="intro-foot">{copy.skip}</div>
+      <div className="intro-foot">
+        <span>{copy.skip}</span>
+        <span className="intro-tap">{copy.tap}</span>
+      </div>
     </div>
   );
 }

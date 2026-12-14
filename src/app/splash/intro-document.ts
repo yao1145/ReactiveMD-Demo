@@ -25,25 +25,18 @@ export interface IntroDocument {
   drives: readonly IntroDrive[];
 }
 
-// A loading card: the slider fills the bar, the bar's label names the stage,
-// and the toggle switches the stage text and the caption to Chinese.
+// Each control has its own block so the source follows the active control.
 const BLOCKS = [
   '# Reactive MD',
-  '<slider bind="load" label="Loading" initial="0" min="0" max="10">\n'
-    + '<toggle bind="zh" label="中文">',
-  '<computed name="stage" value="{{ load < 3 ? 0 : load < 7 ? 1 : load < 9 ? 2 : load < 10 ? 3 : 4 }}">\n'
-    + '<computed name="status" value="{{ (zh ? [\'正在初始化…\', \'正在加载资源…\', \'正在渲染文档…\', \'即将完成…\', \'准备就绪\']'
-    + ' : [\'Initializing…\', \'Loading resources…\', \'Rendering document…\', \'Almost done…\', \'Ready\'])[stage] }}">\n'
-    + '<progress label="{{ status }}" value="{{ load * 10 }}" color="#1f5ae8">',
-  '{{ zh ? "这份文档在读者的设备上运行" : "This document runs on the reader’s device" }}.',
+  '<slider bind="pages" label="Pages" initial="0" max="10">',
+  '<toggle bind="zh" label="中文">',
+  '<progress label="Progress" value="{{ pages * 10 }}">\n'
+    + '{{ zh ? "已读" : "Pages read" }} {{ pages }} / 10',
 ];
 
-// The bar reaches 90% with the slider, the toggle switches language there, and
-// the last step fills the bar to exactly 100% and holds it for the handover.
 const DRIVES: readonly IntroDrive[] = [
-  { parameter: 'load', from: 0, to: 9, start: 0.04, end: 0.52, block: 1 },
-  { parameter: 'zh', from: false, to: true, start: 0.56, end: 0.62, block: 1 },
-  { parameter: 'load', from: 9, to: 10, start: 0.68, end: 0.78, block: 1 },
+  { parameter: 'pages', from: 0, to: 10, start: 0.04, end: 0.53, block: 1 },
+  { parameter: 'zh', from: false, to: true, start: 0.66, end: 0.82, block: 2 },
 ];
 
 function build(): IntroDocument {

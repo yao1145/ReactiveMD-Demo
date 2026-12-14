@@ -87,7 +87,7 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  animation: preview-fullscreen-enter var(--motion-base) var(--ease-standard);
+  animation: preview-fullscreen-enter 240ms var(--ease-standard);
 }
 
 /* Native fullscreen: the browser provides the top layer and the dark

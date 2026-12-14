@@ -182,8 +182,7 @@
         } catch (error) {}
         try {
           var asked = new URLSearchParams(location.search).get('intro');
-          // The splash holds the wordmark for the full intro and for the short
-          // one a returning visitor gets.
+          // Keep the static wordmark until the app mounts, including on return visits.
           var skip = asked === '0' || (asked !== '1' && matchMedia('(prefers-reduced-motion: reduce)').matches);
           root.dataset.intro = skip ? 'off' : 'on';
         } catch (error) {}

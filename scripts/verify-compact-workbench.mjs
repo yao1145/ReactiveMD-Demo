@@ -32,6 +32,13 @@ try {
     await clickWorkbenchAction(page, 'Show source');
     const editor = page.locator('#source-editor');
     await expect(editor).toBeVisible();
+    if (width === 390) {
+      const content = page.locator('.cm-content:visible');
+      await expect(content).toHaveCSS('font-size', '16px');
+      await content.click({position: {x: 15, y: 15}});
+      await expect(content).toBeFocused();
+      await expect(content.locator('.cm-line').first()).toHaveCSS('font-size', '16px');
+    }
     assert.ok((await page.locator('.reactive-md-editor').boundingBox()).height >= 720);
 
     await fillEditor(editor,'# Compact workbench\n\nImages go here.');
