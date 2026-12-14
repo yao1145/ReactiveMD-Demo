@@ -4,7 +4,7 @@ import { basename, dirname, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { loadLocalDirectoryHost } from 'reactive-md/vite';
 import { DEFAULT_HTML_OPTIONS } from './src/settings/html-options.ts';
-import { exampleDocumentFunctions } from './src/compilation/document-functions.ts';
+import { exampleDocumentFunctions, exampleExpressionOptions } from './src/compilation/document-functions.ts';
 import { playgroundFonts } from './vite.fonts.ts';
 
 /** Build only the checked-in examples. Drafts and library documents stay local. */
@@ -22,7 +22,7 @@ export function precompiledExamples(): Plugin {
       for await (const file of glob('content/examples/*/*/{zh,en}.reactive.md', { cwd: root })) {
         const source = (await readFile(resolve(root, file), 'utf8')).replace(/\r\n?/g, '\n');
         const documentExpressions = exampleDocumentFunctions(basename(dirname(file)));
-        const exampleOptions = documentExpressions ? { ...options, documentExpressions } : options;
+        const exampleOptions = { ...options, ...exampleExpressionOptions(documentExpressions) };
         const result = compileLocal(source, exampleOptions);
         if (!result.ok) continue; // Intentional diagnostics examples use the normal Worker.
         const data = await serializeLocalPrecompiled(result, exampleOptions);

@@ -1,3 +1,4 @@
+import type { LocalCompileOptions } from 'reactive-md';
 import {
   LOCAL_DOCUMENT_EXPRESSIONS_PROTOCOL_V2,
   negotiateLocalDocumentExpressions,
@@ -21,4 +22,11 @@ export function exampleDocumentFunctions(exampleId: string | undefined) {
       body: 'price * (1 - rate / 100)',
     }],
   });
+}
+
+/** Build and preview must agree on the declaration slot for cache identity. */
+export function exampleExpressionOptions(
+  declaration?: LocalDocumentExpressionContractV2,
+): Pick<LocalCompileOptions, 'documentExpressionsV2'> {
+  return declaration ? { documentExpressionsV2: declaration } : {};
 }

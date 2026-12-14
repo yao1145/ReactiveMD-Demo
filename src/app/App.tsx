@@ -1,5 +1,5 @@
 import { earlyExampleSource } from '../compilation/early-example';
-import { exampleDocumentFunctions } from '../compilation/document-functions';
+import { exampleDocumentFunctions, exampleExpressionOptions } from '../compilation/document-functions';
 import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
 import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
@@ -389,7 +389,7 @@ export default function App() {
   const documentExpressions = exampleDocumentFunctions(libraryMode === 'example' ? selectedExample : undefined);
   const compileOptions = useMemo(() => ({
     ...toCompileOptions(htmlOptions), markdownBreaks, strict, config: demoConfig,
-    ...(documentExpressions ? { documentExpressionsV2: documentExpressions } : {}),
+    ...exampleExpressionOptions(documentExpressions),
   }), [htmlOptions, markdownBreaks, strict, demoConfig, documentExpressions]);
   // The engine's stable option signature names the compile configuration. The
   // options object itself never enters a scope, so observers and fresh objects

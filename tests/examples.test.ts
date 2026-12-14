@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { compileLocal, createLocalRuntime } from 'reactive-md';
+import { compileLocal, createLocalRuntime, readLocalPrecompiled, serializeLocalPrecompiled } from 'reactive-md';
 import {
   DEFAULT_EXAMPLE_ID, EXAMPLE_SECTIONS, EXAMPLES, exampleSource, localizedExample, localizedExamples,
 } from '../src/content/examples';
 import { host, examples as extensionExamples } from '../extensions';
-import { DISCOUNT_FUNCTIONS_EXAMPLE, exampleDocumentFunctions } from '../src/compilation/document-functions';
+import { DISCOUNT_FUNCTIONS_EXAMPLE, exampleDocumentFunctions, exampleExpressionOptions } from '../src/compilation/document-functions';
 import { analyzeLocalSource, localSignatureAt } from 'reactive-md/authoring';
 
 function loadExample(id: string, language: 'en' | 'zh') {
@@ -147,6 +147,21 @@ describe('localized playground examples', () => {
 });
 
 describe.each(['en', 'zh'] as const)('%s author capability examples', language => {
+  it('restores the built-in function example only with the preview v2 declaration', async () => {
+    const source = await loadExample(DISCOUNT_FUNCTIONS_EXAMPLE, language);
+    const declaration = exampleDocumentFunctions(DISCOUNT_FUNCTIONS_EXAMPLE)!;
+    expect(exampleExpressionOptions(undefined)).toEqual({});
+    const options = { config: host.config, ...exampleExpressionOptions(declaration) };
+    expect(options.documentExpressionsV2).toBe(declaration);
+    const result = compileLocal(source, options);
+    if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+    expect(result.document.documentExpressions).toBeUndefined();
+    expect(result.document.documentExpressionsV2?.key).toBe(declaration.key);
+    const file = await serializeLocalPrecompiled(result, options);
+    expect(await readLocalPrecompiled(file, source, options)).toEqual({ ok: true, result });
+    expect(await readLocalPrecompiled(file, source, { config: host.config })).toEqual({ ok: false, reason: 'options' });
+  });
+
   it('scopes signatures and live discount totals to the approved example in both backends', async () => {
     const source = await loadExample(DISCOUNT_FUNCTIONS_EXAMPLE, language);
     expect(exampleDocumentFunctions('welcome')).toBeUndefined();
