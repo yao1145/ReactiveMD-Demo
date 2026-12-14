@@ -1,4 +1,5 @@
 import { createCompileWorker, type CompilerBackend } from './worker-boot';
+import { RECENT_DOCUMENTS } from './recent-documents';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
 import type {
@@ -17,6 +18,8 @@ export interface LocalCompilation {
   /** Compile result for the exact source and routing options in use, once it exists. */
   result: LocalCompileResult | null;
   duration: number;
+  cached: boolean;
+  roundTripMs?: number;
   /** Last successful document for the same options, kept while a newer compile runs. */
   previewDocument: LocalCompiledDocument | null;
   pending: boolean;
@@ -32,17 +35,27 @@ export interface LocalCompilation {
 interface CompilationScope {
   documentKey: string;
   previewKey: string;
+  workerOptionsKey: string;
+  backend: CompilerBackend;
 }
 
 interface CompilationRequest {
+  active: boolean;
   scope: CompilationScope;
   source: string;
   includeAuthorAnalysis: boolean;
 }
 
 interface PublishedCompilation {
-  current: { scope: CompilationScope; outcome: LocalCompileOutcome };
-  preview: { scope: CompilationScope; document: LocalCompiledDocument } | null;
+  request: CompilationRequest;
+  outcome: LocalCompileOutcome;
+  preview: LocalCompiledDocument | null;
+}
+
+// Retain a single revision per document, never a history of keystrokes.
+function mostRecent(entries: PublishedCompilation[], entry: PublishedCompilation) {
+  const key = entry.request.scope.documentKey;
+  return [entry, ...entries.filter(item => item.request.scope.documentKey !== key)].slice(0, RECENT_DOCUMENTS);
 }
 
 interface CompileTransport {
@@ -78,12 +91,26 @@ export function useLocalCompilation({
       ...options, enableCss: undefined, enableJavaScript: undefined, enableExtendedHtml: undefined,
     }),
   }), [options]);
-  const sourceReady = active && source !== null;
+  const sourceReady = source !== null;
   const scope = useMemo<CompilationScope | null>(
-    () => sourceReady ? { documentKey, previewKey } : null,
+    () => sourceReady ? { documentKey, previewKey, workerOptionsKey, backend } : null,
     [sourceReady, documentKey, previewKey, workerOptionsKey, backend],
   );
-  const [published, setPublished] = useState<PublishedCompilation | null>(null);
+  const request = useMemo<CompilationRequest | null>(
+    () => scope && source !== null ? { scope, source, includeAuthorAnalysis, active } : null,
+    [scope, source, includeAuthorAnalysis, active],
+  );
+  const [recent, setRecent] = useState<PublishedCompilation[]>([]);
+  const entry = recent.find(item => item.request.scope.documentKey === documentKey);
+  const previousScope = entry?.request.scope;
+  // Scope identity changes across document visits. Reuse a successful result
+  // only for the exact source, permissions, budgets, analysis and backend.
+  const matches = request && entry && previousScope?.backend === backend
+    && previousScope.workerOptionsKey === workerOptionsKey
+    && entry.request.includeAuthorAnalysis === includeAuthorAnalysis
+    && entry.request.source === source
+    && (entry.outcome.result.ok || previousScope === scope);
+  const outcome = matches ? entry.outcome : null;
   const [schedulerPending, setSchedulerPending] = useState(false);
   const [transport, setTransport] = useState<CompileTransport>({
     mode: 'worker',
@@ -96,17 +123,18 @@ export function useLocalCompilation({
 
   useLayoutEffect(() => {
     observerRef.current = observer;
-    currentRequest.current = scope && source !== null ? { scope, source, includeAuthorAnalysis } : null;
-    if (scheduledRequest.current && scheduledRequest.current.scope !== scope) {
+    currentRequest.current = request;
+    const scheduled = scheduledRequest.current;
+    if (scheduled && (scheduled.scope !== scope || (!request?.active && scheduled.source !== source))) {
       scheduledRequest.current = null;
       schedulerRef.current?.cancel();
     }
-  }, [scope, source, includeAuthorAnalysis, observer]);
+  }, [scope, request, source, observer]);
 
-  // The Playground owns the Worker for the lifetime of the route. The initial
-  // example and later uncached examples can load while the Worker is available.
+  // A route change pauses dispatch. Keep the Worker and its edit baseline
+  // alive until the backend changes or the app unmounts.
   useLayoutEffect(() => {
-    if (!active) return;
+    setSchedulerPending(false);
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     const scheduler = new LocalCompileScheduler({
       backend,
@@ -125,11 +153,13 @@ export function useLocalCompilation({
           || request.scope.documentKey !== outcome.documentId || request.source !== outcome.source) {
           return;
         }
-        const { scope } = request;
-        setPublished(previous => ({
-          current: { scope, outcome },
-          preview: outcome.result.ok ? { scope, document: outcome.result.document } : previous?.preview ?? null,
-        }));
+        setRecent(entries => {
+          const last = entries.find(item => item.request.scope.documentKey === request.scope.documentKey);
+          const compatible = last?.request.scope.previewKey === request.scope.previewKey
+            && last.request.scope.backend === request.scope.backend;
+          const preview = outcome.result.ok ? outcome.result.document : compatible ? last.preview : null;
+          return mostRecent(entries, { request, outcome, preview });
+        });
       },
       onPendingChange: setSchedulerPending,
       onModeChange: (mode, detail) => setTransport({ mode, failure: detail ?? null }),
@@ -140,12 +170,22 @@ export function useLocalCompilation({
       scheduledRequest.current = null;
       scheduler.dispose();
     };
-  }, [active, backend]);
+  }, [backend]);
 
   useLayoutEffect(() => {
-    const request = currentRequest.current;
     const scheduler = schedulerRef.current;
-    if (!scheduler || !request) return;
+    if (!scheduler || !request?.active) return;
+    if (matches) {
+      // Undo can return to a published revision while a newer job is busy.
+      if (scheduledRequest.current && scheduledRequest.current.source !== request.source) {
+        scheduler.cancel();
+        scheduledRequest.current = null;
+      }
+      if (entry !== recent[0]) {
+        setRecent(entries => entries.includes(entry) ? mostRecent(entries, entry) : entries);
+      }
+      return;
+    }
     const previous = scheduledRequest.current;
     const analysisChanged = previous?.includeAuthorAnalysis !== request.includeAuthorAnalysis;
     if (previous?.scope === request.scope && previous.source === request.source && !analysisChanged) return;
@@ -157,20 +197,19 @@ export function useLocalCompilation({
       immediate: transport.mode === 'worker' || previous?.scope !== request.scope || analysisChanged,
       includeAuthorAnalysis: request.includeAuthorAnalysis,
     });
-  }, [scope, source, includeAuthorAnalysis, options, editHint, transport.mode]);
+  }, [request, options, editHint, transport.mode, matches, entry, recent]);
 
-  const current = published?.current;
-  const outcome = scope !== null && current?.scope === scope && current.outcome.source === source ? current.outcome : null;
-  const preview = published?.preview;
-  // Keep the current document's runtime while capability-only compilation
-  // catches up. The preview applies the current mount grants immediately.
-  const previewDocument = scope !== null && preview?.scope.documentKey === documentKey
-    && preview.scope.previewKey === previewKey ? preview.document : null;
+  // A capability-only change can keep the current preview under the new
+  // mount grants. Never surface a different document's preview on a miss.
+  const previewDocument = active && scope && previousScope?.backend === backend
+    && previousScope.previewKey === previewKey ? entry?.preview ?? null : null;
   const work = outcome?.metrics?.worker ?? outcome?.metrics?.main;
   return {
     analysis: includeAuthorAnalysis && source !== null && outcome?.analysis ? { source, optionsKey, analysis: outcome.analysis } : null,
     result: outcome?.result ?? null,
     duration: outcome?.duration ?? 0,
+    cached: Boolean(matches && entry.request !== request),
+    roundTripMs: outcome?.metrics?.roundTripMs,
     backend: work?.backend,
     route: work?.route,
     precompiled: outcome?.metrics?.worker?.precompiledMs !== undefined,

@@ -13,6 +13,7 @@ import { unexpectedDiagnostic } from '../compilation/diagnostics';
 
 interface LocalPreviewProps {
   workerFallback?: boolean;
+  onPreviewCommit?: (document: LocalCompiledDocument, duration: number) => void;
   document: LocalCompiledDocument;
   session: PreviewStateSession;
   /** Stable document identity used to scope saved component progress. */
@@ -41,7 +42,7 @@ export function PreviewSourceFallback({ source }: { source: string }) {
 
 const PreviewDocument = memo(LocalDocumentView);
 
-export const LocalPreview = memo(function LocalPreview({ workerFallback = false, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
+export const LocalPreview = memo(function LocalPreview({ workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
   // With no Worker the first render already runs in the main-thread compile
   // turn. For prose and simple leaf controls a second pass costs more than it
   // saves. Keep expensive nested projections interruptible on either route.
@@ -55,6 +56,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
   const [instance, setInstance] = useState<{
     document: LocalCompiledDocument;
     runtime: LocalRuntime;
+    started: number;
     session: PreviewStateSession;
   } | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
@@ -72,6 +74,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
 
   useLayoutEffect(() => {
     try {
+      const started = performance.now();
       let active = activeRef.current;
       if (!active || active.session !== session || !active.lease.update(document)) {
         // The replacement runtime reads stored progress while it is created;
@@ -94,7 +97,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
         activeRef.current = active;
         previous?.lease.release();
       }
-      setInstance({document,runtime:active.lease.runtime,session});
+      setInstance({ document, runtime: active.lease.runtime, session, started });
       setInitError(null);
     } catch (error) {
       setInitError(error instanceof Error ? error.message : String(error));
@@ -104,8 +107,11 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
   }, [document, session, stateId, copy.status.unexpectedError]);
 
   useLayoutEffect(() => {
-    if (instance?.document === document) notifyLocalRuntime(instance.runtime);
-  }, [instance, document]);
+    if (instance?.document !== document || instance.session !== session) return;
+    notifyLocalRuntime(instance.runtime);
+    // Runtime setup through the first React commit, excluding deferred roots and paint.
+    onPreviewCommit?.(document, Math.round(performance.now() - instance.started));
+  }, [instance, document, session, onPreviewCommit]);
 
   // Coalesced game saves stop with the page; flush the newest snapshot before
   // the browser discards it.

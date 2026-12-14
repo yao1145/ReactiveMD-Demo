@@ -178,7 +178,7 @@ export interface DemoCopy {
   };
   status: {
     compileFailed: string;
-    compiled: (diagnostics: number, duration: number, fallback: boolean) => string;
+    compiled: (diagnostics: number, duration: number | null, fallback: boolean) => string;
     compiling: string;
     compilingMainThread: string;
     waiting: string;
@@ -355,9 +355,10 @@ const ENGLISH: DemoCopy = {
   status: {
     compileFailed: 'Compile failed',
     compiled: (diagnostics, duration, fallback) => {
+      const status = duration === null ? 'Cached' : 'Compiled';
       const base = diagnostics
-        ? `Compiled · ${diagnostics} diagnostic${diagnostics === 1 ? '' : 's'}`
-        : `Compiled · ${duration} ms`;
+        ? `${status} · ${diagnostics} diagnostic${diagnostics === 1 ? '' : 's'}`
+        : duration === null ? status : `${status} · ${duration} ms`;
       return fallback ? `${base} · main thread` : base;
     },
     compiling: 'Compiling…',
@@ -528,9 +529,10 @@ const CHINESE: DemoCopy = {
   status: {
     compileFailed: '编译失败',
     compiled: (diagnostics, duration, fallback) => {
+      const status = duration === null ? '已复用' : '已编译';
       const base = diagnostics
-        ? `已编译 · ${diagnostics} 条诊断`
-        : `已编译 · ${duration} ms`;
+        ? `${status} · ${diagnostics} 条诊断`
+        : duration === null ? status : `${status} · ${duration} ms`;
       return fallback ? `${base} · 主线程` : base;
     },
     compiling: '编译中…',

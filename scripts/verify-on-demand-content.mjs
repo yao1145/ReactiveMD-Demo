@@ -21,6 +21,15 @@ export async function verifyOnDemandContent(browser, baseURL) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const requests = [];
   const compileWorkers = [];
+  await page.addInitScript(() => {
+    window.exampleCompiles = [];
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...args) {
+      if (message?.documentId?.startsWith('example:')) window.exampleCompiles.push(message.documentId);
+      return post.call(this, message, ...args);
+    };
+  });
+  const compileRequests = () => page.evaluate(() => window.exampleCompiles);
   const errors = [];
   page.on('request', request => requests.push(request.url()));
   page.on('worker', worker => {
@@ -85,6 +94,16 @@ export async function verifyOnDemandContent(browser, baseURL) {
       releaseProposal();
     }
 
+    // Both results are already available. Changing documents must still
+    // switch the preview and its interactive state even without a Worker job.
+    const beforeSwitch = await compileRequests();
+    expect(beforeSwitch).toContain('example:survey:en');
+    await page.locator('[data-tree-id="welcome"]').click();
+    await expect(preview.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
+    await page.locator('[data-tree-id="survey"]').click();
+    await expect(preview).toContainText('What shall we learn this weekend?');
+    expect(await compileRequests()).toEqual(beforeSwitch);
+
     // Entering a view plays the loading animation for exactly as long as its
     // resources take to arrive.
     const loading = page.locator('.view-loading');
@@ -100,6 +119,12 @@ export async function verifyOnDemandContent(browser, baseURL) {
     releaseGuide();
     await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
     await expect(loading).toHaveCount(0);
+    await nav.getByRole('button', { name: 'Playground' }).click();
+    await expect(preview).toContainText('What shall we learn this weekend?');
+    expect(compileWorkers).toHaveLength(1);
+    expect(await compileRequests()).toEqual(beforeSwitch);
+    await nav.getByRole('button', { name: 'User Guide' }).click();
+    await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
     expect(requested(GUIDE_EN)).toBe(true);
     expect(requested(GUIDE_ZH)).toBe(false);
     await switchWorkbenchLanguage(page);
@@ -124,6 +149,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await nav.getByRole('button', { name: 'Playground' }).click();
     await expect(preview).toContainText('这个周末，一起学点什么？');
     expect(requested(SURVEY_ZH)).toBe(true);
+    expect((await compileRequests()).at(-1)).toBe('example:survey:zh');
     expect(errors).toEqual([]);
   } finally {
     await page.close();

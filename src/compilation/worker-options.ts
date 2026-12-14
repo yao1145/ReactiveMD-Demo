@@ -1,4 +1,5 @@
 import { localSourceDigest, type LocalCompileWorkerOptions } from 'reactive-md';
+import { RECENT_DOCUMENTS } from './recent-documents';
 
 type Asset = { url: string; source: string; integrity: string };
 declare const __RMD_PRECOMPILED__: Record<string, Asset>;
@@ -27,7 +28,7 @@ if (manifest) self.addEventListener('message', (event: MessageEvent) => {
 }, { once: true });
 
 export const workerOptions: LocalCompileWorkerOptions = {
-  maxDocuments: 1,
+  maxDocuments: RECENT_DOCUMENTS,
   loadPrecompiled: manifest && (async (id, source, signal) => {
     const asset = id && manifest[id];
     const cached = early;

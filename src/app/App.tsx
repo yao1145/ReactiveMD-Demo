@@ -764,7 +764,7 @@ export default function App() {
       ? (!previewFailed
         ? copy.status.compiled(
           currentDiagnostics.length,
-          compilation.duration,
+          compilation.cached ? null : compilation.duration,
           compilation.mode === 'fallback',
         )
         : copy.status.compileFailed)
@@ -773,7 +773,7 @@ export default function App() {
   const previewSidebarMeta = editorView === 'preview' && editorToolbar;
   const statusDetail = [
     statusLabel,
-    !compiling && compiled?.ok && currentDiagnostics.length > 0 ? `${compilation.duration} ms` : null,
+    !compiling && !compilation.cached && compiled?.ok && currentDiagnostics.length > 0 ? `${compilation.duration} ms` : null,
     compilation.failure,
   ].filter(Boolean).join(' · ');
   const statusChip = (
@@ -850,6 +850,7 @@ export default function App() {
       ) : null}
       {previewShowsSource ? <PreviewSourceFallback source={source} /> : previewDocument ? (
         <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
+          onPreviewCommit={journal.recordPreviewCommit}
           workerFallback={compilation.mode === 'fallback'}
           authorScriptPaused={previewFailed || previewDocument.source !== source}
           recoverRenderErrors={!strict}
@@ -1073,6 +1074,9 @@ export default function App() {
               trashCount={trashItemCount}
               diagnosticsCount={currentDiagnostics.length}
               compileDuration={compilation.duration}
+              roundTripMs={compilation.roundTripMs}
+              cached={compilation.cached}
+              previewDocument={previewDocument}
               compileMode={[compilation.mode, compilation.backend?.toUpperCase(),
                 compilation.precompiled ? '.rmdc' : compilation.route, compilation.fallbackReason].filter(Boolean).join(' · ')}
               extensions={extensionExamples}

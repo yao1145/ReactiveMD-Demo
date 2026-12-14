@@ -1,4 +1,4 @@
-import type { Diagnostic } from 'reactive-md';
+import type { Diagnostic, LocalDocument } from 'reactive-md';
 import type { LocalObserver, LocalTraceEvent } from 'reactive-md/observability';
 import { dedupeDiagnostics } from './diagnostics';
 
@@ -105,6 +105,7 @@ const MAX_EVENTS = 50;
 const MAX_TRACE_SCOPES = 512;
 
 interface DiagnosticJournalSnapshot {
+  readonly preview?: { document: LocalDocument; duration: number };
   readonly diagnostics: readonly ScopedDiagnostic[];
   readonly events: readonly ScopedTraceEvent[];
 }
@@ -123,6 +124,12 @@ export class DiagnosticJournal {
   private readonly traceScopes = new Map<string, DiagnosticScope>();
   private readonly listeners = new Set<() => void>();
   private snapshot: DiagnosticJournalSnapshot | null = null;
+  private preview: DiagnosticJournalSnapshot['preview'];
+
+  recordPreviewCommit = (document: LocalDocument, duration: number) => {
+    this.preview = { document, duration };
+    this.publishChange();
+  };
   readonly diagnostics: ScopedDiagnostic[] = [];
   readonly events: ScopedTraceEvent[] = [];
 
@@ -136,7 +143,7 @@ export class DiagnosticJournal {
   };
 
   getSnapshot = (): DiagnosticJournalSnapshot => {
-    return this.snapshot ??= { diagnostics: [...this.diagnostics], events: [...this.events] };
+    return this.snapshot ??= { preview: this.preview, diagnostics: [...this.diagnostics], events: [...this.events] };
   };
 
   /** Mark the generation that new compile events belong to. */

@@ -48,7 +48,7 @@ export interface DeveloperToolsCopy {
     export: { title: string; open: string; markdown: string };
     document: { title: string; import: string; saveCopy: string; restoreExample: string; runAgain: string };
     extensions: { title: string; loaded: string };
-    runtime: { title: string; engine: string; editor: string; document: string; mode: string; duration: string; diagnostics: string; documents: string; folders: string; trash: string };
+    runtime: { title: string; engine: string; editor: string; document: string; mode: string; duration: string; roundTrip: string; preview: string; cached: string; diagnostics: string; documents: string; folders: string; trash: string };
     trace: { title: string; empty: string; copy: string; failure: string; scope: string; scopeHint: string; history: string };
     api: { title: string; copyImport: (name: string, packageName: string) => string; expandGroup: (name: string) => string; collapseGroup: (name: string) => string };
   };
@@ -108,6 +108,9 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
         document: 'Active document',
         mode: 'Compile mode',
         duration: 'Last compile',
+        roundTrip: 'Last Worker round trip',
+        preview: 'First preview commit',
+        cached: 'Cached',
         diagnostics: 'Diagnostics',
         documents: 'Documents',
         folders: 'Folders',
@@ -183,6 +186,9 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
         document: '当前文档',
         mode: '编译模式',
         duration: '最近编译',
+        roundTrip: '上次 Worker 往返',
+        preview: '预览首次提交',
+        cached: '已复用',
         diagnostics: '诊断',
         documents: '文档',
         folders: '文件夹',
@@ -243,6 +249,9 @@ export interface DeveloperToolsProps {
   trashCount: number;
   diagnosticsCount: number;
   compileDuration: number;
+  roundTripMs?: number;
+  cached: boolean;
+  previewDocument: engineApi.LocalDocument | null;
   compileMode: string;
   extensions: readonly { id: string; title: string }[];
   /** Identity of the document source the report is generated for. */
@@ -518,8 +527,12 @@ export function DeveloperTools(props: DeveloperToolsProps) {
             <div><span>{copy.cards.runtime.engine}</span><code>{engineManifest.version}</code></div>
             <div><span>{copy.cards.runtime.editor}</span><code>{editorManifest.version}</code></div>
             <div><span>{copy.cards.runtime.document}</span><code>{props.activeName}</code></div>
-            <div><span>{copy.cards.runtime.mode}</span><code>{props.compileMode}</code></div>
+            <div><span>{copy.cards.runtime.mode}</span><code>{props.cached ? copy.cards.runtime.cached + ' · ' : ''}{props.compileMode}</code></div>
             <div><span>{copy.cards.runtime.duration}</span><code>{props.compileDuration} ms</code></div>
+            {props.roundTripMs !== undefined && <div><span>{copy.cards.runtime.roundTrip}</span><code>{props.roundTripMs} ms</code></div>}
+            {observations.preview?.document === props.previewDocument && <div>
+              <span>{copy.cards.runtime.preview}</span><code>{observations.preview.duration} ms</code>
+            </div>}
             <div><span>{copy.cards.runtime.diagnostics}</span><code>{props.diagnosticsCount}</code></div>
             <div><span>{copy.cards.runtime.documents}</span><code>{props.documentCount}</code></div>
             <div><span>{copy.cards.runtime.folders}</span><code>{props.folderCount}</code></div>
