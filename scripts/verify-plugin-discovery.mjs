@@ -44,10 +44,17 @@ async function inspect(page, tag) {
     await slider.press('ArrowRight');
     await expect(slider).not.toHaveAttribute('aria-valuenow', before);
   } else {
-    const board = doc.locator('[data-' + tag + '-board]').first();
+    const game = doc.locator('[data-' + tag + ']').first();
+    const board = game.locator('[data-' + tag + '-board]');
     await expect(board).toBeVisible();
+    const moves = tag === 'tetris' ? 'data-tetris-moves' : 'data-moves';
+    await expect(game).toHaveAttribute(moves, /^\d+$/);
+    const before = Number(await game.getAttribute(moves));
     await board.focus();
-    await board.press('ArrowLeft');
+    // A single direction can be a legal no-op for the initial 2048 tiles.
+    const keys = tag === 'tetris' ? ['Space'] : ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'];
+    for (const key of keys) await board.press(key);
+    await expect.poll(async () => Number(await game.getAttribute(moves))).toBeGreaterThan(before);
   }
 }
 
@@ -95,6 +102,8 @@ async function inspectUI(browser, base, width) {
     const install = await active.locator('[data-plugin-install]').textContent();
     const code = await active.locator('[data-plugin-code]').textContent();
     if (language === 'en') examples.set(tag, { code, install });
+    await active.getByRole('button', { name: language === 'en' ? 'Copy install command' : '复制安装命令' }).click();
+    assert.equal(await page.evaluate(() => window.copiedPluginCode), install);
     await active.locator('[data-plugin-copy]').click();
     assert.equal(await page.evaluate(() => window.copiedPluginCode), code);
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1
@@ -153,6 +162,16 @@ async function verifyConsumer(browser, tag, { code, install }) {
   const result = npm(root, ['install', '--strict-peer-deps', ...args]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(npm(root, ['ls', '--all']).status, 0);
+  const lock = readFileSync(join(root, 'package-lock.json'));
+  check.lockSha256 = createHash('sha256').update(lock).digest('hex');
+  const { packages } = JSON.parse(lock);
+  check.installed = Object.fromEntries(Object.entries(packages)
+    .filter(([key]) => /^node_modules\/(?:react(?:-dom)?|reactive-md(?:-[a-z0-9-]+)?)$/.test(key))
+    .map(([key, pkg]) => [key.slice('node_modules/'.length), pkg.version]));
+  for (const file of libraries) {
+    const row = Object.values(packages).find(pkg => pkg.resolved === 'file:' + file.slice(2));
+    assert.equal(row?.integrity, 'sha512-' + createHash('sha512').update(readFileSync(join(root, file))).digest('base64'));
+  }
   writeFileSync(join(root, 'index.html'), '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module" src="/main.jsx"></script>');
   writeFileSync(join(root, 'App.jsx'), code);
   writeFileSync(join(root, 'main.jsx'), "import React from 'react'; import { createRoot } from 'react-dom/client';"
