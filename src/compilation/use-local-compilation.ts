@@ -120,7 +120,6 @@ export function useLocalCompilation({
     && entry.request.source === source
     && (entry.outcome.result.ok || previousScope === scope && entry.request.revision === sourceRevision);
   const outcome = matches ? entry.outcome : null;
-  const [schedulerPending, setSchedulerPending] = useState(false);
   const [transport, setTransport] = useState<CompileTransport>({
     mode: 'worker',
     failure: null,
@@ -143,7 +142,6 @@ export function useLocalCompilation({
   // A route change pauses dispatch. Keep the Worker and its edit baseline
   // alive until the backend changes or the app unmounts.
   useLayoutEffect(() => {
-    setSchedulerPending(false);
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     const scheduler = new LocalCompileScheduler({
       backend,
@@ -174,7 +172,6 @@ export function useLocalCompilation({
           return mostRecent(entries, { request, outcome, preview });
         });
       },
-      onPendingChange: setSchedulerPending,
       onModeChange: (mode, detail) => setTransport({ mode, failure: detail ?? null }),
     });
     schedulerRef.current = scheduler;
@@ -233,7 +230,9 @@ export function useLocalCompilation({
     precompiled: outcome?.metrics?.worker?.precompiledMs !== undefined,
     fallbackReason: work?.fallbackReason,
     previewDocument,
-    pending: active && (schedulerPending || outcome === null),
+    // A missing exact result already makes the first render pending. Mirroring
+    // the scheduler flag in layout would commit the whole editor a second time.
+    pending: active && outcome === null,
     ...transport,
   };
 }
