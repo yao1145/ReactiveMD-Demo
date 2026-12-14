@@ -70,12 +70,14 @@ export function installProbe({ diagnostic }) {
         if (!row) return;
         row.calls++;
         const nodes = reply.patch?.document.nodes;
+        const prose = reply.patch?.document.prose;
         Object.assign(row, { sent: request.sent, received, sentEpoch: performance.timeOrigin + request.sent,
           receivedEpoch: performance.timeOrigin + received, rtt: request.rtt, compile: reply.metrics?.compileMs,
           analysisMs: reply.metrics?.analysisMs, patchEncodeMs: reply.metrics?.patchEncodeMs,
           backend: reply.metrics?.backend, route: reply.metrics?.route, fallbackReason: reply.metrics?.fallbackReason,
-          wire: reply.patch ? 'patch' : 'full', shifted: nodes?.filter(n => n.subtree).length,
-          records: nodes?.length, removed: reply.patch?.document.removed?.length, revision: reply.revision,
+          wire: reply.patch ? 'patch' : 'full', compactProse: Boolean(prose),
+          shifted: prose ? prose.ids.length - 1 : nodes?.filter(n => n.subtree).length,
+          records: prose ? 1 : nodes?.length, removed: reply.patch?.document.removed?.length, revision: reply.revision,
           documentId: request.documentId, sourceRevision: reply.sourceRevision, requestId: request.id,
           traceId: request.traceId, purpose, analysis: request.analysis });
         if (diagnostic) {
