@@ -19,8 +19,8 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.11.0-338716b2661a.tgz` | `reactive-md` | `0.11.0` |
-| `reactive-md-editor-0.4.0-bf0307b7ee15.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-0.11.0-ef39967c6246.tgz` | `reactive-md` | `0.11.0` |
+| `reactive-md-editor-0.4.0-d523d4b10bdf.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-discount-selector-0.1.0-91aaf97df878.tgz` | `reactive-md-discount-selector` | `0.1.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
 | `reactive-md-tetris-package-0.1.1-e96842c6fc27.tgz` | `reactive-md-tetris-package` | `0.1.1` |
@@ -30,8 +30,8 @@ Filenames include a SHA256 prefix; `package-lock.json` records the full npm inte
 
 The following SHA-256 digests identify the active workspace candidates. Local builds can differ from npm releases with the same version number. The lockfile records npm SHA-512 integrity values.
 
-- reactive-md@0.11.0: `338716b2661ade9f5bb1d2a84ca3ac9087112bf40ff566b8b105a83be6d70043`
-- reactive-md-editor@0.4.0: `bf0307b7ee152f69ca8f8b1d996f92692d84b7e44050e844f7714275476d9723`
+- reactive-md@0.11.0: `ef39967c6246c23787b7c81625fa66147450e2095518fc99726080b100663b6d`
+- reactive-md-editor@0.4.0: `d523d4b10bdfb4812d46fe09e5eb856936c492d000a23cc1300f313ea940a257`
 - reactive-md-discount-selector@0.1.0: `91aaf97df8788b438d700380fda45c6eeec783186da5ebee1815666683f7ec9f`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
 - reactive-md-tetris-package@0.1.1: `e96842c6fc27ec025588ad5f76806c0801f95c631a2bb1cb2da54cc7ac6072ea`
