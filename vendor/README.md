@@ -19,7 +19,7 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 
 | File | Package | Version |
 | --- | --- | --- |
-| `reactive-md-0.11.0-b23961223b4b.tgz` | `reactive-md` | `0.11.0` |
+| `reactive-md-0.11.1-b23961223b4b.tgz` | `reactive-md` | `0.11.1` |
 | `reactive-md-editor-0.4.0-81abcb62205c.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-discount-selector-0.1.0-91aaf97df878.tgz` | `reactive-md-discount-selector` | `0.1.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
@@ -30,7 +30,7 @@ Filenames include a SHA256 prefix; `package-lock.json` records the full npm inte
 
 The following SHA-256 digests identify the active workspace candidates. Local builds can differ from npm releases with the same version number. The lockfile records npm SHA-512 integrity values.
 
-- reactive-md@0.11.0: `b23961223b4b154ed620a6c8254c1fa099f60ec253bea3a612eaaab240b915e9`
+- reactive-md@0.11.1: `b23961223b4b154ed620a6c8254c1fa099f60ec253bea3a612eaaab240b915e9`
 - reactive-md-editor@0.4.0: `81abcb62205cd643633fd3820fade75b2ad6a93ca099fba3c8b0f330ec5fb3fd`
 - reactive-md-discount-selector@0.1.0: `91aaf97df8788b438d700380fda45c6eeec783186da5ebee1815666683f7ec9f`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
@@ -39,11 +39,11 @@ The following SHA-256 digests identify the active workspace candidates. Local bu
 
 ## Installed fixture coverage
 
-- `tests/installed-tetris.test.ts` resolves `reactive-md-tetris-package/react` from `node_modules` and checks the built entry, declarations, license, notices and CSS. It also checks the `0.11.0` peer range, the absence of `src/`, and the lockfile integrity against the tarball bytes.
+- `tests/installed-tetris.test.ts` resolves `reactive-md-tetris-package/react` from `node_modules` and checks the built entry, declarations, license, notices and CSS. It also checks the `0.11.1` peer range, the absence of `src/`, and the lockfile integrity against the tarball bytes.
 - `tests/extension-host.test.tsx` composes the installed Tetris package into a React host and renders static SSR markup.
 - `tests/directory-discovery.test.ts` re-exports the installed Tetris and 2048 entries from a temporary `plugin/` directory and builds a theme from the installed theme CSS. It then checks the virtual host, the offline bundle and the absence of a registration module.
 
-The selector and the three private fixtures come from the engine's `examples/`. Their exact engine peer is `0.11.0`. Install with `npm ci --strict-peer-deps`. `tests/installed-candidates.test.ts` verifies all six archives, both inventory translations, the lock, the installed tree and the Editor’s engine pin.
+The selector and the three private fixtures come from the engine's `examples/`. Their exact engine peer is `0.11.1`. Install with `npm ci --strict-peer-deps`. `tests/installed-candidates.test.ts` verifies all six archives, both inventory translations, the lock, the installed tree and the Editor’s engine pin.
 
 ## Update a tarball
 

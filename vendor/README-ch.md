@@ -19,7 +19,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.11.0-b23961223b4b.tgz` | `reactive-md` | `0.11.0` |
+| `reactive-md-0.11.1-b23961223b4b.tgz` | `reactive-md` | `0.11.1` |
 | `reactive-md-editor-0.4.0-81abcb62205c.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-discount-selector-0.1.0-91aaf97df878.tgz` | `reactive-md-discount-selector` | `0.1.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
@@ -30,7 +30,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 下列 SHA-256 对应当前工作区的候选包。即使版本相同，本地构建也可能与 npm 发布包不同。锁文件保存完整的 npm SHA-512。
 
-- reactive-md@0.11.0: `b23961223b4b154ed620a6c8254c1fa099f60ec253bea3a612eaaab240b915e9`
+- reactive-md@0.11.1: `b23961223b4b154ed620a6c8254c1fa099f60ec253bea3a612eaaab240b915e9`
 - reactive-md-editor@0.4.0: `81abcb62205cd643633fd3820fade75b2ad6a93ca099fba3c8b0f330ec5fb3fd`
 - reactive-md-discount-selector@0.1.0: `91aaf97df8788b438d700380fda45c6eeec783186da5ebee1815666683f7ec9f`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
@@ -39,11 +39,11 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 ## 安装夹具的测试覆盖
 
-- `tests/installed-tetris.test.ts` 从 `node_modules` 解析 `reactive-md-tetris-package/react`，检查已构建入口、类型声明、许可证、notices 与 CSS，同时检查 `0.11.0` peer 范围、不含 `src/`，以及 lockfile integrity 与 tarball 字节一致。
+- `tests/installed-tetris.test.ts` 从 `node_modules` 解析 `reactive-md-tetris-package/react`，检查已构建入口、类型声明、许可证、notices 与 CSS，同时检查 `0.11.1` peer 范围、不含 `src/`，以及 lockfile integrity 与 tarball 字节一致。
 - `tests/extension-host.test.tsx` 将已安装的 Tetris 包组合进 React host，并渲染静态 SSR 标记。
 - `tests/directory-discovery.test.ts` 从临时 `plugin/` 目录再导出已安装的 Tetris 与 2048 入口，用已安装主题 CSS 构建主题，然后检查虚拟 host、离线 bundle，以及消费者无需注册模块。
 
-折扣选择器和三份私有夹具由引擎的 `examples/` 源码打包，精确声明 `reactive-md@0.11.0`。用 `npm ci --strict-peer-deps` 安装。`tests/installed-candidates.test.ts` 核对六个包的文件名、摘要、中英文清单、锁文件、安装树和 Editor 的引擎引用。
+折扣选择器和三份私有夹具由引擎的 `examples/` 源码打包，精确声明 `reactive-md@0.11.1`。用 `npm ci --strict-peer-deps` 安装。`tests/installed-candidates.test.ts` 核对六个包的文件名、摘要、中英文清单、锁文件、安装树和 Editor 的引擎引用。
 
 ## 更新 tarball
 
