@@ -1,5 +1,7 @@
 # Measuring Playground edits
 
+See the [December 14 baseline](p4-preview-baseline-en.md) and [delivery results](p4-preview-results-en.md) for the original benchmark, package-only control and combined application comparison.
+
 Use an otherwise idle machine with Node 22.12+ and Edge. Run `npm ci --strict-peer-deps` and `npm run build` separately for each production build. Check both tarball SRIs against the published versions, not just version strings. Retain independent installs, content-addressed vendor files and the same Demo source for package comparisons. Identify any intentional source changes separately.
 
 ## Frame latency

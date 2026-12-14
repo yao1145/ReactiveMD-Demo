@@ -96,7 +96,11 @@ export function dispatchRows(events, rows, goal) {
       result.interveningPaint = paints.some(e => sameThread(key, e) && e.ts >= row.trace.dom && e.ts < row.trace.paint);
       result.layoutsAfterDispatch = after.length;
       result.layoutMsAfterDispatch = layoutMs(after);
-      result.listenerToDom = round(row.fromWorker);
+      // The scored row also has a browser-clock DOM timestamp. The CDP mark
+      // and performance.now() may differ by two privacy-quantized samples;
+      // retain both but use one clock for adjacent offline phase boundaries.
+      result.listenerToDomByJs = round(row.fromWorker);
+      result.listenerToDom = round((row.trace.dom - listener) / 1000);
       result.domToPaint = round(row.domToPaint);
       result.paintToPresent = round(row.paintToPresent);
       result.presented = round(row.presented);

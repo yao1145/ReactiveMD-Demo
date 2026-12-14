@@ -1,5 +1,7 @@
 # Playground 连续编辑测量
 
+2026-12-14 [发布版基线](p4-preview-baseline-ch.md)与[整合候选实测](p4-preview-results-ch.md)分别保留原始基准、相同源码换包和整合应用三种口径。
+
 在独占的 Windows 机器上使用 Node 22.12+ 和 Edge。先在基线和候选目录分别执行 `npm ci --strict-peer-deps` 与 `npm run build`。核对两个 tarball 的锁文件 SRI 与 npm 对应版本的 SRI，不能只比较版本号。换包时改用内容摘要文件名，保留两份独立安装及相同 Demo 源码。在其他源码或配置有意变更时记录准确提交、改动和分组，不要归因为单一包。
 
 ## 帧呈现
