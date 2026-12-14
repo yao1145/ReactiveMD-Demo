@@ -20,6 +20,14 @@ node scripts/compare-preview.mjs --replay artifacts/p4-pairs
 
 `node scripts/verify-preview-inputs.mjs` 在 Chromium、Firefox 和 WebKit 验证段首、段中、段尾、块边界、表格分隔符、选区替换、实际撤销和错误恢复。三者都跑 Worker 与禁用 Worker/Wasm 两种配置。中文组合通过 Chromium CDP 驱动，保留每个事件的可信标志；不代表原生输入法、手机或 Safari。输入回归只报告可观察的 DOM 数据，不用 rAF 冒充逐键 Paint 或帧呈现。
 
+## 回包调度、绘制与真实帧
+
+通过 `node scripts/preview-dispatch.mjs artifacts/preview-timing.json artifacts/dispatch.json` 离线分析计分 trace。脚本检查压缩文件摘要和事件总数，使用 Chromium 的两组 `SchedulePostMessage` / `HandlePostMessage` 标识分别连接请求和回复，再用主线程、Worker 线程、文档修订号和监听器时间核对。匹配不到或不唯一的样本不填值。时间容差为 0.25 ms；跨线程记录偶尔重叠，保留带符号的微小负值并在 `overlaps` 单列。
+
+`workerToReply` 表示 Worker 开始处理消息至发出回复，包含解析、分析等步骤；`replyToDispatch` 包含跨线程投递和主线程任务调度，不直接等于 CPU 占用。按键后若有包含 Paint 的帧在回复处理前已经结束，则另存其帧 ID 和真实呈现时间。此处只描述已观测帧的先后关系，不能推出设备物理刷新极限。
+
+运行 `node scripts/verify-preview-emulation.mjs`，在独立的 Chromium 上下文中启用 390 × 844 触控视口和 4 倍 CPU 降速。脚本切换横竖视口、缩小可见区域、核对选区、组合输入和后续按键，再拖动滑块并检查联动值。切换标签不代表页面真的挂起；`lifecycleObserved: false` 表示没有观察到完整的冻结、恢复事件。缩小视口不等于弹出系统软键盘，以上结果均不计入 Safari 或移动真机验收。
+
 ## 本机交互记录
 
 仅手动启动：`node scripts/record-preview-session.mjs --interactive artifacts/session.json`。它打开一个临时浏览器，使用本地构建；只在新文件里记录按分钟汇总的输入、Worker、错误计数和堆采样，不保存按键内容、源码或文档名。关闭窗口可提前结束。时长达到两小时与实际活跃分钟分别记录，测试者仍需说明使用场景和实际设备。加 `--self-test` 代替 `--interactive` 可自动检查采集器，结果永远不计入人工使用。

@@ -20,6 +20,14 @@ Build with `VITE_PREVIEW_PROBE=1` and run with `PREVIEW_DIAGNOSTICS=1` for the s
 
 `node scripts/verify-preview-inputs.mjs` checks paragraph boundaries, table separators, selection replacement, keyboard undo, error recovery and the no-Worker/no-Wasm route in Chromium, Firefox and WebKit. Chromium CDP composition captures the trust flag of each event. It does not validate an OS input method, phone or native Safari. This correctness suite reports observable DOM timings, never rAF as Paint or presentation.
 
+## Reply scheduling, paint and actual presentation
+
+Run `node scripts/preview-dispatch.mjs artifacts/preview-timing.json artifacts/dispatch.json` on a scored trace. This offline pass checks the gzip digest and event count, joins Chromium’s own `SchedulePostMessage` / `HandlePostMessage` IDs in both directions, and checks the page and Worker threads against the recorded revision and listener time. Missing or ambiguous joins remain unscored. Cross-thread instrumentation can overlap: the 0.25 ms tolerance preserves small signed residuals and reports `overlaps`.
+
+`workerToReply` runs from Worker dispatch to posting the result, including compilation and analysis. `replyToDispatch` includes delivery and event-loop scheduling; it is not CPU usage. A frame that closed after the input but before reply dispatch can have its own Paint and later presentation. The report preserves its ID and actual display time. Observed frame order is not a hardware limit.
+
+`node scripts/verify-preview-emulation.mjs` runs the production app in an isolated Chromium context at 390 × 844 with touch and a 4× CPU slowdown. It resizes the viewport to exercise selection retention, sends CDP composition events followed by a trusted key, drags a slider and checks the dependent result. The report distinguishes a tab switch from observed freeze/resume events: `lifecycleObserved: false` leaves suspension unverified. A smaller viewport is not a native soft keyboard. No simulated result counts as Safari or device coverage.
+
 ## Local interaction record
 
 Manually run `node scripts/record-preview-session.mjs --interactive artifacts/session.json` for a temporary browser on the local build. The new file stores aggregate counts and minute heap samples only. It contains no input text, source or document names. Close the browser to end early. Duration and active minute intervals are separate: still describe the tester's actual use and device. Use `--self-test` in place of `--interactive` to exercise the recorder automatically. A self-test never counts as human-use evidence.
