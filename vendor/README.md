@@ -2,12 +2,13 @@
 
 **English** · [中文](README-ch.md)
 
-Every dependency the Demo installs from a tarball lives here. The engine and editor snapshots serve every build. The game and theme packages are compatibility fixtures that only the tests load.
+Every dependency the Demo installs from a tarball lives here. The engine and editor snapshots serve every build. The site loads the discount selector from the plugin directory. Only tests load the game and theme packages.
 
 | Tarball | Role | Loaded by |
 | --- | --- | --- |
 | `reactive-md-<version>-<hash>.tgz` | pinned engine package | `npm run dev`, `npm run build`, `npm test` |
 | `reactive-md-editor-<version>-<hash>.tgz` | pinned editor package | `npm run dev`, `npm run build`, `npm test` |
+| `reactive-md-discount-selector-<version>-<hash>.tgz` | discount selector preset | `plugin/discount-selector/index.ts` |
 | `reactive-md-tetris-package-<version>-<hash>.tgz` | compatibility fixture | `tests/installed-tetris.test.ts`, `tests/extension-host.test.tsx`, `tests/directory-discovery.test.ts` |
 | `reactive-md-game-2048-package-<version>-<hash>.tgz` | compatibility fixture | `tests/directory-discovery.test.ts` |
 | `reactive-md-sci-fi-theme-<version>-<hash>.tgz` | compatibility fixture | `tests/directory-discovery.test.ts` |
@@ -19,17 +20,19 @@ The site renders the local extension source in [plugin/](../plugin/README.md) an
 | File | Package | Version |
 | --- | --- | --- |
 | `reactive-md-0.11.0-338716b2661a.tgz` | `reactive-md` | `0.11.0` |
-| `reactive-md-editor-0.4.0-6a25ef77fb6f.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-editor-0.4.0-bf0307b7ee15.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-discount-selector-0.1.0-91aaf97df878.tgz` | `reactive-md-discount-selector` | `0.1.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
 | `reactive-md-tetris-package-0.1.1-e96842c6fc27.tgz` | `reactive-md-tetris-package` | `0.1.1` |
 | `reactive-md-game-2048-package-0.1.1-b7b5059ad208.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
 
 Filenames include a SHA256 prefix; `package-lock.json` records the full npm integrity value. Use the exact vendor filenames in `package.json` and update the lockfile whenever package contents change. Older builds are archived locally under `archive/`. That directory is git-ignored, so it is neither committed nor uploaded.
 
-The engine and fixtures were built from aa834dd, and editor 5cd22a4 pins the 0.11.0 engine and bundles it in its analysis Worker. These 0.11.0/0.4.0 release candidates use the following SHA-256 digests. The lockfile records npm SHA-512 integrity values.
+The following SHA-256 digests identify the active workspace candidates. Local builds can differ from npm releases with the same version number. The lockfile records npm SHA-512 integrity values.
 
 - reactive-md@0.11.0: `338716b2661ade9f5bb1d2a84ca3ac9087112bf40ff566b8b105a83be6d70043`
-- reactive-md-editor@0.4.0: `6a25ef77fb6f6a93fdf1368e4088c9754f36bc1d1b67e7aa20e9c9e050372fd0`
+- reactive-md-editor@0.4.0: `bf0307b7ee152f69ca8f8b1d996f92692d84b7e44050e844f7714275476d9723`
+- reactive-md-discount-selector@0.1.0: `91aaf97df8788b438d700380fda45c6eeec783186da5ebee1815666683f7ec9f`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
 - reactive-md-tetris-package@0.1.1: `e96842c6fc27ec025588ad5f76806c0801f95c631a2bb1cb2da54cc7ac6072ea`
 - reactive-md-sci-fi-theme@1.0.1: `25c2b951e2e28f7de65672901c7bd963f7a7bc8b9772c0811e856676255f3c98`
@@ -40,7 +43,7 @@ The engine and fixtures were built from aa834dd, and editor 5cd22a4 pins the 0.1
 - `tests/extension-host.test.tsx` composes the installed Tetris package into a React host and renders static SSR markup.
 - `tests/directory-discovery.test.ts` re-exports the installed Tetris and 2048 entries from a temporary `plugin/` directory and builds a theme from the installed theme CSS. It then checks the virtual host, the offline bundle and the absence of a registration module.
 
-All three private fixtures are built from the same engine commit’s `examples/` sources. Their exact engine peer is `0.11.0`. Install with `npm ci --strict-peer-deps`. `tests/installed-candidates.test.ts` verifies the five archives, locks and the Editor’s engine pin.
+The selector and the three private fixtures come from the engine's `examples/`. Their exact engine peer is `0.11.0`. Install with `npm ci --strict-peer-deps`. `tests/installed-candidates.test.ts` verifies all six archives, both inventory translations, the lock, the installed tree and the Editor’s engine pin.
 
 ## Update a tarball
 
