@@ -66,10 +66,18 @@ async function check(browser, browserName, width, compiler) {
     const selection = () => editor.evaluate(el=>window.rmdEditorProbe.selection(el));
     await locations.nth(1).click();
     await expect.poll(selection).toEqual({start:call,end:call+8});
+    const caretVisible = () => editor.evaluate(el=>{
+      const view=window.rmdEditorProbe.view(el);
+      const caret=view.coordsAtPos(view.state.selection.main.head);
+      const viewport=view.scrollDOM.getBoundingClientRect();
+      return !!caret && caret.top>=Math.max(0,viewport.top)-1 && caret.bottom<=Math.min(innerHeight,viewport.bottom)+1;
+    });
+    await expect.poll(caretVisible).toBe(true);
     await selectEditorRange(page,arg+1);
     const hint = page.locator('.rmd-function-signature');
     await expect(hint.locator('strong')).toHaveText('rate: number');
     await expect(hint).toContainText('Host function');
+    await expect(hint).toBeInViewport({ratio:0.99});
     const bounds = await hint.boundingBox();
     expect(bounds).toBeTruthy();
     expect(bounds.x).toBeGreaterThanOrEqual(-1);
@@ -84,6 +92,7 @@ async function check(browser, browserName, width, compiler) {
     const diagnostic = page.locator('[data-authoring-diagnostic="local.expression.expression-arity"] .authoring-location');
     await diagnostic.click();
     await expect.poll(selection).toEqual({start:arg-2,end:arg-1});
+    await expect.poll(caretVisible).toBe(true);
     await repair.click();
     await expect.poll(()=>readEditorSource(page)).toBe(source);
     await page.keyboard.press('ControlOrMeta+z');
