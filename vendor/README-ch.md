@@ -19,8 +19,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.11.0-ef39967c6246.tgz` | `reactive-md` | `0.11.0` |
-| `reactive-md-editor-0.4.0-d523d4b10bdf.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-0.11.0-f7c9ced030ed.tgz` | `reactive-md` | `0.11.0` |
+| `reactive-md-editor-0.4.0-bc634324e639.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-discount-selector-0.1.0-91aaf97df878.tgz` | `reactive-md-discount-selector` | `0.1.0` |
 | `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
 | `reactive-md-tetris-package-0.1.1-e96842c6fc27.tgz` | `reactive-md-tetris-package` | `0.1.1` |
@@ -30,8 +30,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 下列 SHA-256 对应当前工作区的候选包。即使版本相同，本地构建也可能与 npm 发布包不同。锁文件保存完整的 npm SHA-512。
 
-- reactive-md@0.11.0: `ef39967c6246c23787b7c81625fa66147450e2095518fc99726080b100663b6d`
-- reactive-md-editor@0.4.0: `d523d4b10bdfb4812d46fe09e5eb856936c492d000a23cc1300f313ea940a257`
+- reactive-md@0.11.0: `f7c9ced030edda80e9d26028cd32ce44322648d68d7a916fe6d99849d811cfd7`
+- reactive-md-editor@0.4.0: `bc634324e639ced1bf6a862d37151195aec5954f1fefd683550113eae695a1b2`
 - reactive-md-discount-selector@0.1.0: `91aaf97df8788b438d700380fda45c6eeec783186da5ebee1815666683f7ec9f`
 - reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
 - reactive-md-tetris-package@0.1.1: `e96842c6fc27ec025588ad5f76806c0801f95c631a2bb1cb2da54cc7ac6072ea`
