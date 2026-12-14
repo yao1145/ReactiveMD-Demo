@@ -6,6 +6,21 @@ This page covers the Demo repository side: put a component and a theme into loca
 
 The Demo Vite config already enables `reactiveMd()`. Runtime components come from `plugin/`, themes from `theme/`. You do not edit `vite.config.ts`, and a component that uses existing dependencies needs no reinstall.
 
+## Try a plugin, then take it to your project
+
+Open **Plugin library** in the sidebar. Filter by state, binding, keyboard, theme or offline capability. **Open example** loads the source into the Playground. In the discount selector, choose 20% to change the total from 170 to 160. Choose **Compare · 15%** to return to 170. The binding owns the active discount and the component owns the comparison history. The Demo's extra game saves are not part of the sample packages.
+
+Make a `vendor/` directory in your Vite + React project. Copy the archives listed in the install command from an authorized checkout of the matching Demo revision. Run the copied command and paste **Copy App.jsx** into your project. The examples are local packages, not registry releases or downloads from the Demo website. For a missing module, check the filenames and package entry. For `ERESOLVE`, match the engine and React peers shown on the card rather than disabling peer checks.
+
+Rendering flags come from component and theme declarations. Installed packages and the lockfile supply versions and integrity metadata. From the Demo root, run the commands below. The last command opens the production build in Chromium in English at desktop width and Chinese at narrow width. It copies, installs, builds and exercises each example separately in a new project. Append `discount-selector` to check just one.
+
+```sh
+npm ci --strict-peer-deps
+npm test -- tests/plugin-catalog.test.tsx
+npm run build
+node scripts/verify-plugin-discovery.mjs
+```
+
 ## 1. Add a component
 
 Create `plugin/<name>/` with an `index.ts` entry (`index.tsx`, `index.js`, `index.jsx`, `index.mts` and `index.mjs` are also accepted; only one entry per directory). The entry default-exports the component package:
