@@ -163,6 +163,9 @@ export function useLocalCompilation({
           || request.scope.documentKey !== outcome.documentId || request.source !== outcome.source) {
           return;
         }
+        if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
+          window.__rmdPreviewProbe?.('accepted', request.source, outcome.metrics);
+        }
         setRecent(entries => {
           const last = entries.find(item => item.request.scope.documentKey === request.scope.documentKey);
           const compatible = last?.request.scope.previewKey === request.scope.previewKey
