@@ -28,6 +28,10 @@ Run `node scripts/preview-dispatch.mjs artifacts/preview-timing.json artifacts/d
 
 `node scripts/verify-preview-emulation.mjs` runs the production app in an isolated Chromium context at 390 × 844 with touch and a 4× CPU slowdown. It resizes the viewport to exercise selection retention, sends CDP composition events followed by a trusted key, drags a slider and checks the dependent result. The report distinguishes a tab switch from observed freeze/resume events: `lifecycleObserved: false` leaves suspension unverified. A smaller viewport is not a native soft keyboard. No simulated result counts as Safari or device coverage.
 
+To verify an actual browser freeze and resume, rerun with `PLAYWRIGHT_CHANNEL=msedge`, `PREVIEW_BFCACHE=1` and a separate report path. The isolated browser allows its back/forward cache for two local pages. The check requires the same document instance, ordered persisted `pagehide`, `freeze`, `resume` and persisted `pageshow`, then a fresh key, Worker response and updated dependent value. A reload does not count. This is not evidence of an OS-level phone suspension.
+
+The script records per-target `touchstart`, `touchend`, `click` and trust flags. If the first post-drag tap produces no click, one diagnostic retry checks recovery without converting the first miss to a pass. A delivered click that fails to switch the view is not retried.
+
 ## Local interaction record
 
 Manually run `node scripts/record-preview-session.mjs --interactive artifacts/session.json` for a temporary browser on the local build. The new file stores aggregate counts and minute heap samples only. It contains no input text, source or document names. Close the browser to end early. Duration and active minute intervals are separate: still describe the tester's actual use and device. Use `--self-test` in place of `--interactive` to exercise the recorder automatically. A self-test never counts as human-use evidence.

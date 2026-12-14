@@ -10,8 +10,13 @@ import { productionBuild, sha } from './preview-evidence.mjs';
 const dist = resolve(process.env.PREVIEW_DIST || 'dist');
 const output = process.env.PREVIEW_REPORT || 'artifacts/preview-mobile-emulation.json';
 const portrait = { width: 390, height: 844 };
-const browser = await chromium.launch({ headless: true });
-const report = { evidence: 'Chromium desktop CDP emulation: not hardware, Safari, OS input or a physical keyboard',
+const restoreHistory = process.env.PREVIEW_BFCACHE === '1';
+const browser = await chromium.launch({
+  headless: true,
+  ...(restoreHistory ? { ignoreDefaultArgs: ['--disable-back-forward-cache'] } : {}),
+  ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+});
+const report = { restoreHistory, evidence: 'Chromium desktop CDP emulation: not hardware, Safari, OS input or a physical keyboard',
   build: productionBuild(dist, false), browser: browser.version(), cpuRate: 4, viewport: portrait, dpr: 2, errors: [], steps: [] };
 mkdirSync(dirname(output), { recursive: true });
 try {
@@ -24,6 +29,10 @@ try {
   page.on('pageerror', error => report.errors.push(error.message));
   await page.addInitScript(() => {
     window.mobileCheck = { states: [], touches: [], composition: [], workers: [] };
+    window.mobileCheck.instance = crypto.randomUUID();
+    for (const name of ['pageshow', 'pagehide']) {
+      window.addEventListener(name, e => window.mobileCheck.states.push([name, e.persisted]));
+    }
     for (const event of ['visibilitychange', 'freeze', 'resume']) document.addEventListener(event, () => {
       window.mobileCheck.states.push([event, document.visibilityState]);
     });
@@ -58,12 +67,31 @@ try {
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     assert.ok(await button.evaluate((button, [x, y]) => button.contains(document.elementFromPoint(x, y)), [x, y]));
-    // A zero-duration synthesized tap just after a drag can have no click.
-    // Use a press/release across multiple frames and require the real control to respond.
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    await page.waitForTimeout(80);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForFunction(value => document.querySelector('.mobile-view-switch [aria-pressed="true"]')?.textContent === value, name);
+    // Headless Chromium can deliver touchstart/end after a drag without
+    // synthesizing a click. Preserve that as a separate missed activation,
+    // not an app success. Never retry if a click actually reached the app.
+    for (let attempt = 1; attempt <= 2; ++attempt) {
+      await button.evaluate(el => {
+        const events = window.mobileCheck.activation = [];
+        const note = event => events.push({ type: event.type, trusted: event.isTrusted });
+        for (const event of ['touchstart', 'touchend', 'click']) el.addEventListener(event, note, { once: true });
+      });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(80);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      const switched = await page.waitForFunction(value =>
+        document.querySelector('.mobile-view-switch [aria-pressed="true"]')?.textContent === value, name,
+      { timeout: 2200 }).then(() => true, error => {
+        if (error.name !== 'TimeoutError') throw error;
+        return false;
+      });
+      const events = await page.evaluate(() => window.mobileCheck.activation);
+      (report.taps ??= []).push({ name, attempt, switched, events });
+      if (switched) return;
+      assert.ok(!events.some(event => event.type === 'click'), 'Click reached the app but failed to switch views');
+      assert.ok(events.some(event => event.type === 'touchend' && event.trusted), 'Touch did not reach the control');
+    }
+    throw Error('No activation after two trusted taps');
   };
   await view('Edit');
   await page.locator('#source-editor').waitFor({ state: 'visible' });
@@ -123,32 +151,66 @@ try {
   report.slider = { before: 2, after: changed };
   await settled('Current ' + changed * 2 + '.');
   report.steps.push('trusted touch drag updates dependent value');
-  // Playwright emulates document focus by default; let Chromium hide this
-  // tab before a lifecycle freeze. The second tab belongs to our test only.
-  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
-  const other = await context.newPage();
-  await other.bringToFront();
-  report.beforeFreeze = await page.evaluate(() => [document.visibilityState, window.mobileCheck.states]);
-  await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
-  await cdp.send('Page.setWebLifecycleState', { state: 'active' });
-  await page.bringToFront();
-  await other.close();
-  report.afterFreeze = await page.evaluate(() => [document.visibilityState, window.mobileCheck.states]);
-  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  report.lifecycleObserved = ['freeze','resume'].every(event => report.afterFreeze[1].some(([name]) => event === name));
+  if (restoreHistory) {
+    // BFCache uses a real browser freeze on a fully local navigation. A reload
+    // or a new document with similar content must not pass as a restored tab.
+    report.previous = await page.evaluate(() => window.mobileCheck.instance);
+    await page.route(origin + '/__test__', route => route.fulfill({
+      contentType: 'text/html', body: '<html lang="en"><body>History restoration probe</body></html>',
+    }));
+    await page.goto(origin + '/__test__');
+    await page.goBack({ waitUntil: 'commit' });
+    report.restored = await page.evaluate(() => [window.mobileCheck.instance, window.mobileCheck.states]);
+    assert.equal(report.previous, report.restored[0], 'Different document instance; BFCache was not used');
+    const states = report.restored[1];
+    const hidden = states.findIndex(([event, persisted]) => event === 'pagehide' && persisted);
+    const freeze = states.findIndex(([event]) => event === 'freeze');
+    const resume = states.findIndex(([event]) => event === 'resume');
+    const shown = states.findIndex(([event, persisted]) => event === 'pageshow' && persisted);
+    report.lifecycleObserved = hidden >= 0 && hidden < freeze && freeze < resume && resume < shown;
+    assert.ok(report.lifecycleObserved, 'Expected persisted pagehide, freeze/resume and persisted pageshow');
+  } else {
+    // Playwright emulates document focus by default; let Chromium hide this
+    // tab before a lifecycle freeze. The second tab belongs to our test only.
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+    const other = await context.newPage();
+    await other.bringToFront();
+    // Visibility changes are queued, not synchronous with bringToFront.
+    await page.waitForFunction(() => document.visibilityState === 'hidden', undefined,
+      { polling: 40, timeout: 1500 }).catch(error => { if (error.name !== 'TimeoutError') throw error; });
+    report.beforeFreeze = await page.evaluate(() => [document.visibilityState, window.mobileCheck.states]);
+    await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+    await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+    await page.bringToFront();
+    await other.close();
+    report.afterFreeze = await page.evaluate(() => [document.visibilityState, window.mobileCheck.states]);
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    report.lifecycleObserved = ['freeze','resume'].every(event => report.afterFreeze[1].some(([name]) => event === name));
+  }
   assert.equal(await number(), changed);
   await view('Edit');
   await page.locator('#source-editor').waitFor({ state: 'visible' });
   assert.equal(await readEditorSource(page), final);
-  report.steps.push(report.lifecycleObserved ? 'CDP freeze/resume retains controls and source'
+  report.steps.push(report.lifecycleObserved ? 'browser freeze/resume retains controls and source'
     : 'state retained after tab switch; Chromium did not expose both lifecycle events');
+  if (restoreHistory) {
+    const count = await page.evaluate(() => window.mobileCheck.workers.length);
+    await page.locator('#source-editor').press('Control+End');
+    await page.keyboard.press('a');
+    await settled('Current ' + changed * 2 + '.a');
+    assert.equal(await readEditorSource(page), final + 'a');
+    assert.ok(await page.evaluate(() => window.mobileCheck.workers.length) > count);
+    report.steps.push('fresh Worker result and updated dependency after history restore');
+  }
   report.input = await page.evaluate(() => window.mobileCheck);
   assert.ok(report.input.workers.some(x => x.backend === 'v3'));
   assert.ok(report.input.touches.some(([type, trusted]) => type === 'touchmove' && trusted));
   assert.ok(report.input.composition.some(([type, text]) => type === 'compositionend' && text === '中文'));
   assert.deepEqual(report.errors, []);
-  report.source = sha(final);
-  report.passed = true;
+  report.source = sha(restoreHistory ? final + 'a' : final);
+  report.missedActivations = report.taps.filter(tap => !tap.switched).length;
+  report.passed = report.missedActivations === 0;
+  if (!report.passed) process.exitCode = 1;
   console.log(report.steps);
 } catch (error) {
   report.passed = false;

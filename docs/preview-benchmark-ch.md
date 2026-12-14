@@ -28,6 +28,10 @@ node scripts/compare-preview.mjs --replay artifacts/p4-pairs
 
 运行 `node scripts/verify-preview-emulation.mjs`，在独立的 Chromium 上下文中启用 390 × 844 触控视口和 4 倍 CPU 降速。脚本切换横竖视口、缩小可见区域、核对选区、组合输入和后续按键，再拖动滑块并检查联动值。切换标签不代表页面真的挂起；`lifecycleObserved: false` 表示没有观察到完整的冻结、恢复事件。缩小视口不等于弹出系统软键盘，以上结果均不计入 Safari 或移动真机验收。
 
+要单独确认浏览器冻结和恢复，可设置 `PLAYWRIGHT_CHANNEL=msedge`、`PREVIEW_BFCACHE=1`，以新报告路径再次运行该脚本。它暂时允许浏览器的前进后退缓存，在两个本地页面之间往返，核对同一页面实例按顺序收到持久化的 `pagehide`、`freeze`、`resume` 和持久化的 `pageshow`，再验证恢复后的实际按键、Worker 回包和联动数值。缓存未命中或页面重载不能算通过。这个实验仍不等同于手机操作系统切后台。
+
+脚本会把触控目标收到的 `touchstart`、`touchend`、`click` 和可信标记逐次保存。若拖动后的首个触控没有生成 `click`，可复点一次以确认页面能否恢复，但首个触控依旧计为失败；若 `click` 已到达却没有切换视图，则不重试。
+
 ## 本机交互记录
 
 仅手动启动：`node scripts/record-preview-session.mjs --interactive artifacts/session.json`。它打开一个临时浏览器，使用本地构建；只在新文件里记录按分钟汇总的输入、Worker、错误计数和堆采样，不保存按键内容、源码或文档名。关闭窗口可提前结束。时长达到两小时与实际活跃分钟分别记录，测试者仍需说明使用场景和实际设备。加 `--self-test` 代替 `--interactive` 可自动检查采集器，结果永远不计入人工使用。
