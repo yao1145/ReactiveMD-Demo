@@ -19,23 +19,23 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
-| `reactive-md-0.11.1-b23961223b4b.tgz` | `reactive-md` | `0.11.1` |
-| `reactive-md-editor-0.4.0-81abcb62205c.tgz` | `reactive-md-editor` | `0.4.0` |
-| `reactive-md-discount-selector-0.1.0-91aaf97df878.tgz` | `reactive-md-discount-selector` | `0.1.0` |
-| `reactive-md-sci-fi-theme-1.0.1-25c2b951e2e2.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
-| `reactive-md-tetris-package-0.1.1-e96842c6fc27.tgz` | `reactive-md-tetris-package` | `0.1.1` |
-| `reactive-md-game-2048-package-0.1.1-b7b5059ad208.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
+| `reactive-md-0.11.1-25985fef7fbf.tgz` | `reactive-md` | `0.11.1` |
+| `reactive-md-editor-0.4.0-88829f5578e8.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-discount-selector-0.1.0-2e425e75cf56.tgz` | `reactive-md-discount-selector` | `0.1.0` |
+| `reactive-md-sci-fi-theme-1.0.1-755cca125879.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
+| `reactive-md-tetris-package-0.1.1-ada27d69abad.tgz` | `reactive-md-tetris-package` | `0.1.1` |
+| `reactive-md-game-2048-package-0.1.1-4862834eac89.tgz` | `reactive-md-game-2048-package` | `0.1.1` |
 
 文件名包含 SHA256 前缀；`package-lock.json` 记录完整的 npm integrity 值。在 `package.json` 中使用确切的 vendor 文件名，包内容变化时同步更新 lockfile。旧构建归档在本地 `archive/`，该目录被 `.gitignore` 忽略，不会提交，也不会上传。
 
 下列 SHA-256 对应当前工作区的候选包。即使版本相同，本地构建也可能与 npm 发布包不同。锁文件保存完整的 npm SHA-512。
 
-- reactive-md@0.11.1: `b23961223b4b154ed620a6c8254c1fa099f60ec253bea3a612eaaab240b915e9`
-- reactive-md-editor@0.4.0: `81abcb62205cd643633fd3820fade75b2ad6a93ca099fba3c8b0f330ec5fb3fd`
-- reactive-md-discount-selector@0.1.0: `91aaf97df8788b438d700380fda45c6eeec783186da5ebee1815666683f7ec9f`
-- reactive-md-game-2048-package@0.1.1: `b7b5059ad208e9bb6e48856be7b67247033b8c486f5408d4c1c0fa0da4f622a3`
-- reactive-md-tetris-package@0.1.1: `e96842c6fc27ec025588ad5f76806c0801f95c631a2bb1cb2da54cc7ac6072ea`
-- reactive-md-sci-fi-theme@1.0.1: `25c2b951e2e28f7de65672901c7bd963f7a7bc8b9772c0811e856676255f3c98`
+- reactive-md@0.11.1: `25985fef7fbf6d270222b5b7a74cb87a85d449bae224119139f8fae9db5f893e`
+- reactive-md-editor@0.4.0: `88829f5578e86a084ee2c02e06d82888070a0492759fd9004a9f560b5c1e7983`
+- reactive-md-discount-selector@0.1.0: `2e425e75cf569e4649616454ee1ee841a13b97bd450322e40ac4d70687ae8304`
+- reactive-md-game-2048-package@0.1.1: `4862834eac8906339a0e7634504f64d34ecb02cce8cc4e4e3844a613a41f4514`
+- reactive-md-tetris-package@0.1.1: `ada27d69abadc37e93f05ec0897c58401f525e5d5c0a12c49ec33243b47f6787`
+- reactive-md-sci-fi-theme@1.0.1: `755cca12587994c7f0a8e1548189d592223f0238dc1748d1529618f37a8afed2`
 
 ## 安装夹具的测试覆盖
 
