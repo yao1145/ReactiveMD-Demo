@@ -2,6 +2,8 @@
 
 **The delivered build did not clear the end-to-end performance gates.** In three alternating pairs against the published baseline, ordinary and long-document presentation P95 measured 61.63 and 112.14 ms, or 67.95 and 106.67 ms during 125 ms bursts. Semantic, cross-block and table edits missed their targets too. The earlier single integrated run cleared those three targets; the paired delivery runs did not. Steady P95s generally increased for both builds in this window, with insufficient evidence to attribute differences to any single change or machine condition.
 
+A later [same-frame local compilation experiment and 51k update breakdown](p4-preview-local-en.md) is separate from these release scores. That route was rejected.
+
 Integrated Worker RTT P95 missed ordinary steady typing (23.10 ms) and cross-block edits (56.20 ms). Long typing (27.30), semantic (44.80), table (21.80) and ordinary/long bursts (15.90/25.10 ms) passed. Each build had 840 inputs: two coalesced before a send and three before DOM, leaving 838 sends and 835 independent presentations. All 1,676 request–reply pairs matched in both directions.
 
 Measured December 14, 2026 on Windows with headless Edge 135.0.3179.66 at 1440 × 920, en-US. All scored builds were production builds with application and Worker diagnostics disabled. CDP event replay matches the key timestamp, renderer process and thread, and actual animation-frame ID. Presentation means Chromium compositor feedback, not an external display measurement.
