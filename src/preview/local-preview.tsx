@@ -110,6 +110,9 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
     if (instance?.document !== document || instance.session !== session) return;
     notifyLocalRuntime(instance.runtime);
     // Runtime setup through the first React commit, excluding deferred roots and paint.
+    if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
+      window.__rmdPreviewProbe?.('committed', document.source, performance.now() - instance.started);
+    }
     onPreviewCommit?.(document, Math.round(performance.now() - instance.started));
   }, [instance, document, session, onPreviewCommit]);
 
