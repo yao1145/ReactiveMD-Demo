@@ -14,7 +14,8 @@ import type { LocalObserver } from 'reactive-md/observability';
 export type LocalCompiledDocument = Extract<LocalCompileResult, { ok: true }>['document'];
 
 export interface LocalCompilation {
-  analysis: {source:string;optionsKey:string;analysis:AuthorAnalysis}|null;
+  sourceRevision: number;
+  analysis: {source:string;optionsKey:string;analysis:AuthorAnalysis;documentKey:string;revision:number}|null;
   /** Compile result for the exact source and routing options in use, once it exists. */
   result: LocalCompileResult | null;
   duration: number;
@@ -40,6 +41,7 @@ interface CompilationScope {
 }
 
 interface CompilationRequest {
+  revision: number;
   active: boolean;
   scope: CompilationScope;
   source: string;
@@ -64,6 +66,7 @@ interface CompileTransport {
 }
 
 interface LocalCompilationOptions {
+  editSerial?: number;
   active: boolean;
   backend: CompilerBackend;
   documentKey: string;
@@ -75,6 +78,7 @@ interface LocalCompilationOptions {
 }
 
 export function useLocalCompilation({
+  editSerial,
   active,
   backend,
   documentKey,
@@ -96,9 +100,14 @@ export function useLocalCompilation({
     () => sourceReady ? { documentKey, previewKey, workerOptionsKey, backend } : null,
     [sourceReady, documentKey, previewKey, workerOptionsKey, backend],
   );
+  // One committed generation per source, including A→B→A within a React
+  // batch. Showing the editor for a diagnostic doesn't invalidate that jump.
+  const committedRevision = useRef(0);
+  const sourceRevision = useMemo(() => committedRevision.current + 1, [scope, source, editSerial]);
+  useLayoutEffect(() => { committedRevision.current = sourceRevision; }, [sourceRevision]);
   const request = useMemo<CompilationRequest | null>(
-    () => scope && source !== null ? { scope, source, includeAuthorAnalysis, active } : null,
-    [scope, source, includeAuthorAnalysis, active],
+    () => scope && source !== null ? { scope, source, includeAuthorAnalysis, active, revision: sourceRevision } : null,
+    [scope, source, includeAuthorAnalysis, active, sourceRevision],
   );
   const [recent, setRecent] = useState<PublishedCompilation[]>([]);
   const entry = recent.find(item => item.request.scope.documentKey === documentKey);
@@ -109,7 +118,7 @@ export function useLocalCompilation({
     && previousScope.workerOptionsKey === workerOptionsKey
     && entry.request.includeAuthorAnalysis === includeAuthorAnalysis
     && entry.request.source === source
-    && (entry.outcome.result.ok || previousScope === scope);
+    && (entry.outcome.result.ok || previousScope === scope && entry.request.revision === sourceRevision);
   const outcome = matches ? entry.outcome : null;
   const [schedulerPending, setSchedulerPending] = useState(false);
   const [transport, setTransport] = useState<CompileTransport>({
@@ -149,6 +158,7 @@ export function useLocalCompilation({
         const request = currentRequest.current;
         const scheduled = scheduledRequest.current;
         if (!request || !scheduled || request.scope !== scheduled.scope
+          || request.revision !== scheduled.revision
           || request.includeAuthorAnalysis !== scheduled.includeAuthorAnalysis
           || request.scope.documentKey !== outcome.documentId || request.source !== outcome.source) {
           return;
@@ -177,7 +187,7 @@ export function useLocalCompilation({
     if (!scheduler || !request?.active) return;
     if (matches) {
       // Undo can return to a published revision while a newer job is busy.
-      if (scheduledRequest.current && scheduledRequest.current.source !== request.source) {
+      if (scheduledRequest.current && scheduledRequest.current.revision !== request.revision) {
         scheduler.cancel();
         scheduledRequest.current = null;
       }
@@ -188,7 +198,10 @@ export function useLocalCompilation({
     }
     const previous = scheduledRequest.current;
     const analysisChanged = previous?.includeAuthorAnalysis !== request.includeAuthorAnalysis;
-    if (previous?.scope === request.scope && previous.source === request.source && !analysisChanged) return;
+    if (previous?.scope === request.scope && previous.source === request.source && !analysisChanged) {
+      if (previous.revision === request.revision) return;
+      scheduler.cancel();
+    }
     scheduledRequest.current = request;
     scheduler.schedule(request.source, options, editHint, undefined, {
       documentId: request.scope.documentKey,
@@ -205,7 +218,9 @@ export function useLocalCompilation({
     && previousScope.previewKey === previewKey ? entry?.preview ?? null : null;
   const work = outcome?.metrics?.worker ?? outcome?.metrics?.main;
   return {
-    analysis: includeAuthorAnalysis && source !== null && outcome?.analysis ? { source, optionsKey, analysis: outcome.analysis } : null,
+    sourceRevision,
+    analysis: includeAuthorAnalysis && source !== null && outcome?.analysis
+      ? { source, optionsKey, analysis: outcome.analysis, documentKey, revision: sourceRevision } : null,
     result: outcome?.result ?? null,
     duration: outcome?.duration ?? 0,
     cached: Boolean(matches && entry.request !== request),

@@ -1,4 +1,5 @@
 import { earlyExampleSource } from '../compilation/early-example';
+import { exampleDocumentFunctions } from '../compilation/document-functions';
 import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
 import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
@@ -281,25 +282,21 @@ export default function App() {
     scroller.scrollTop = saved.top;
     previewScroll.current = null;
   }, [documentKey, editorMounted, editorView, previewHost, sourceReady, view]);
-  const focusDiagnostic = useCallback((range: SourceRange, mode?: 'edit') => {
-    runInEditor(editor => {
-      if (currentDocumentKey.current === documentKey && editor.getSource() === source) editor.selectRange(range);
-    }, mode);
-  }, [documentKey, runInEditor, source]);
+  const [editSerial, setEditSerial] = useState(0);
+  const activeRevision = useRef(0);
   const mobileMenuRef = useRef<HTMLDivElement|null>(null);
   const imagePicker = useRef<HTMLInputElement>(null);
   const editHint=useRef<LocalCompileEditHint|undefined>(undefined);
   const onEditorTransaction=useCallback((transaction:EditorTransaction)=>{
+    // Invalidate queued navigation before React handles a batched edit/undo.
+    activeRevision.current = -1;
+    setEditSerial(serial => serial + 1);
     const changes=transaction.changes;
     if(!changes.length){editHint.current=undefined;return;}
     const from=changes[0].from,to=changes[changes.length-1].to;
     const end=transaction.source.length-(transaction.previousSource.length-to);
     editHint.current={baseSource:transaction.previousSource,edit:{from,to,insert:transaction.source.slice(from,end)}};
   },[]);
-  /** Preview clicks select the matching source range; only split view exposes it. */
-  const revealSource = useCallback((target: LocalSourceTarget) => {
-    focusDiagnostic(target.range);
-  }, [focusDiagnostic]);
   const imageKey = `${language}:${selectedExample}`;
   const documentImages = useDocumentImages(imageKey);
   const imageContext = useRef({ key: imageKey, assets: documentImages.assets, ready: documentImages.ready });
@@ -389,7 +386,11 @@ export default function App() {
 
   const { config: demoConfig, reactConfig } = getDemoHost(componentMode);
   const network = libraryMode === 'example' ? exampleNetwork(selectedExample) : undefined;
-  const compileOptions = useMemo(() => ({ ...toCompileOptions(htmlOptions), markdownBreaks, strict, config: demoConfig }), [htmlOptions, markdownBreaks, strict, demoConfig]);
+  const documentExpressions = exampleDocumentFunctions(libraryMode === 'example' ? selectedExample : undefined);
+  const compileOptions = useMemo(() => ({
+    ...toCompileOptions(htmlOptions), markdownBreaks, strict, config: demoConfig,
+    ...(documentExpressions ? { documentExpressions } : {}),
+  }), [htmlOptions, markdownBreaks, strict, demoConfig, documentExpressions]);
   // The engine's stable option signature names the compile configuration. The
   // options object itself never enters a scope, so observers and fresh objects
   // cannot split or merge generations by identity.
@@ -411,10 +412,12 @@ export default function App() {
     onDiagnostic: diagnostic => journal.recordCompileDiagnostic(diagnostic),
   }), [journal]);
   const recordObservation = useCallback((observation: ScopedObservation) => journal.record(observation), [journal]);
+  const editorDocumentKey = libraryMode === 'example' ? `${documentKey}:${language}` : documentKey;
   const compilation = useLocalCompilation({
     active: view === 'playground',
     backend,
-    documentKey: libraryMode === 'example' ? `${documentKey}:${language}` : documentKey,
+    documentKey: editorDocumentKey,
+    editSerial,
     source: activeSource,
     options: compileOptions,
     includeAuthorAnalysis: editorActivated,
@@ -422,6 +425,17 @@ export default function App() {
     observer,
   });
   const compiled = compilation.result;
+  const { sourceRevision } = compilation;
+  useLayoutEffect(() => { activeRevision.current = sourceRevision; }, [sourceRevision]);
+  const focusDiagnostic = useCallback((range: SourceRange, mode?: 'edit') => {
+    runInEditor(editor => {
+      if (activeRevision.current === sourceRevision && currentDocumentKey.current === documentKey
+        && editor.getSource() === source) editor.selectRange(range);
+    }, mode);
+  }, [documentKey, runInEditor, source, sourceRevision]);
+  const revealSource = useCallback((target: LocalSourceTarget) => {
+    focusDiagnostic(target.range);
+  }, [focusDiagnostic]);
   const exampleOptions = useMemo(() => localizedExamples(language), [language]);
   const activeDocumentCount = useMemo(() => activeDocuments(libraryState).length, [libraryState]);
   const trashItemCount = useMemo(() => {
@@ -1099,6 +1113,7 @@ export default function App() {
                 compileOptions={compileOptions}
                 ref={registerEditor}
                 analysis={compilation.analysis}
+                sourceRevision={sourceRevision}
                 onTransaction={onEditorTransaction}
                 id="source-editor"
                 value={source}
@@ -1107,7 +1122,7 @@ export default function App() {
                 theme={dark ? 'dark' : 'light'}
                 height={WORKBENCH_HEIGHT}
                 ariaLabel={copy.editor.sourceLabel}
-                documentKey={documentKey}
+                documentKey={editorDocumentKey}
                 diagnostics={currentDiagnostics}
                 document={compiled && compiled.ok ? compiled.document : null}
                 onExport={openExportDialog}

@@ -4,6 +4,8 @@ import {
   DEFAULT_EXAMPLE_ID, EXAMPLE_SECTIONS, EXAMPLES, exampleSource, localizedExample, localizedExamples,
 } from '../src/content/examples';
 import { host, examples as extensionExamples } from '../extensions';
+import { DISCOUNT_FUNCTIONS_EXAMPLE, exampleDocumentFunctions } from '../src/compilation/document-functions';
+import { analyzeLocalSource, localSignatureAt } from 'reactive-md/authoring';
 
 function loadExample(id: string, language: 'en' | 'zh') {
   const example = EXAMPLES.find((item) => item.id === id);
@@ -35,7 +37,7 @@ describe('playground local documents consumed through the public package', () =>
 
   for (const example of EXAMPLES) {
     it(`${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, async () => {
-      const result = compileLocal(await exampleSource(example, 'en'), { config: host.config });
+      const result = compileLocal(await exampleSource(example, 'en'), { config: host.config, documentExpressions: exampleDocumentFunctions(example.id) });
       if (example.id === 'diagnostics') {
         expect(result.ok).toBe(false);
         expect(result.diagnostics.length).toBeGreaterThanOrEqual(8);
@@ -121,7 +123,7 @@ describe('localized playground examples', () => {
 
   for (const example of EXAMPLES) {
     it(`zh ${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, async () => {
-      const result = compileLocal(await exampleSource(example, 'zh'), { config: host.config });
+      const result = compileLocal(await exampleSource(example, 'zh'), { config: host.config, documentExpressions: exampleDocumentFunctions(example.id) });
       if (example.id === 'diagnostics') {
         expect(result.ok).toBe(false);
         if (result.ok) return;
@@ -145,6 +147,27 @@ describe('localized playground examples', () => {
 });
 
 describe.each(['en', 'zh'] as const)('%s author capability examples', language => {
+  it('scopes signatures and live discount totals to the approved example in both backends', async () => {
+    const source = await loadExample(DISCOUNT_FUNCTIONS_EXAMPLE, language);
+    expect(exampleDocumentFunctions('welcome')).toBeUndefined();
+    expect(exampleDocumentFunctions(undefined)).toBeUndefined();
+    expect(compileLocal(source, { config: host.config }).ok).toBe(false);
+    const options = { config: host.config, documentExpressions: exampleDocumentFunctions(DISCOUNT_FUNCTIONS_EXAMPLE) };
+    const analysis = analyzeLocalSource(source, options);
+    expect(analysis.functions?.[0].calls).toHaveLength(2);
+    expect(localSignatureAt(analysis, source.indexOf('rate)'))?.activeParameter).toBe(1);
+    for (const backend of ['v2', 'v3'] as const) {
+      const result = compileLocal(source, options, { backend });
+      if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+      const runtime = createLocalRuntime(result.document);
+      try {
+        expect(runtime.evaluate('total')).toBe(170);
+        expect(runtime.setParameter('rate', 20)).toEqual([]);
+        expect(runtime.evaluate('total')).toBe(160);
+      } finally { runtime.dispose(); }
+    }
+  });
+
   async function compileExample(id: string, options?: Parameters<typeof compileLocal>[1]) {
     const result = compileLocal(await loadExample(id, language), { ...options, config: host.config });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
