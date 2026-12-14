@@ -389,7 +389,7 @@ export default function App() {
   const documentExpressions = exampleDocumentFunctions(libraryMode === 'example' ? selectedExample : undefined);
   const compileOptions = useMemo(() => ({
     ...toCompileOptions(htmlOptions), markdownBreaks, strict, config: demoConfig,
-    ...(documentExpressions ? { documentExpressions } : {}),
+    ...(documentExpressions ? { documentExpressionsV2: documentExpressions } : {}),
   }), [htmlOptions, markdownBreaks, strict, demoConfig, documentExpressions]);
   // The engine's stable option signature names the compile configuration. The
   // options object itself never enters a scope, so observers and fresh objects

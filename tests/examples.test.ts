@@ -37,7 +37,7 @@ describe('playground local documents consumed through the public package', () =>
 
   for (const example of EXAMPLES) {
     it(`${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, async () => {
-      const result = compileLocal(await exampleSource(example, 'en'), { config: host.config, documentExpressions: exampleDocumentFunctions(example.id) });
+      const result = compileLocal(await exampleSource(example, 'en'), { config: host.config, documentExpressionsV2: exampleDocumentFunctions(example.id) });
       if (example.id === 'diagnostics') {
         expect(result.ok).toBe(false);
         expect(result.diagnostics.length).toBeGreaterThanOrEqual(8);
@@ -123,7 +123,7 @@ describe('localized playground examples', () => {
 
   for (const example of EXAMPLES) {
     it(`zh ${example.id}: ${example.id === 'diagnostics' ? 'reports intentional errors' : 'compiles and starts'}`, async () => {
-      const result = compileLocal(await exampleSource(example, 'zh'), { config: host.config, documentExpressions: exampleDocumentFunctions(example.id) });
+      const result = compileLocal(await exampleSource(example, 'zh'), { config: host.config, documentExpressionsV2: exampleDocumentFunctions(example.id) });
       if (example.id === 'diagnostics') {
         expect(result.ok).toBe(false);
         if (result.ok) return;
@@ -152,7 +152,7 @@ describe.each(['en', 'zh'] as const)('%s author capability examples', language =
     expect(exampleDocumentFunctions('welcome')).toBeUndefined();
     expect(exampleDocumentFunctions(undefined)).toBeUndefined();
     expect(compileLocal(source, { config: host.config }).ok).toBe(false);
-    const options = { config: host.config, documentExpressions: exampleDocumentFunctions(DISCOUNT_FUNCTIONS_EXAMPLE) };
+    const options = { config: host.config, documentExpressionsV2: exampleDocumentFunctions(DISCOUNT_FUNCTIONS_EXAMPLE) };
     const analysis = analyzeLocalSource(source, options);
     expect(analysis.functions?.[0].calls).toHaveLength(2);
     expect(localSignatureAt(analysis, source.indexOf('rate)'))?.activeParameter).toBe(1);
