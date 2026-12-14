@@ -6,6 +6,7 @@
  * `tests/extension-host.test.tsx` and `tests/directory-discovery.test.ts`.
  */
 import { chromium, expect } from '@playwright/test';
+import { readEditorSource, selectEditorRange } from './editor-probe.mjs';
 import { createServer, preview } from 'vite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -129,6 +130,50 @@ try {
       } finally { await offlineContext.close(); }
     });
   }
+  await check('a preset-only selector survives both exported HTML modes', async () => {
+    await selectWorkbenchExample(page, 'discount-selector');
+    const preview = page.locator('.local-document').first();
+    await expect(preview.getByRole('button', { name: '20%', exact: true })).toBeVisible();
+    await viewModeButton(page, 'split').click();
+    const source = await readEditorSource(page);
+    await selectEditorRange(page, source.indexOf('\n'));
+    await page.keyboard.insertText(' / Edited quote');
+    await expect(preview).toContainText('Edited quote');
+    for (const mode of ['interactive', 'static']) {
+      await clickWorkbenchAction(page, /^Export/);
+      const dialog = page.getByRole('dialog', { name: /Export document/ });
+      if (mode === 'static') await dialog.getByRole('radio', { name: /^Static HTML/ }).check();
+      const receiving = page.waitForEvent('download');
+      await dialog.getByRole('button', { name: 'Export HTML', exact: true }).click();
+      const file = path.join(artifacts, 'selector-' + mode + '.html');
+      await (await receiving).saveAs(file);
+      const html = await readFile(file, 'utf8');
+      expect(html).toContain('data-discount-static');
+      if (mode === 'static') expect(html).not.toMatch(/<script\b/i);
+      const offline = await browser.newPage({ offline: true, javaScriptEnabled: mode !== 'static' });
+      const requests = [];
+      offline.on('pageerror', error => errors.push(error.message));
+      offline.on('request', request => { if (/^https?:/i.test(request.url())) requests.push(request.url()); });
+      try {
+        await offline.goto(pathToFileURL(file).href);
+        const doc = offline.locator('.local-document');
+        await expect(doc).toContainText('Edited quote');
+        await expect(doc).toContainText('Total: 170');
+        if (mode === 'interactive') {
+          await expect(offline.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
+          await doc.getByRole('button', { name: '20%', exact: true }).click();
+          await expect(doc).toContainText('Total: 160');
+          await doc.locator('[data-discount-previous]').click();
+          await expect(doc).toContainText('Total: 170');
+        } else {
+          await expect(doc.locator('[data-discount-static]')).toContainText('15%');
+        }
+        expect(requests).toEqual([]);
+      } finally { await offline.close(); }
+    }
+    await selectWorkbenchExample(page, 'games');
+    await expect(game).toBeVisible();
+  });
   await check('mobile preview retains a visible board and usable controls', async () => {
     const sidebarToggle = page.locator('#sidebar-toggle');
     if (await sidebarToggle.getAttribute('aria-expanded') === 'true') await sidebarToggle.click();

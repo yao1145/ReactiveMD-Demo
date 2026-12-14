@@ -14,7 +14,8 @@ import {
   type LocalValue,
 } from 'reactive-md';
 import { LocalDocumentView, type LocalDocumentViewProps } from 'reactive-md/react';
-import { createLocalShareableHtml, type LocalStandaloneBundle } from 'reactive-md/export';
+import { createLocalShareableHtml, validateLocalComponentContracts, type LocalStandaloneBundle } from 'reactive-md/export';
+import { getDefaultLocalConfig } from 'reactive-md/sdk';
 import type { EditorComponentMode } from 'reactive-md-editor';
 import { getDemoHost } from '../settings/component-mode';
 import { toCapabilityGrants } from '../settings/html-options';
@@ -85,7 +86,14 @@ export function documentUsesExtensionBundle(
   return Boolean(
     document.macroConfigKey
     || document.extensions?.components.length
-    || config.themes.some(theme => theme.name === document.theme),
+    || config.themes.some(theme => theme.name === document.theme)
+    // Preset components are carried as used definitions, not host extensions.
+    // Compare id, name, version and digest against the standalone runtime, not
+    // the Playground registry (which already includes the installed plugins).
+    || (document.componentDefinitions?.length && validateLocalComponentContracts({
+      document,
+      installed: getDefaultLocalConfig().registry,
+    }).length > 0),
   );
 }
 

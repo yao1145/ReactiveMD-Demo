@@ -53,6 +53,39 @@ describe('Demo component profiles', () => {
       .toEqual({ styles: 'base', runtime: false });
   });
 
+  it('selects the host for a used preset even without extension requirements', async () => {
+    const source = '<discount-selector bind="rate" label="Rate" state-key="quote" initial="15">\n\nTotal: {{ 200 * (1 - rate / 100) }}';
+    const document = compile(source, 'default');
+    expect(document.extensions?.components ?? []).toHaveLength(0);
+    expect(document.componentDefinitions?.some(d => d.name === 'discount-selector')).toBe(true);
+    expect(documentUsesExtensionBundle(document)).toBe(true);
+    const state = createLocalStateFile(document, document.initialState);
+    for (const mode of ['static', 'interactive'] as const) {
+      const { html } = await buildShareableHtml({ source, mode, state });
+      expect(html).toContain('data-discount-static');
+      expect(html).not.toContain('Unknown component &quot;discount-selector&quot;');
+      expect(html.includes('data-discount-previous')).toBe(mode === 'interactive');
+      expect(html.includes('data-reactive-md-auto')).toBe(mode === 'interactive');
+    }
+    // A different preset profile cannot silently stand in for the installed host.
+    await expect(buildShareableHtml({
+      source, mode: 'interactive', state, compileOptions: getDemoHost('minimal').compileOptions,
+    })).rejects.toThrow('not installed in the Demo');
+  }, 30000);
+
+  it('does not assume matching component names mean the stock runtime is compatible', () => {
+    const doc = compile('<number bind="qty" label="Quantity" initial="2">', 'default');
+    const definition = doc.componentDefinitions!.find(item => item.name === 'number')!;
+    expect(documentUsesExtensionBundle(doc)).toBe(false);
+    for (const mismatch of [
+      { id: 'other/number' },
+      { version: '7.0.0' },
+      { styles: ['alternative-number'] },
+    ]) {
+      expect(documentUsesExtensionBundle({ ...doc, componentDefinitions: [{ ...definition, ...mismatch }] })).toBe(true);
+    }
+  });
+
   it('exports the selected minimal registry and its state in both HTML modes', async () => {
     const source = '# Budget\n\n<jump to="total">Show total</jump>\n\n<number bind="qty" label="Quantity" initial="2">\n\n<anchor id="total">\n\nTotal {{ qty * 50 }}\n\n<counter label="Optional">';
     const { compileOptions } = getDemoHost('minimal');
