@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { dispatchRows, dispatchStats } from './preview-dispatch.mjs';
 import { presentation, deriveRows, summarize, summary } from './preview-timing.mjs';
 
 function frame(input = 0, base = 0, id = 'a') {
@@ -61,4 +62,41 @@ test('counts supersession separately from a missing frame, including coalescing 
 test('combines original sample values, with the nearest-rank convention', () => {
   assert.deepEqual(summary([NaN, undefined]), { n: 0, p50: null, p95: null, max: null });
   assert.deepEqual(summary(Array.from({ length: 40 }, (_, i) => i + 1)), { n: 40, p50: 20, p95: 38, max: 40 });
+});
+
+
+function messageEvents() {
+  const event = (name, ts, tid = 2, extra = {}) => ({ name, ts: ts * 1000, pid: 1, tid, ...extra });
+  const send = (time, thread, traceId) => event('SchedulePostMessage', time, thread, { ph: 'I', args: { data: { traceId } } });
+  const handle = (time, thread, traceId, dur) => event('HandlePostMessage', time, thread, { ph: 'X', dur, args: { data: { traceId } } });
+  return [
+    event('rmd-key:0', 0), send(1, 2, 'out'), handle(1.01, 3, 'out', 520), send(1.5, 3, 'back'),
+    handle(1.95, 2, 'back', 120),
+    event('AnimationFrame', -1, 2, { ph: 'b', args: { id: 'before' } }),
+    event('AnimationFrame', 1.7, 2, { ph: 'e' }), event('Paint', 1.8),
+    event('AnimationFrame::Presentation', 12, 2, { args: { id: 'before' } }),
+  ];
+}
+
+test('joins two postMessage directions and accounts for an already painted frame independently', () => {
+  const result = dispatchRows(messageEvents().toReversed(), [row()], 32)[0];
+  assert.equal(result.workerToReply, 0.49);
+  assert.equal(result.replyToDispatch, 0.45);
+  assert.equal(result.dispatchToListener, 0.05);
+  assert.equal(result.earlierFrames[0].presented, 13);
+  assert.equal(result.targetOpportunityClosed, true);
+  assert.equal(result.allObservedTargetFramesClosed, true);
+  assert.equal(result.replyBeforeFirstPaint, true);
+  assert.equal(dispatchStats([result]).metrics.presented.n, 0);
+});
+
+test('dispatch attribution rejects ambiguous ids and ignores another process with reused frame ids', () => {
+  const events = messageEvents();
+  const duplicate = dispatchRows([...events, events[2]], [row()], 32);
+  assert.equal(dispatchStats(duplicate).matched, 0);
+  const wrongProcess = dispatchRows([...events.slice(0, -1), { ...events.at(-1), pid: 7 }], [row()], 32);
+  assert.equal(wrongProcess[0].targetOpportunityClosed, false);
+  const overlapping = dispatchRows([...events.slice(0, 4), { ...events[4], ts: 1490, dur: 560 }], [row()], 32);
+  assert.equal(overlapping[0].replyToDispatch, -0.01);
+  assert.equal(dispatchStats(overlapping).overlaps, 1);
 });

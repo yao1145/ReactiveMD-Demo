@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { goals, presentation, summarize } from './preview-timing.mjs';
+import { deriveRows, goals, presentation, summarize } from './preview-timing.mjs';
 import { sha } from './preview-evidence.mjs';
 
 const script = fileURLToPath(new URL('./benchmark-preview.mjs', import.meta.url));
@@ -87,18 +87,26 @@ for (const plan of plans) {
     assert.equal(sha(log), trace.sha256);
     const events = JSON.parse(gunzipSync(log)).traceEvents;
     assert.equal(events.length, trace.events);
+    const derived = ['status', 'frame', 'toPaint', 'presented', 'domToPaint', 'paintToPresent', 'layouts',
+      'layoutMs', 'styles', 'queue', 'interval', 'toWorker', 'fromKey', 'fromWorker', 'rtt'];
     const decoded = rows.map(row => {
       const copy = { ...row };
-      for (const field of ['trace', 'status', 'frame', 'toPaint', 'presented']) delete copy[field];
+      delete copy.trace;
+      for (const field of derived) delete copy[field];
+      if (copy.sent != null && copy.received != null) copy.rtt = copy.received - copy.sent;
       return copy;
     });
     presentation(events, decoded);
+    deriveRows(decoded);
     for (const [i, row] of rows.entries()) {
-      for (const field of ['status', 'frame', 'toPaint', 'presented']) assert.equal(row[field], decoded[i][field], field);
+      for (const field of derived) assert.equal(row[field], decoded[i][field], field);
+      assert.equal(JSON.stringify(row.trace), JSON.stringify(decoded[i].trace), 'Trace provenance');
     }
-    stats[kind] = { ...summarize(kind, rows), estimatedHz: system.estimatedHz, lastKey: result.lastKey };
+    const calculated = summarize(kind, decoded);
+    for (const field of ['metrics', 'coverage', 'acceptance']) assert.deepStrictEqual(result[field], calculated[field]);
+    stats[kind] = { ...calculated, estimatedHz: system.estimatedHz, lastKey: result.lastKey };
     const groups = ((samples[mode] ??= {})[kind] ??= {});
-    (groups[variant] ??= []).push(...rows);
+    (groups[variant] ??= []).push(...decoded);
   }
   reports.push({ ...plan, sha256: sha(bytes), started: report.started, finished: report.finished, stats });
 }
