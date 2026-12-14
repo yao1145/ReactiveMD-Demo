@@ -808,7 +808,7 @@ export default function App() {
       <PanelLeftIcon />
     </button>
   );
-  const sidebarHeader = sidebarOpen ? (
+  const sidebarHeader = (
     <div className={`sidebar-head ${previewSidebarMeta ? 'has-preview-meta' : ''}`}>
       <span className="sidebar-head-name" title={activeDocument?.name ?? currentExample.title}>
         {activeDocument?.name ?? currentExample.title}
@@ -820,7 +820,7 @@ export default function App() {
         </span>
       ) : null}
     </div>
-  ) : null;
+  );
 
   const previewSlot = <div ref={attachPreview} />;
   const preview = <section

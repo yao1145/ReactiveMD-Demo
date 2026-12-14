@@ -199,7 +199,7 @@ export function OutlineWorkspace({
           close();
         }
       }}>
-      {sidebarHeader}
+      {open ? sidebarHeader : null}
       <div className="sidebar-tabs-bar">
         <div className="sidebar-tabs" role="tablist" aria-label={sidebarCopy.region}>
           <button type="button" role="tab" aria-selected={sidebarTab === 'documents'} title={sidebarCopy.documents}

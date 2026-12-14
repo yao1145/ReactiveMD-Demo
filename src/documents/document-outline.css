@@ -1,13 +1,14 @@
 /* Shared workbench sidebar: documents, outline and developer tools. */
 
 .app-shell .workspace.has-editor.has-sidebar {
-  grid-template-columns: 264px minmax(0, 1fr);
+  --sidebar-width: 264px;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   align-items: start;
   background: var(--surface-subtle);
 }
 
-/* The docked column keeps two tracks on both sides of the toggle, so its width
-   animates instead of jumping and the editor never changes column. */
+/* Resize the document once. Interpolating the tracks reflows every wrapped
+   line and resizes responsive components on each animation frame. */
 @media (min-width: 1100px) {
   /* :not() outranks .app-shell.is-simple .workspace, which also sets one track. */
   .app-shell .workspace.has-editor:not(.has-sidebar) {
@@ -15,12 +16,10 @@
     align-items: start;
   }
 
-  /* Every state the column passes through needs the transition, because a
-     transition runs on the style the element is changing into. */
-  .app-shell .workspace.has-editor:not(.has-sidebar),
-  .app-shell .workspace.has-editor.has-sidebar,
-  .app-shell .workspace.has-editor.has-sidebar.is-sidebar-leaving {
-    transition: grid-template-columns var(--motion-base) var(--ease-standard);
+  /* The exiting panel slides over the expanded editor at its original width. */
+  .workspace-sidebar.is-leaving {
+    width: calc(var(--sidebar-width) - var(--space-3));
+    z-index: 2;
   }
 
   .app-shell .workspace.has-editor > .pane-editor {
