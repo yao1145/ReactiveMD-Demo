@@ -1,18 +1,94 @@
 import { expect } from '@playwright/test';
 import { restoreWorkbenchExample, switchWorkbenchLanguage } from './workbench-ui.mjs';
 
-function contentAsset(path) {
-  return url => new URL(url).pathname.endsWith(`/${path}`);
+function pathOf(url) {
+  return (typeof url === 'string' ? new URL(url) : url).pathname;
 }
 
-const WELCOME_EN = 'content/examples/scenarios/welcome/en.reactive.md';
-const PROPOSAL_EN = 'content/examples/scenarios/proposal/en.reactive.md';
-const SURVEY_EN = 'content/examples/scenarios/survey/en.reactive.md';
-const WELCOME_ZH = 'content/examples/scenarios/welcome/zh.reactive.md';
-const CLASSROOM_EN = 'content/examples/scenarios/classroom/en.reactive.md';
-const SURVEY_ZH = 'content/examples/scenarios/survey/zh.reactive.md';
-const GUIDE_EN = 'content/guides/user-guide/en.md';
-const GUIDE_ZH = 'content/guides/user-guide/zh.md';
+function devFile(path) {
+  return url => pathOf(url).endsWith(`/${path}`);
+}
+
+function builtAsset(name) {
+  const base = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const exclude = name === 'local-compile-worker' ? '(?!v3-)' : '';
+  const pattern = new RegExp(`/assets/${base}-${exclude}[^/]+\\.js$`);
+  return url => pattern.test(pathOf(url));
+}
+
+// Development serves source modules by path; the production build emits hashed
+// chunks whose filenames drop the source directory.
+function devOrBuilt(path, name) {
+  const dev = devFile(path);
+  const built = builtAsset(name);
+  return url => dev(url) || built(url);
+}
+
+const GUIDE_EN = devOrBuilt('content/guides/user-guide/en.md', 'en');
+const GUIDE_ZH = devOrBuilt('content/guides/user-guide/zh.md', 'zh');
+const STREAMING_SAMPLE = devOrBuilt('src/streaming/streaming-sample.tsx', 'streaming-sample');
+const WORKBENCH_EDITOR = devOrBuilt('src/app/workbench-editor.ts', 'workbench-editor');
+const DEVELOPER_TOOLS = devOrBuilt('src/developer/developer-tools.tsx', 'developer-tools');
+const GAMES_SOURCE = devOrBuilt('src/content/games-source.ts', 'games-source');
+
+function isExampleSource(url) {
+  const path = pathOf(url);
+  return /\/content\/examples\/[^/]+\/[^/]+\/(?:en|zh)\.reactive\.md$/.test(path)
+    || /\/assets\/(?:en|zh)\.reactive-[^/]+\.js$/.test(path);
+}
+
+// Production example chunks keep only the language and a hash in their names,
+// so identify each chunk by text unique to its source file.
+const EXAMPLE_MARKERS = [
+  ['welcome:en', 'Welcome to <text size='],
+  ['welcome:zh', '欢迎来到 <text size='],
+  ['proposal:en', 'A reading corner for the community room'],
+  ['proposal:zh', '把社区活动室的一角留给阅读'],
+  ['survey:en', 'What shall we learn this weekend?'],
+  ['survey:zh', '这个周末，一起学点什么？'],
+  ['classroom:en', 'Building a square wave from sine waves'],
+  ['classroom:zh', '用正弦波拼出一个方波'],
+];
+
+function classifyExample(body) {
+  return EXAMPLE_MARKERS.find(([, marker]) => body.includes(marker))?.[0] ?? null;
+}
+
+function createExampleTracker(page) {
+  const loaded = new Set();
+  const urls = new Map();
+  const unknown = [];
+  const holds = new Map();
+  const hold = key => {
+    const entry = {
+      seen: false,
+      release: Promise.withResolvers(),
+      done: Promise.withResolvers(),
+    };
+    holds.set(key, entry);
+    return entry;
+  };
+  page.route(isExampleSource, async route => {
+    const response = await route.fetch();
+    const body = await response.text();
+    const key = classifyExample(body);
+    if (key) {
+      loaded.add(key);
+      urls.set(key, route.request().url());
+    } else {
+      unknown.push(route.request().url());
+    }
+    const held = key ? holds.get(key) : undefined;
+    if (held) {
+      held.seen = true;
+      await held.release.promise;
+      holds.delete(key);
+    }
+    await route.fulfill({ response, body });
+    held?.done.resolve();
+  });
+  return { loaded, urls, unknown, hold };
+}
 
 export async function verifyOnDemandContent(browser, baseURL) {
   const entry = new URL(baseURL);
@@ -29,69 +105,73 @@ export async function verifyOnDemandContent(browser, baseURL) {
       return post.call(this, message, ...args);
     };
   });
+  const tracker = createExampleTracker(page);
   const compileRequests = () => page.evaluate(() => window.exampleCompiles);
   const errors = [];
   page.on('request', request => requests.push(request.url()));
+  const isCompileWorker = devOrBuilt('src/compilation/' + workerName + '.ts', workerName);
   page.on('worker', worker => {
-    if (contentAsset('src/compilation/' + workerName + '.ts')(worker.url())) compileWorkers.push(worker);
+    if (isCompileWorker(worker.url())) compileWorkers.push(worker);
   });
   page.on('pageerror', error => errors.push(error.message));
-  const requested = name => requests.some(contentAsset(name));
+  const requested = matcher => requests.some(matcher);
   const nav = page.locator('.view-switch');
   const preview = page.locator('.preview-stage > .local-document');
 
   try {
-    const welcome = contentAsset(WELCOME_EN);
-    const { promise: waitForSource, resolve: releaseSource } = Promise.withResolvers();
-    let heldSource;
-    await page.route(welcome, route => {
-      heldSource = waitForSource.then(() => route.continue());
-      return heldSource;
-    }, { times: 1 });
+    const welcomeHold = tracker.hold('welcome:en');
     try {
-      const sourceRequested = page.waitForRequest(request => welcome(request.url()));
       await page.goto(entry.href, { waitUntil: 'domcontentloaded' });
-      await sourceRequested;
+      await expect.poll(() => welcomeHold.seen, {
+        message: 'The first example source is requested on demand',
+        timeout: 15_000,
+      }).toBe(true);
       await expect.poll(() => compileWorkers.length, {
         message: 'The compile Worker starts while the first example is loading',
         timeout: 10_000,
       }).toBe(1);
     } finally {
-      releaseSource();
-      await heldSource;
+      welcomeHold.release.resolve();
+      if (welcomeHold.seen) await welcomeHold.done.promise;
     }
     await expect(preview.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
-    expect(requested(WELCOME_EN)).toBe(true);
+    expect(tracker.loaded.has('welcome:en')).toBe(true);
+    expect(tracker.urls.has('welcome:en')).toBe(true);
     await expect(page.locator('#source-editor, .developer-tools')).toHaveCount(0);
-    for (const name of [PROPOSAL_EN, SURVEY_EN, WELCOME_ZH, CLASSROOM_EN, 'src/content/games-source.ts', GUIDE_EN, GUIDE_ZH, 'src/streaming/streaming-sample.tsx', 'src/app/workbench-editor.ts', 'src/developer/developer-tools.tsx']) {
-      expect(requested(name), name).toBe(false);
+    expect([...tracker.loaded]).toEqual(['welcome:en']);
+    expect(tracker.unknown).toEqual([]);
+    for (const [name, matcher] of [
+      ['games source', GAMES_SOURCE],
+      ['guide en', GUIDE_EN],
+      ['guide zh', GUIDE_ZH],
+      ['streaming sample', STREAMING_SAMPLE],
+      ['workbench editor', WORKBENCH_EDITOR],
+      ['developer tools', DEVELOPER_TOOLS],
+    ]) {
+      expect(requested(matcher), name).toBe(false);
     }
 
     // Hold one source request past another selection. Its response must never
     // replace or persist the active example's draft.
-    const proposal = contentAsset(PROPOSAL_EN);
-    const { promise: release, resolve: releaseProposal } = Promise.withResolvers();
-    await page.route(proposal, async route => {
-      await release;
-      await route.continue();
-    });
+    const proposalHold = tracker.hold('proposal:en');
     try {
       await page.getByText('Scenarios', { exact: true }).click();
-      const requestedProposal = page.waitForRequest(request => proposal(request.url()));
       await page.locator('[data-tree-id="proposal"]').click();
-      await requestedProposal;
+      await expect.poll(() => proposalHold.seen, {
+        message: 'The proposal source request starts before another selection',
+        timeout: 10_000,
+      }).toBe(true);
       await page.locator('[data-tree-id="survey"]').click();
       await expect(preview).toContainText('What shall we learn this weekend?');
-      const response = page.waitForResponse(response => proposal(response.url()));
-      releaseProposal();
-      await (await response).finished();
+      proposalHold.release.resolve();
+      await proposalHold.done.promise;
       await expect.poll(() => page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:survey')))
         .toContain('What shall we learn this weekend?');
       expect(await page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:proposal'))).toBeNull();
       await expect(preview).toContainText('What shall we learn this weekend?');
       expect(compileWorkers).toHaveLength(1);
     } finally {
-      releaseProposal();
+      proposalHold.release.resolve();
     }
 
     // Both results are already available. Changing documents must still
@@ -107,9 +187,8 @@ export async function verifyOnDemandContent(browser, baseURL) {
     // Entering a view plays the loading animation for exactly as long as its
     // resources take to arrive.
     const loading = page.locator('.view-loading');
-    const guideSource = contentAsset(GUIDE_EN);
     const { promise: guideGate, resolve: releaseGuide } = Promise.withResolvers();
-    await page.route(guideSource, async route => {
+    await page.route(GUIDE_EN, async route => {
       await guideGate;
       await route.continue();
     }, { times: 1 });
@@ -130,11 +209,10 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await switchWorkbenchLanguage(page);
     await expect(page.getByRole('heading', { name: 'Reactive MD 新用户指南' })).toBeVisible();
     expect(requested(GUIDE_ZH)).toBe(true);
-    expect(requested(SURVEY_ZH)).toBe(false);
+    expect(tracker.loaded.has('survey:zh')).toBe(false);
 
-    const streamingChunk = contentAsset('src/streaming/streaming-sample.tsx');
     const { promise: streamingGate, resolve: releaseStreaming } = Promise.withResolvers();
-    await page.route(streamingChunk, async route => {
+    await page.route(STREAMING_SAMPLE, async route => {
       await streamingGate;
       await route.continue();
     }, { times: 1 });
@@ -145,11 +223,12 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await page.getByTestId('streaming-start').click();
     await expect(page.getByTestId('streaming-preview').locator('.local-document')).toBeVisible();
     await expect(loading).toHaveCount(0);
-    expect(requested('src/streaming/streaming-sample.tsx')).toBe(true);
+    expect(requested(STREAMING_SAMPLE)).toBe(true);
     await nav.getByRole('button', { name: 'Playground' }).click();
     await expect(preview).toContainText('这个周末，一起学点什么？');
-    expect(requested(SURVEY_ZH)).toBe(true);
+    expect(tracker.loaded.has('survey:zh')).toBe(true);
     expect((await compileRequests()).at(-1)).toBe('example:survey:zh');
+    expect(tracker.unknown).toEqual([]);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -157,34 +236,33 @@ export async function verifyOnDemandContent(browser, baseURL) {
 
   const saved = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
-    const savedRequests = [];
-    saved.on('request', request => savedRequests.push(request.url()));
+    const savedTracker = createExampleTracker(saved);
     await saved.addInitScript(() => {
       localStorage.setItem('reactive-md:local:source:welcome', '# Saved draft');
     });
     await saved.goto(entry.href);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
-    expect(savedRequests.some(contentAsset(WELCOME_EN))).toBe(false);
-    const welcome = contentAsset(WELCOME_EN);
-    const { promise: release, resolve: releaseWelcome } = Promise.withResolvers();
-    await saved.route(welcome, async route => {
-      await release;
-      await route.continue();
-    });
+    expect(savedTracker.loaded.size).toBe(0);
+    expect(savedTracker.unknown).toEqual([]);
+    const welcomeHold = savedTracker.hold('welcome:en');
     try {
-      const requestedWelcome = saved.waitForRequest(request => welcome(request.url()));
       await restoreWorkbenchExample(saved);
-      await requestedWelcome;
+      await expect.poll(() => welcomeHold.seen, {
+        message: 'Restoring the example requests its source',
+        timeout: 15_000,
+      }).toBe(true);
       const drafts = await saved.evaluate(() => [
         localStorage.getItem('reactive-md:local:source:welcome'),
         localStorage.getItem('reactive-md:local:source:en:welcome'),
       ]);
       expect(drafts).toEqual([null, null]);
     } finally {
-      releaseWelcome();
+      welcomeHold.release.resolve();
     }
+    await welcomeHold.done.promise;
     await expect(saved.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
-    expect(savedRequests.some(contentAsset(WELCOME_EN))).toBe(true);
+    expect(savedTracker.loaded.has('welcome:en')).toBe(true);
+    expect(savedTracker.unknown).toEqual([]);
   } finally {
     await saved.close();
   }
