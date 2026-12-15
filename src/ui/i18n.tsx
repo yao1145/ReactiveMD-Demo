@@ -30,8 +30,7 @@ export interface DemoCopy {
     viewSwitcher: string;
     playground: string;
     guide: string;
-    themeLight: string;
-    themeDark: string;
+    theme: string;
     repository: string;
     menu: string;
     language: string;
@@ -54,6 +53,7 @@ export interface DemoCopy {
     ariaLabel: string;
     lightTheme: string;
     darkTheme: string;
+    systemTheme: string;
     showSource: string;
     simpleView: string;
     importDocument: string;
@@ -199,8 +199,7 @@ const ENGLISH: DemoCopy = {
     viewSwitcher: 'View switcher',
     playground: 'Playground',
     guide: 'User Guide',
-    themeLight: 'Light',
-    themeDark: 'Dark',
+    theme: 'Theme',
     repository: 'GitHub repository',
     menu: 'Menu',
     language: 'Language',
@@ -222,6 +221,7 @@ const ENGLISH: DemoCopy = {
     ariaLabel: 'Document tools',
     lightTheme: 'Light theme',
     darkTheme: 'Dark theme',
+    systemTheme: 'System theme',
     showSource: 'Show source',
     simpleView: 'Presentation mode',
     importDocument: 'Import',
@@ -381,8 +381,7 @@ const CHINESE: DemoCopy = {
     viewSwitcher: '页面切换',
     playground: 'Playground',
     guide: '使用指南',
-    themeLight: '浅色',
-    themeDark: '深色',
+    theme: '主题',
     repository: 'GitHub 仓库',
     menu: '菜单',
     language: '语言',
@@ -404,6 +403,7 @@ const CHINESE: DemoCopy = {
     ariaLabel: '文档工具',
     lightTheme: '浅色主题',
     darkTheme: '深色主题',
+    systemTheme: '跟随系统主题',
     showSource: '显示源码',
     simpleView: '演示模式',
     importDocument: '导入',

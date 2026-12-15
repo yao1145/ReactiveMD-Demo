@@ -17,11 +17,12 @@ export function initialLanguage(): Language {
   return savedItem(LANGUAGE_STORAGE_KEY) === 'zh' ? 'zh' : DEFAULT_LANGUAGE;
 }
 
-/** An explicit choice wins; otherwise follow the browser's current preference. */
-export function initialTheme(): 'light' | 'dark' {
+/** An explicit light/dark choice wins; otherwise follow the browser preference. */
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export function initialThemeMode(): ThemeMode {
   const saved = savedItem(THEME_STORAGE_KEY);
-  if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
 }
 
 export function initialExampleId() {

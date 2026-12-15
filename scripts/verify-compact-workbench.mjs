@@ -99,7 +99,7 @@ try {
     await expectEditorSource(editor,'');
 
     await closeDrawer();
-    await theme.click();
+    await page.getByRole('button', {name: 'Dark theme', exact: true}).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.getByRole('button', {name: 'Light theme', exact: true})).toBeVisible();
     await switchWorkbenchLanguage(page);

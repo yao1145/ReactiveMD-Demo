@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f7fb" />
+    <meta name="theme-color" content="#f5f3f1" />
     <title>Reactive MD · Interactive Document Lab</title>
     <style>
       /* Reserve the scrollbar gutter from the first paint, so the page never
@@ -174,9 +174,11 @@
         try {
           savedTheme = localStorage.getItem('reactive-md:theme');
         } catch (error) {}
-        // An explicit choice wins; a first visit follows the browser preference.
+        // Light/dark choices are explicit; missing or 'system' follows the browser preference.
         root.dataset.theme = savedTheme === 'dark'
           || (savedTheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        var themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', root.dataset.theme === 'dark' ? '#141517' : '#f5f3f1');
         try {
           root.lang = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh-CN' : 'en';
         } catch (error) {}

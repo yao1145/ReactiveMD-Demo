@@ -10,7 +10,7 @@ import {
   createDiagnosticScope,
   type ScopedObservation,
 } from '../compilation/diagnostic-scope';
-import { SELECTION_KEY, browserStorage, clearSavedDraft, savedItem, initialLanguage, initialExampleId, initialTheme, savedDraft, writeLibraryMode, THEME_STORAGE_KEY } from '../documents/workspace-storage';
+import { SELECTION_KEY, browserStorage, clearSavedDraft, savedItem, initialLanguage, initialExampleId, initialThemeMode, savedDraft, writeLibraryMode, THEME_STORAGE_KEY, type ThemeMode } from '../documents/workspace-storage';
 import { useDraftPersistence } from '../documents/use-draft-persistence';
 import {
   lazy,
@@ -23,7 +23,7 @@ import {
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { localCompileOptionsKey, type Diagnostic, type SourceRange } from 'reactive-md';
 import type { LocalObserver } from 'reactive-md/observability';
 import { getDemoHost } from '../settings/component-mode';
@@ -110,6 +110,23 @@ function MoonIcon() {
   </svg>;
 }
 
+function SystemIcon() {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M8 20h8M12 16v4" />
+  </svg>;
+}
+
+function withThemeTransition(update: () => void) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const viewDocument = document as Document & { startViewTransition?: (callback: () => void) => unknown };
+  if (reduced || typeof viewDocument.startViewTransition !== 'function') {
+    update();
+    return;
+  }
+  viewDocument.startViewTransition(() => { flushSync(update); });
+}
+
 function GitHubIcon() {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
     <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z" />
@@ -177,7 +194,10 @@ export default function App() {
   const activeSource = libraryMode === 'documents' ? activeDocument?.source ?? '' : exampleDraft.source;
   const sourceReady = activeSource !== null;
   const source = activeSource ?? '';
-  const [dark, setDark] = useState(() => initialTheme() === 'dark');
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => initialThemeMode());
+  const themeModeRef = useRef(themeMode);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = themeMode === 'system' ? systemDark : themeMode === 'dark';
   const [editorView, updateEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
   const [editorActivated, setEditorActivated] = useState(editorView !== 'preview');
@@ -448,14 +468,28 @@ export default function App() {
   const exportBaseName = activeDocument ? documentFileStem(activeDocument.name) : selectedExample;
 
   useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (themeModeRef.current === 'system') withThemeTransition(() => setSystemDark(event.matches));
+      else setSystemDark(event.matches);
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141517' : '#f5f3f1');
   }, [dark]);
 
-  const toggleTheme = useCallback(() => {
-    const next = !dark;
-    setDark(next);
-    try { browserStorage()?.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light'); } catch { /* optional storage */ }
-  }, [dark]);
+  const selectTheme = useCallback((next: ThemeMode) => {
+    if (next === themeModeRef.current) return;
+    themeModeRef.current = next;
+    withThemeTransition(() => {
+      setThemeMode(next);
+      try { browserStorage()?.setItem(THEME_STORAGE_KEY, next); } catch { /* optional storage */ }
+    });
+  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -900,17 +934,35 @@ export default function App() {
                 <span className={language === 'zh' ? 'is-active' : ''} lang="zh-CN">中文</span>
                 <span className={language === 'en' ? 'is-active' : ''} lang="en">EN</span>
               </button>
-              <button
-                type="button"
-                className="theme-toggle"
-                aria-pressed={dark}
-                aria-label={dark ? copy.authorTools.lightTheme : copy.authorTools.darkTheme}
-                title={dark ? copy.authorTools.lightTheme : copy.authorTools.darkTheme}
-                onClick={toggleTheme}
-              >
-                {dark ? <SunIcon /> : <MoonIcon />}
-                <span>{dark ? copy.masthead.themeLight : copy.masthead.themeDark}</span>
-              </button>
+              <div className="theme-toggle" role="group" aria-label={copy.masthead.theme}>
+                <button
+                  type="button"
+                  aria-pressed={themeMode === 'system'}
+                  aria-label={copy.authorTools.systemTheme}
+                  title={copy.authorTools.systemTheme}
+                  onClick={() => selectTheme('system')}
+                >
+                  <SystemIcon />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={themeMode === 'light'}
+                  aria-label={copy.authorTools.lightTheme}
+                  title={copy.authorTools.lightTheme}
+                  onClick={() => selectTheme('light')}
+                >
+                  <SunIcon />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={themeMode === 'dark'}
+                  aria-label={copy.authorTools.darkTheme}
+                  title={copy.authorTools.darkTheme}
+                  onClick={() => selectTheme('dark')}
+                >
+                  <MoonIcon />
+                </button>
+              </div>
               <a
                 className="github-link"
                 href="https://github.com/yao1145/ReactiveMD"
