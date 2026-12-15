@@ -13,7 +13,18 @@ it('uses one immutable engine for the editor, preview and four public-entry pack
     .map(file => readFile(new URL('vendor/' + file, root), 'utf8')));
   const engine = await read('node_modules/reactive-md/package.json');
   const editor = await read('node_modules/reactive-md-editor/package.json');
-  expect(editor.devDependencies['reactive-md']).toBe(pkg.dependencies['reactive-md']);
+  const engineSpec = pkg.dependencies['reactive-md'];
+  const builtWith = editor.devDependencies['reactive-md'];
+  if (engineSpec.startsWith('file:vendor/')) {
+    expect(builtWith).toBe(engineSpec);
+  } else {
+    const digestPattern = new RegExp('reactive-md@' + engine.version.replaceAll('.', '\\.') + ' SHA-256: `([a-f0-9]{64})`');
+    for (const inventory of inventories) {
+      const digest = digestPattern.exec(inventory)?.[1];
+      expect(digest).toBeDefined();
+      expect(builtWith).toBe(`file:vendor/reactive-md-${engine.version}-${digest?.slice(0, 12)}.tgz`);
+    }
+  }
   expect(editor.peerDependencies['reactive-md']).toBe('^' + engine.version);
 
   for (const name of ['reactive-md', 'reactive-md-editor', 'reactive-md-game-2048-package',
@@ -27,6 +38,24 @@ it('uses one immutable engine for the editor, preview and four public-entry pack
     }
     expect((await lstat(new URL(dir, root))).isSymbolicLink()).toBe(false);
     expect(metadata.name).toBe(name);
+    if (!spec.startsWith('file:')) {
+      expect(section).toBe('dependencies');
+      expect(['reactive-md', 'reactive-md-editor']).toContain(name);
+      expect(spec).toBe(metadata.version);
+      const resolved = `https://registry.npmjs.org/${name}/-/${name}-${spec}.tgz`;
+      const integrity = lock[dir].integrity;
+      expect(integrity).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/);
+      for (const inventory of inventories) {
+        expect(inventory).toContain(`${name}@${spec} npm SRI: \`${integrity}\``);
+      }
+      expect(lock[''][section][name]).toBe(spec);
+      for (const tree of [lock, installed]) {
+        expect(tree[dir]).toMatchObject({
+          version: spec, resolved, integrity, peerDependencies: metadata.peerDependencies,
+        });
+      }
+      continue;
+    }
     expect(spec).toMatch(/^file:vendor\/[\w.-]+\.tgz$/);
     const bytes = await readFile(new URL(spec.slice(5), root));
     const sha256 = createHash('sha256').update(bytes).digest('hex');

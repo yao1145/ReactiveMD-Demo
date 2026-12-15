@@ -2,7 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. This checkout uses local builds of `reactive-md@0.11.1` and `reactive-md-editor@0.4.0` pinned in `vendor/`. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the npm releases `reactive-md@0.11.2` and `reactive-md-editor@0.4.1`. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
@@ -43,7 +43,7 @@ and a downloaded file as `ok`.
 
 The games and the theme that the site renders are the directories in [plugin/](plugin/README.md) and [theme/](theme/README.md). The installed game and theme tarballs verify that an npm consumer discovers and compiles those packages; the site imports none of them.
 
-The engine and editor arrive as tarballs under `vendor/`. See the [package inventory and hashes](vendor/README.md) and the [candidate update procedure](docs/candidate-package-updates-en.md).
+The engine and editor come from npm. Only private fixtures use vendored archives. See the [dependency inventory](vendor/README.md) and [dependency update guide](docs/candidate-package-updates-en.md).
 
 The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that declare
 `<theme name="sci-fi">` render in the preview, the editor and the offline export.

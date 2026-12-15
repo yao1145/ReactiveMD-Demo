@@ -37,8 +37,8 @@
     "gpt-tokenizer": "^4.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "reactive-md": "file:vendor/reactive-md-0.11.1-40feeb7ab1c2.tgz",
-    "reactive-md-editor": "file:vendor/reactive-md-editor-0.4.0-c608b80985ec.tgz"
+    "reactive-md": "0.11.2",
+    "reactive-md-editor": "0.4.1"
   },
   "devDependencies": {
     "@codemirror/view": "6.43.15",
@@ -49,10 +49,10 @@
     "@vitejs/plugin-react": "6.1.2",
     "parse5": "8.0.1",
     "playwright": "1.64.1",
-    "reactive-md-discount-selector": "file:vendor/reactive-md-discount-selector-0.1.0-2e425e75cf56.tgz",
-    "reactive-md-game-2048-package": "file:vendor/reactive-md-game-2048-package-0.1.1-4862834eac89.tgz",
-    "reactive-md-sci-fi-theme": "file:vendor/reactive-md-sci-fi-theme-1.0.1-755cca125879.tgz",
-    "reactive-md-tetris-package": "file:vendor/reactive-md-tetris-package-0.1.1-ada27d69abad.tgz",
+    "reactive-md-discount-selector": "file:vendor/reactive-md-discount-selector-0.1.0-ff6cf524edab.tgz",
+    "reactive-md-game-2048-package": "file:vendor/reactive-md-game-2048-package-0.1.1-9e1cfa9ecbae.tgz",
+    "reactive-md-sci-fi-theme": "file:vendor/reactive-md-sci-fi-theme-1.0.1-9a7b0e81ff4d.tgz",
+    "reactive-md-tetris-package": "file:vendor/reactive-md-tetris-package-0.1.1-ea6eb7368159.tgz",
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.0.5"
