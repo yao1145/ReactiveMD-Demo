@@ -1040,10 +1040,6 @@ export default function App() {
               onCreateFolder={createFolder}
               onSelectDocument={openDocument}
               onSelectExample={loadExample}
-              onPreviewExample={() => {
-                if (editorView === 'edit') setEditorView('preview');
-                if (!window.matchMedia('(min-width: 1100px)').matches) setSidebarOpen(false);
-              }}
               onRename={renameNode}
               onTrash={trashNode}
               onRestore={restoreNode}

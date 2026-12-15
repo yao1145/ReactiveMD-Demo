@@ -6,21 +6,6 @@
 
 Demo 的 Vite 已启用 `reactiveMd()`，运行期组件来自 `plugin/`，主题来自 `theme/`。不需要改 `vite.config.ts`；组件只使用现有依赖时也不需要重新安装。
 
-## 从插件库试用，再带到自己的项目
-
-在侧栏打开「插件库」，按状态、数值绑定、键盘、主题或离线能力筛选。「打开示例」在 Playground 加载源码。试一下折扣选择器：点 20% 后总价从 170 变成 160，点「对比 · 15%」恢复 170。折扣是文档绑定；对比历史属于组件。游戏在 Demo 里的额外存档能力不属于示例包。
-
-在自己的 Vite + React 项目里新建 `vendor/`，从有权访问的同版 Demo 源码中复制安装命令列出的本地包。粘贴安装命令，再将「复制接入代码」的内容放入 `App.jsx`。示例包没有发布到 npm；Demo 网页也不分发这些压缩包。找不到模块时先核对文件和包入口；若出现 `ERESOLVE`，请核对卡片中的引擎版本和 React 版本，不要跳过 peer 检查。
-
-卡片的渲染能力取自组件或主题声明，版本和摘要来自已安装包及锁文件。可在 Demo 根目录运行下列命令。最后一条会用 Chromium 访问生产构建，在英文桌面和中文窄屏中复制示例，并逐个在空项目中安装、构建和操作；加参数 `discount-selector` 可只查折扣选择器。
-
-```sh
-npm ci --strict-peer-deps
-npm test -- tests/plugin-catalog.test.tsx
-npm run build
-node scripts/verify-plugin-discovery.mjs
-```
-
 ## 1. 放入组件
 
 新建 `plugin/<名称>/`，入口是 `index.ts`（也接受 `index.tsx`、`index.js`、`index.jsx`、`index.mts`、`index.mjs`，同一目录只能有一个入口）。入口默认导出组件包：

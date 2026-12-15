@@ -6,7 +6,6 @@ import { exportAssets } from './vite.export-assets.ts';
 import { playgroundFonts } from './vite.fonts.ts';
 import { pdfExport } from './vite.pdf-export.ts';
 import { surveyApi } from './vite.survey.ts';
-import { pluginCatalog } from './vite.plugin-catalog.ts';
 
 function earlyWorker(): Plugin {
   let base = '/';
@@ -28,7 +27,7 @@ function earlyWorker(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   appType: 'mpa',
-  plugins: [react(), earlyWorker(), pluginCatalog(), precompiledExamples(), reactiveMd({
+  plugins: [react(), earlyWorker(), precompiledExamples(), reactiveMd({
     includeMinimal: true, fonts: playgroundFonts,
     // Keep acceptance-only SDK examples out of the production registry.
     ...(mode === 'v3-plugins' ? { pluginDir: 'scripts/fixtures/v3-plugins' } : {}),

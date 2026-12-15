@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import type { Language } from '../ui/i18n';
 import {
   MAX_DOCUMENT_NAME_LENGTH,
@@ -23,15 +23,12 @@ import {
   FolderIcon,
   FolderPlusIcon,
   PencilIcon,
-  PuzzleIcon,
   RestoreIcon,
   TrashIcon,
 } from '../ui/icons';
 import { EXAMPLE_SECTIONS, type LocalizedExample } from '../content/examples';
 import { useScrollContainer } from '../ui/use-scroll-container';
 import './document-tree.css';
-
-const PluginCatalog = lazy(() => import('../content/plugin-catalog/plugin-catalog'));
 
 export interface DocumentTreeCopy {
   region: string;
@@ -246,7 +243,6 @@ export interface DocumentTreeProps {
   onCreateFolder(parentId: string | null): { id: string; name: string } | null;
   onSelectDocument(id: string): void;
   onSelectExample(id: string): void;
-  onPreviewExample?(): void;
   onRename(kind: 'document' | 'folder', id: string, name: string): void;
   onTrash(kind: 'document' | 'folder', id: string): void;
   onRestore(kind: 'document' | 'folder', id: string): void;
@@ -269,7 +265,6 @@ export function DocumentTree(props: DocumentTreeProps) {
   const [selected, setSelected] = useState<TreeSelection>(null);
   const [renaming, setRenaming] = useState<RenameState | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
-  const [showPlugins, setShowPlugins] = useState(false);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   const foldersById = useMemo(
@@ -558,17 +553,6 @@ export function DocumentTree(props: DocumentTreeProps) {
       </button>
     </div>
 
-    <button type="button" className="tree-plugins" aria-haspopup="dialog" onClick={() => setShowPlugins(true)}>
-      <PuzzleIcon />{props.language === 'zh' ? '插件库' : 'Plugin library'}
-    </button>
-    {showPlugins && <Suspense fallback={<span role="status">{props.language === 'zh' ? '加载中…' : 'Loading…'}</span>}>
-      <PluginCatalog language={props.language} onClose={() => setShowPlugins(false)} onOpen={id => {
-        setShowPlugins(false);
-        setSelected({ kind: 'example', id });
-        props.onSelectExample(id);
-        props.onPreviewExample?.();
-      }} />
-    </Suspense>}
     <div className="tree-scroll" role="tree" aria-label={copy.region} ref={scrollRef}>
       <div className="tree-branch" role="group">
         <TreeRow
