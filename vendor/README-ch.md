@@ -20,7 +20,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 | 文件 | 包 | 版本 |
 | --- | --- | --- |
 | `reactive-md-0.11.1-25985fef7fbf.tgz` | `reactive-md` | `0.11.1` |
-| `reactive-md-editor-0.4.0-88829f5578e8.tgz` | `reactive-md-editor` | `0.4.0` |
+| `reactive-md-editor-0.4.0-d45d164eca51.tgz` | `reactive-md-editor` | `0.4.0` |
 | `reactive-md-discount-selector-0.1.0-2e425e75cf56.tgz` | `reactive-md-discount-selector` | `0.1.0` |
 | `reactive-md-sci-fi-theme-1.0.1-755cca125879.tgz` | `reactive-md-sci-fi-theme` | `1.0.1` |
 | `reactive-md-tetris-package-0.1.1-ada27d69abad.tgz` | `reactive-md-tetris-package` | `0.1.1` |
@@ -31,7 +31,7 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 下列 SHA-256 对应当前工作区的候选包。即使版本相同，本地构建也可能与 npm 发布包不同。锁文件保存完整的 npm SHA-512。
 
 - reactive-md@0.11.1: `25985fef7fbf6d270222b5b7a74cb87a85d449bae224119139f8fae9db5f893e`
-- reactive-md-editor@0.4.0: `88829f5578e86a084ee2c02e06d82888070a0492759fd9004a9f560b5c1e7983`
+- reactive-md-editor@0.4.0: `d45d164eca5199eb1f26e78991a847b44f56b7cbee595a9703f863f027814281`
 - reactive-md-discount-selector@0.1.0: `2e425e75cf569e4649616454ee1ee841a13b97bd450322e40ac4d70687ae8304`
 - reactive-md-game-2048-package@0.1.1: `4862834eac8906339a0e7634504f64d34ecb02cce8cc4e4e3844a613a41f4514`
 - reactive-md-tetris-package@0.1.1: `ada27d69abadc37e93f05ec0897c58401f525e5d5c0a12c49ec33243b47f6787`
@@ -48,6 +48,8 @@ Demo 通过 tarball 安装的依赖都放在本目录。引擎和编辑器快照
 ## 更新 tarball
 
 在包所属仓库中构建，使用带版本号和内容哈希的文件名复制到这里，更新 `package.json` 中的 `file:` 路径并重新生成 lockfile。当前的引擎与编辑器更新流程见 [docs/candidate-package-updates-ch.md](../docs/candidate-package-updates-ch.md)。
+
+当前编辑器 0.4.0 候选包移除了编辑器外框的焦点光环，由 `b3ea089` 构建，SHA256 为 `d45d164eca5199eb1f26e78991a847b44f56b7cbee595a9703f863f027814281`。
 
 引擎 0.10.0 候选包基于 `ce5a9a0` 构建。SHA256 为 `b098c45b61e1d38310194a38ef361706176d8728429dcb3952e833c19641c806`。
 

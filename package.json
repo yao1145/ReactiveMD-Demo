@@ -38,7 +38,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "reactive-md": "file:vendor/reactive-md-0.11.1-25985fef7fbf.tgz",
-    "reactive-md-editor": "file:vendor/reactive-md-editor-0.4.0-88829f5578e8.tgz"
+    "reactive-md-editor": "file:vendor/reactive-md-editor-0.4.0-d45d164eca51.tgz"
   },
   "devDependencies": {
     "@codemirror/view": "6.43.15",
