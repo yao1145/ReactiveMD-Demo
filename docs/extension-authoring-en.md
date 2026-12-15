@@ -2,7 +2,7 @@
 
 **English** · [中文](extension-authoring-ch.md)
 
-This page covers the Demo repository side: put a component and a theme into local directories, restart the dev server, preview in the Playground, then export. The manifest, React implementation and tests belong to the engine side; follow the [extension author tutorial](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/extension-tutorial-en.md) and start from the [minimal-extension template](https://github.com/yao1145/ReactiveMD/tree/main/examples/minimal-extension).
+This page covers the Demo repository side: put a component and a theme into local directories, restart the dev server, preview in the Playground, then export. The manifest, React implementation and tests belong to the engine side; follow the [extension author tutorial](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/extension-tutorial-en.md) and start from the [minimal-extension template](https://github.com/yao1145/ReactiveMD/tree/main/examples/minimal-extension).
 
 The Demo Vite config already enables `reactiveMd()`. Runtime components come from `plugin/`, themes from `theme/`. You do not edit `vite.config.ts`, and a component that uses existing dependencies needs no reinstall.
 
@@ -106,7 +106,7 @@ Engine imports keep their package specifiers: `compileLocal` from `reactive-md`,
 
 ## Related documents
 
-- [Extension author tutorial](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/extension-tutorial-en.md)
+- [Extension author tutorial](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/extension-tutorial-en.md)
 - [Minimal extension template](https://github.com/yao1145/ReactiveMD/tree/main/examples/minimal-extension)
-- [Full component development contract](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/component-development-reference-en.md)
+- [Full component development contract](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/component-development-reference-en.md)
 - [Updating candidate packages](candidate-package-updates-en.md)

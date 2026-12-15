@@ -2,7 +2,7 @@
 
 **中文** · [English](extension-authoring-en.md)
 
-本页讲 Demo 仓库这一侧的接入：把组件和主题放进本地目录，重启开发服务器，在 Playground 中预览，再导出。扩展的 manifest、React 实现和测试写在引擎侧，完整流程见[扩展作者教程](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/extension-tutorial-ch.md)，最小可运行模板见 [examples/minimal-extension](https://github.com/yao1145/ReactiveMD/tree/main/examples/minimal-extension)。
+本页讲 Demo 仓库这一侧的接入：把组件和主题放进本地目录，重启开发服务器，在 Playground 中预览，再导出。扩展的 manifest、React 实现和测试写在引擎侧，完整流程见[扩展作者教程](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/extension-tutorial-ch.md)，最小可运行模板见 [examples/minimal-extension](https://github.com/yao1145/ReactiveMD/tree/main/examples/minimal-extension)。
 
 Demo 的 Vite 已启用 `reactiveMd()`，运行期组件来自 `plugin/`，主题来自 `theme/`。不需要改 `vite.config.ts`；组件只使用现有依赖时也不需要重新安装。
 
@@ -106,7 +106,7 @@ npm run test:runtime-extensions
 
 ## 相关文档
 
-- [扩展作者教程](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/extension-tutorial-ch.md)
+- [扩展作者教程](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/extension-tutorial-ch.md)
 - [最小扩展模板](https://github.com/yao1145/ReactiveMD/tree/main/examples/minimal-extension)
-- [组件插件完整开发契约](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/component-development-reference-ch.md)
+- [组件插件完整开发契约](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/component-development-reference-ch.md)
 - [更新候选安装包](candidate-package-updates-ch.md)
