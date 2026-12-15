@@ -53,14 +53,24 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
         super(url, options);
         if (!String(url).includes('local-compile-worker')) return;
         const sent = new Map();
+        const pendingAnalysis = new Map();
         const post = this.postMessage.bind(this);
         this.postMessage = (message, ...args) => {
           if (typeof message.id === 'number') sent.set(message.id, performance.now());
           return post(message, ...args);
         };
         this.addEventListener('message', ({ data }) => {
+          if (data.kind === 'author-analysis') {
+            const preview = pendingAnalysis.get(data.id);
+            if (preview && preview.revision === data.revision && preview.documentId === data.documentId) {
+              preview.analysis = Boolean(data.analysis);
+              pendingAnalysis.delete(data.id);
+            }
+            return;
+          }
           if (!data.metrics) return;
-          window.compiles.push({
+          const compile = {
+            revision: data.revision, documentId: data.documentId,
             backend: data.metrics.backend,
             route: data.metrics.route,
             fallback: data.metrics.fallbackReason,
@@ -70,7 +80,9 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
             time: performance.now(),
             roundTrip: performance.now() - sent.get(data.id),
             compileMs: data.metrics.compileMs, precompiledMs: data.metrics.precompiledMs,
-          });
+          };
+          window.compiles.push(compile);
+          if (data.analysisPending) pendingAnalysis.set(data.id, compile);
         });
       }
     };

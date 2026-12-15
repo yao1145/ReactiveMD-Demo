@@ -34,7 +34,7 @@ async function exercise(browser, name, fallback) {
     const page = await context.newPage();
     page.on('pageerror', e => record.errors.push(e.message));
     await page.addInitScript(disabled => {
-      const test = window.previewCheck = { count: 0, keys: 0, compositions: [], workers: [] };
+      const test = window.previewCheck = { count: 0, analysisFrames: 0, backends: {}, keys: 0, compositions: [], workers: [] };
       document.addEventListener('keydown', e => { if (e.isTrusted) test.keys++; }, true);
       for (const type of ['compositionstart', 'compositionupdate', 'compositionend']) {
         document.addEventListener(type, e => test.compositions.push([type, e.data, e.isTrusted]), true);
@@ -52,8 +52,16 @@ async function exercise(browser, name, fallback) {
           if (!file.includes('local-compile-worker')) return;
           this.addEventListener('message', ({ data }) => {
             if (typeof data?.id !== 'number') return;
+            // A split authoring reply carries the same id, but no compile
+            // metrics. It must neither satisfy ready() nor erase the backend.
+            if (data.kind === 'author-analysis') {
+              test.analysisFrames++;
+              return;
+            }
+            const backend = data.metrics?.backend;
             test.count++;
-            test.last = { id: data.id, revision: data.revision, documentId: data.documentId, backend: data.metrics?.backend };
+            test.backends[backend] = (test.backends[backend] ?? 0) + 1;
+            test.last = { id: data.id, revision: data.revision, documentId: data.documentId, backend };
           });
         }
       };
@@ -178,8 +186,13 @@ async function exercise(browser, name, fallback) {
     record.presented = null;
     record.timing = 'Trusted key to settled preview; no per-key compositor trace in this correctness suite.';
     assert.ok(record.input.keys >= 42);
-    if (fallback) assert.equal(record.input.count, 0);
-    else assert.equal(record.input.last?.backend, 'v3');
+    if (fallback) {
+      assert.equal(record.input.count, 0);
+      assert.equal(record.input.analysisFrames, 0);
+    } else {
+      assert.equal(record.input.last?.backend, 'v3');
+      assert.deepEqual(record.input.backends, { v3: record.input.count });
+    }
     assert.deepEqual(record.errors, []);
     console.log(name, fallback ? 'no Worker / no Wasm' : 'V3 Worker', record.cases.length, 'passed');
   } finally { await context.close(); save(); }

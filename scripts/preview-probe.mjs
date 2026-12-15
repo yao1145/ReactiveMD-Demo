@@ -46,9 +46,18 @@ export function installProbe({ diagnostic }) {
         const received = performance.now(), sent = sends.get(reply?.id);
         if (!sent) return;
         const { request, row } = sent;
+        if (reply.kind === 'author-analysis') {
+          sends.delete(reply.id);
+          data.pending--;
+          if (reply.revision !== request.revision || (reply.documentId ?? null) !== request.documentId ||
+              reply.sourceRevision !== request.sourceRevision) data.errors.push(['analysis identity', request]);
+          if (row) row.analysisMs = reply.analysisMs;
+          if (sent.payload) sent.payload.analysis = reply.analysis;
+          return;
+        }
         request.received = received;
         request.rtt = received - request.sent;
-        sends.delete(reply.id);
+        if (!reply.analysisPending) sends.delete(reply.id);
         if (reply.revision !== request.revision || (reply.documentId ?? null) !== request.documentId ||
             reply.sourceRevision !== request.sourceRevision) data.errors.push(['revision identity', request]);
         if (diagnostic && reply.__rmdP4Trace) {
@@ -61,7 +70,7 @@ export function installProbe({ diagnostic }) {
         request.backend = reply.metrics?.backend;
         request.route = reply.metrics?.route;
         if (purpose !== 'preview') return;
-        data.pending--;
+        if (!reply.analysisPending) data.pending--;
         data.replies++;
         if (!reply.ok || (!reply.patch && !reply.flatResult && !reply.result?.ok) ||
             reply.metrics?.backend !== 'v3' || reply.metrics.fallbackReason) {
@@ -82,7 +91,8 @@ export function installProbe({ diagnostic }) {
           traceId: request.traceId, purpose, analysis: request.analysis });
         if (diagnostic) {
           // Do not stringify a large analysis in the timed message handler.
-          payloads.push({ row, patch: reply.patch, analysis: reply.analysis });
+          sent.payload = { row, patch: reply.patch, analysis: reply.analysis };
+          payloads.push(sent.payload);
           row.incremental = reply.incremental;
           row.workerMetrics = reply.metrics;
           row.workerTrace = reply.__rmdP4Trace;
@@ -94,7 +104,7 @@ export function installProbe({ diagnostic }) {
   };
 
   if (diagnostic) {
-    // Only diagnostic builds call this from onResult and the preview layout effect.
+    // Only diagnostic builds call this from preview acceptance and the preview layout effect.
     window.__rmdPreviewProbe = (stage, source, detail) => {
       const row = findRow(source);
       if (!row) return;

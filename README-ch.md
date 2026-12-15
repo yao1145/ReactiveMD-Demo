@@ -2,9 +2,7 @@
 
 **中文** · [English](README.md)
 
-Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库使用 `vendor/` 中锁定的本地构建 `reactive-md@0.11.1` 和 `reactive-md-editor@0.4.0`。[默认编译器](docs/compiler-v3-default.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
-
-**发布要点。**`reactive-md@0.11.0` 将编译器 V3 设为稳定默认，即 Rust/Wasm 前端加 JavaScript 回退；发布说明介绍新架构带来的整体性能提升。参见[引擎发布说明](https://github.com/yao1145/ReactiveMD/releases/tag/v0.11.0)和[默认编译器测量与浏览器验收](docs/compiler-v3-default.md)。
+Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库使用 `vendor/` 中锁定的本地构建 `reactive-md@0.11.1` 和 `reactive-md-editor@0.4.0`。[默认编译器](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 

@@ -42,6 +42,43 @@ export function PreviewSourceFallback({ source }: { source: string }) {
 
 const PreviewDocument = memo(LocalDocumentView);
 
+// Start decoding the Playground's bundled math fonts while the first viewport
+// is interactive. Waiting for offscreen formula layout causes a second reflow.
+// Never block the preview or fetch a font by a document-supplied URL.
+function queueDisplayMathFonts(doc: LocalCompiledDocument) {
+  if (doc.nodes.length < 200 || typeof window.requestAnimationFrame !== 'function') return;
+  // Give the initial viewport its two frames before requesting optional font work.
+  // The rest of the article can render concurrently. A new document cancels it.
+  let frame = window.requestAnimationFrame(() => {
+    frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => prepareDisplayMathFonts(doc));
+    });
+  });
+  return () => window.cancelAnimationFrame(frame);
+}
+
+function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
+  const fonts = window.document.fonts;
+  if (!fonts || typeof fonts.forEach !== 'function') return;
+  let display = false, delimiters = false;
+  for (const node of doc.nodes) {
+    if (node.type !== 'math') continue;
+    display = true;
+    if (/\\(?:begin|left|right|sqrt|[bB]igg?)[^a-zA-Z]/.test(node.value ?? '')) {
+      delimiters = true;
+      break;
+    }
+  }
+  if (!display) return;
+  fonts.forEach(face => {
+    if (face.status !== 'unloaded' || face.weight !== '400') return;
+    if (face.family === 'KaTeX_Main' || face.family === 'KaTeX_Math'
+      || (delimiters && /^KaTeX_Size[1-4]$/.test(face.family))) {
+      void face.load().catch(() => { /* Use the normal browser fallback. */ });
+    }
+  });
+}
+
 export const LocalPreview = memo(function LocalPreview({ workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
   // With no Worker the first render already runs in the main-thread compile
   // turn. For prose and simple leaf controls a second pass costs more than it
@@ -75,6 +112,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
   useLayoutEffect(() => {
     try {
       const started = performance.now();
+      let cancelFonts: (() => void) | undefined;
       let active = activeRef.current;
       if (!active || active.session !== session || !active.lease.update(document)) {
         // The replacement runtime reads stored progress while it is created;
@@ -96,9 +134,11 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
         active = {session,lease};
         activeRef.current = active;
         previous?.lease.release();
+        cancelFonts = queueDisplayMathFonts(document);
       }
       setInstance({ document, runtime: active.lease.runtime, session, started });
       setInitError(null);
+      return cancelFonts;
     } catch (error) {
       setInitError(error instanceof Error ? error.message : String(error));
       reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);

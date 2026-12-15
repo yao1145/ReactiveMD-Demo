@@ -23,13 +23,23 @@ try {
         const stats = this.stats = { url: String(url), stopped: false, reports: [], requests: 0 };
         window.workers.push(stats);
         this.addEventListener('message', ({ data }) => {
+          if (stats.url.includes('local-compile-worker')) {
+            // The preview owns the compile metrics; its optional second
+            // analysis frame is not an independent compile.
+            if (typeof data?.id !== 'number' || data.kind === 'author-analysis') return;
+            stats.reports.push({ id: data.id, backend: data.metrics?.backend });
+            return;
+          }
           if (!data.analysis) return;
           stats.reports.push({ backend: data.incremental?.backend,
             source: data.result?.document?.source, diagnostics: (data.result?.diagnostics ?? data.analysis.diagnostics).length });
         });
       }
       postMessage(message, ...args) {
-        if (this.stats.url.includes('local-compile-worker') && typeof message.id === 'number') this.stats.requests++;
+        if (this.stats.url.includes('local-compile-worker') && typeof message.id === 'number') {
+          this.stats.lastRequest = message.id;
+          this.stats.requests++;
+        }
         return super.postMessage(message, ...args);
       }
       terminate() { this.stats.stopped = true; return super.terminate(); }
@@ -86,7 +96,10 @@ try {
   const mark = stage.locator('[data-chart-mark][aria-label*="Electronics"]');
   await expect(mark).toHaveAttribute('aria-label', /Electronics: 3/);
   const count = () => page.evaluate(() => window.workers.reduce((n, w) => n + w.requests, 0));
-  await expect.poll(() => page.evaluate(() => window.workers.flatMap(w => w.reports).at(-1)?.backend)).toBe('v3');
+  await expect.poll(() => page.evaluate(() => {
+    const worker = window.workers.findLast(w => !w.stopped && w.url.includes('local-compile-worker'));
+    return worker?.reports.findLast(report => report.id === worker.lastRequest)?.backend;
+  })).toBe('v3');
   const before = await count();
   expect(before).toBeGreaterThan(0);
   await button.click();

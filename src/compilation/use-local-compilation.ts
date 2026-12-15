@@ -119,7 +119,10 @@ export function useLocalCompilation({
     && entry.request.includeAuthorAnalysis === includeAuthorAnalysis
     && entry.request.source === source
     && (entry.outcome.result.ok || previousScope === scope && entry.request.revision === sourceRevision);
-  const outcome = matches ? entry.outcome : null;
+  // Only completed jobs enter the reusable document cache. A preview is
+  // valid for one request, even when an undo returns to identical text.
+  const [early, setEarly] = useState<{ request: CompilationRequest; outcome: LocalCompileOutcome } | null>(null);
+  const outcome = matches ? entry.outcome : early && early.request === request ? early.outcome : null;
   const [transport, setTransport] = useState<CompileTransport>({
     mode: 'worker',
     failure: null,
@@ -143,6 +146,15 @@ export function useLocalCompilation({
   // alive until the backend changes or the app unmounts.
   useLayoutEffect(() => {
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
+    function accepted(outcome: LocalCompileOutcome) {
+      const request = currentRequest.current;
+      const scheduled = scheduledRequest.current;
+      if (!request || !scheduled || request.scope !== scheduled.scope
+        || request.revision !== scheduled.revision
+        || request.includeAuthorAnalysis !== scheduled.includeAuthorAnalysis
+        || request.scope.documentKey !== outcome.documentId || request.source !== outcome.source) return;
+      return request;
+    }
     const scheduler = new LocalCompileScheduler({
       backend,
       createWorker: () => createCompileWorker(backend),
@@ -152,15 +164,18 @@ export function useLocalCompilation({
         get onTrace() { return observerRef.current?.onTrace; },
         get onDiagnostic() { return observerRef.current?.onDiagnostic; },
       },
-      onResult: outcome => {
-        const request = currentRequest.current;
-        const scheduled = scheduledRequest.current;
-        if (!request || !scheduled || request.scope !== scheduled.scope
-          || request.revision !== scheduled.revision
-          || request.includeAuthorAnalysis !== scheduled.includeAuthorAnalysis
-          || request.scope.documentKey !== outcome.documentId || request.source !== outcome.source) {
-          return;
+      onPreview: outcome => {
+        const request = accepted(outcome);
+        if (!request) return;
+        if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
+          window.__rmdPreviewProbe?.('accepted', request.source, outcome.metrics);
         }
+        setEarly({ request, outcome });
+      },
+      onResult: outcome => {
+        const request = accepted(outcome);
+        if (!request) return;
+        setEarly(null);
         if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
           window.__rmdPreviewProbe?.('accepted', request.source, outcome.metrics);
         }
@@ -214,8 +229,9 @@ export function useLocalCompilation({
 
   // A capability-only change can keep the current preview under the new
   // mount grants. Never surface a different document's preview on a miss.
-  const previewDocument = active && scope && previousScope?.backend === backend
+  const previousPreview = active && scope && previousScope?.backend === backend
     && previousScope.previewKey === previewKey ? entry?.preview ?? null : null;
+  const previewDocument = active && outcome?.result.ok ? outcome.result.document : previousPreview;
   const work = outcome?.metrics?.worker ?? outcome?.metrics?.main;
   return {
     sourceRevision,
