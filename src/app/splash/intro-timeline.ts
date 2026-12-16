@@ -16,8 +16,8 @@ export const INTRO_DURATIONS: Readonly<Record<Exclude<IntroPhase, 'done'>, numbe
 
 export const INTRO_SEEN_KEY = 'reactive-md:intro-seen';
 
-/** How long the react phase waits for the playground underneath before revealing it. */
-export const INTRO_READY_GRACE_MS = 1600;
+/** Longest the react phase waits for the playground underneath before revealing it. */
+export const INTRO_READY_TIMEOUT_MS = 15000;
 
 /** The focus ring leads the driven value by this share of the react phase. */
 export const INTRO_RING_LEAD = 0.03;

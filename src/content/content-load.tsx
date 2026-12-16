@@ -8,7 +8,7 @@ export function ContentLoading() {
 
 export function ContentLoadError() {
   const { content } = useCopy();
-  return <div className="preview-loading">
+  return <div className="preview-loading content-load-error">
     <p role="alert">{content.failed}</p>
     <button type="button" className="button" onClick={() => window.location.reload()}>{content.reload}</button>
   </div>;

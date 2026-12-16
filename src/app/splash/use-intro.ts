@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   INTRO_DURATIONS,
-  INTRO_READY_GRACE_MS,
+  INTRO_READY_TIMEOUT_MS,
   INTRO_SEEN_KEY,
   introMode,
   nextPhase,
@@ -10,8 +10,12 @@ import {
 } from './intro-timeline';
 import { INTRO_VERSION } from './intro-version';
 
-/** The playground underneath has rendered its first document. */
-const APP_READY_SELECTOR = '.workbench .local-document, .workbench .preview-error';
+/** The playground underneath has rendered its first complete document, or cannot render it. */
+const APP_READY_SELECTOR = [
+  '.workbench .local-document:not([data-rmd-progressive="pending"])',
+  '.workbench .preview-error',
+  '.workbench .content-load-error',
+].join(', ');
 
 function initialMode(): IntroMode {
   let seen: string | null = null;
@@ -91,7 +95,7 @@ export function useIntroTimeline(): IntroTimeline {
     const step = (now: number) => {
       const elapsed = now - start;
       // The document stays on screen until the playground can take over.
-      const waiting = phase === 'react' && !readyRef.current && elapsed < duration + INTRO_READY_GRACE_MS;
+      const waiting = phase === 'react' && !readyRef.current && elapsed < duration + INTRO_READY_TIMEOUT_MS;
       if (elapsed >= duration && !waiting) {
         // The next phase starts from its own beginning.
         setProgress(0);

@@ -342,6 +342,29 @@ try {
     await page.close();
   }
 
+  // A slow first load keeps the intro on its last beat until the playground has its document.
+  if (!process.env.DEMO_URL) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.route('**/content/examples/scenarios/welcome/en.reactive.md*', async route => {
+      await new Promise(resolve => setTimeout(resolve, 8000));
+      await route.continue();
+    });
+    await page.goto(`${baseURL}/?intro=1`, { waitUntil: 'commit' });
+    const { phases, states } = await watchIntro(page, 'slow-source', { screenshots: false });
+    // The react beat holds, still loading, while the playground waits for its source.
+    expect(states.some(state => state.phase === 'react' && !state.appReady)).toBe(true);
+    // The sheet only leaves once the playground can take over, so no loading state shows through.
+    expect(phases.filter(phase => ORDER.includes(phase))).toEqual(
+      ORDER.filter(phase => phases.includes(phase)),
+    );
+    const revealing = states.filter(state => ['reveal', 'hold', 'out', 'fade'].includes(state.phase));
+    expect(revealing.length).toBeGreaterThan(0);
+    expect(revealing.every(state => state.appReady)).toBe(true);
+    await expect(page.locator('.intro')).toHaveCount(0);
+    await expect(page.locator('.workbench .local-document')).toBeVisible();
+    await page.close();
+  }
+
   console.log('intro verified');
 } finally {
   await browser.close();
