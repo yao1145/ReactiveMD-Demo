@@ -1,6 +1,7 @@
 import { createCompileWorker, type CompilerBackend } from './worker-boot';
+import { listenForCodeHints } from './code-hints';
 import { RECENT_DOCUMENTS } from './recent-documents';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState, type EffectCallback, type ReactElement } from 'react';
 import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
 import type {
   LocalCompileMode,
@@ -13,7 +14,21 @@ import type { LocalObserver } from 'reactive-md/observability';
 
 export type LocalCompiledDocument = Extract<LocalCompileResult, { ok: true }>['document'];
 
+// React runs child layout effects before their parent. Keep dispatch ahead
+// of the editor sibling so Worker compilation overlaps editor measurement.
+// A render abandoned before commit must never send its revision.
+function CompileEffects({ publish, connect, send }: {
+  publish: EffectCallback; connect: EffectCallback; send: EffectCallback;
+}) {
+  useLayoutEffect(publish, [publish]);
+  useLayoutEffect(connect, [connect]);
+  useLayoutEffect(send, [send]);
+  return null;
+}
+
 export interface LocalCompilation {
+  /** Mount once before the workbench, including when it is inactive. */
+  dispatch: ReactElement;
   sourceRevision: number;
   analysis: {source:string;optionsKey:string;analysis:AuthorAnalysis;documentKey:string;revision:number}|null;
   /** Compile result for the exact source and routing options in use, once it exists. */
@@ -132,7 +147,7 @@ export function useLocalCompilation({
   const observerRef = useRef(observer);
   const schedulerRef = useRef<LocalCompileScheduler | null>(null);
 
-  useLayoutEffect(() => {
+  const publish = useCallback(() => {
     observerRef.current = observer;
     currentRequest.current = request;
     const scheduled = scheduledRequest.current;
@@ -144,7 +159,7 @@ export function useLocalCompilation({
 
   // A route change pauses dispatch. Keep the Worker and its edit baseline
   // alive until the backend changes or the app unmounts.
-  useLayoutEffect(() => {
+  const connect = useCallback(() => {
     setTransport(previous => previous.mode === 'worker' ? previous : { mode: 'worker', failure: null });
     function accepted(outcome: LocalCompileOutcome) {
       const request = currentRequest.current;
@@ -157,7 +172,11 @@ export function useLocalCompilation({
     }
     const scheduler = new LocalCompileScheduler({
       backend,
-      createWorker: () => createCompileWorker(backend),
+      createWorker: () => {
+        const worker = createCompileWorker(backend);
+        if (backend === 'v3') listenForCodeHints(worker);
+        return worker;
+      },
       shareResults: true,
       delay: 20,
       observer: {
@@ -197,7 +216,7 @@ export function useLocalCompilation({
     };
   }, [backend]);
 
-  useLayoutEffect(() => {
+  const send = useCallback(() => {
     const scheduler = schedulerRef.current;
     if (!scheduler || !request?.active) return;
     if (matches) {
@@ -234,6 +253,7 @@ export function useLocalCompilation({
   const previewDocument = active && outcome?.result.ok ? outcome.result.document : previousPreview;
   const work = outcome?.metrics?.worker ?? outcome?.metrics?.main;
   return {
+    dispatch: createElement(CompileEffects, { publish, connect, send }),
     sourceRevision,
     analysis: includeAuthorAnalysis && source !== null && outcome?.analysis
       ? { source, optionsKey, analysis: outcome.analysis, documentKey, revision: sourceRevision } : null,

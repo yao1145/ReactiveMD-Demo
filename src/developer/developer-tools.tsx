@@ -235,7 +235,7 @@ export interface DeveloperToolsProps {
   onResetDefaults(): void;
   retainPreviewState: boolean;
   onRetainPreviewStateChange(checked: boolean): void;
-  onImport(source: string): void;
+  onImport(source: string, editor: typeof editorApi.ReactiveMarkdownEditor): void;
   onExport(): void;
   onDownloadMarkdown(): void;
   onRunAgain(): void;
@@ -294,7 +294,7 @@ function DevCard({ title, icon, tone, badge, defaultOpen = false, children }: {
   tone: Tone;
   badge?: string;
   defaultOpen?: boolean;
-  children: ReactNode;
+  children: ReactNode | (() => ReactNode);
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return <section className={`dev-card tone-${tone}${open ? ' is-open' : ''}`}>
@@ -306,7 +306,7 @@ function DevCard({ title, icon, tone, badge, defaultOpen = false, children }: {
       {badge ? <span className="dev-card-badge">{badge}</span> : null}
       <ChevronRightIcon className="dev-card-chevron" size={16} />
     </button>
-    {open ? <div className="dev-card-body">{children}</div> : null}
+    {open ? <div className="dev-card-body">{typeof children === 'function' ? children() : children}</div> : null}
   </section>;
 }
 
@@ -541,43 +541,45 @@ export function DeveloperTools(props: DeveloperToolsProps) {
         </DevCard>
 
         <DevCard title={copy.cards.trace.title} icon={<InfoIcon />} tone="cyan" badge={String(observations.events.length)}>
-          <DevAction label={copy.cards.trace.copy} icon={<CopyIcon />} onClick={() => { void copyReport(); }} />
-          <p className="dev-empty" role="status">{reportFeedback}</p>
-          <p className="dev-scope-line" data-testid="report-scope" title={copy.cards.trace.scopeHint}>
-            <span>{copy.cards.trace.scope}</span>
-            <code>{scopeLabel(props.scope)}</code>
-          </p>
-          {observations.events.length ? <ol className="dev-trace-events" aria-label={copy.cards.trace.title}>
-            {observations.events.slice().reverse().map((entry, index) => {
-              const event = entry.event;
-              const current = sameDiagnosticScope(entry.scope, props.scope);
-              return <li key={`${event.traceId}-${event.type}-${index}`} data-scope={current ? 'current' : 'history'}>
-                {current ? null : <span className="dev-scope-tag" title={copy.cards.trace.history}>{scopeLabel(entry.scope)}</span>}
-                <time>{new Date(event.timestamp).toLocaleTimeString()}</time>
-                <code>{event.type}</code>
-                {event.status === undefined ? null : <span>{event.status}</span>}
-                {event.stage === undefined ? null : <span>{event.stage}</span>}
-                {event.requestId === undefined ? null : <span>#{event.requestId}</span>}
-                {event.sourceRevision === undefined ? null : <span>rev {event.sourceRevision}</span>}
-                {event.durationMs === undefined ? null : <span>{event.durationMs} ms</span>}
-              </li>;
-            })}
-          </ol> : <p className="dev-empty">{copy.cards.trace.empty}</p>}
-          {panelDiagnostics.length ? <ul className="dev-trace-events" aria-label={copy.cards.runtime.diagnostics}>
-            {panelDiagnostics.map((entry, index) => {
-              const current = sameDiagnosticScope(entry.scope, props.scope);
-              return <li key={`${entry.diagnostic.code}-${index}`} data-scope={current ? 'current' : 'history'}>
-                {current ? null : <span className="dev-scope-tag" title={copy.cards.trace.history}>{scopeLabel(entry.scope)}</span>}
-                <code>{entry.diagnostic.code}</code>
-                <span>{formatLocalDiagnostic(entry.diagnostic, props.language)}</span>
-              </li>;
-            })}
-          </ul> : null}
+          {() => <>
+            <DevAction label={copy.cards.trace.copy} icon={<CopyIcon />} onClick={() => { void copyReport(); }} />
+            <p className="dev-empty" role="status">{reportFeedback}</p>
+            <p className="dev-scope-line" data-testid="report-scope" title={copy.cards.trace.scopeHint}>
+              <span>{copy.cards.trace.scope}</span>
+              <code>{scopeLabel(props.scope)}</code>
+            </p>
+            {observations.events.length ? <ol className="dev-trace-events" aria-label={copy.cards.trace.title}>
+              {observations.events.slice().reverse().map((entry, index) => {
+                const event = entry.event;
+                const current = sameDiagnosticScope(entry.scope, props.scope);
+                return <li key={`${event.traceId}-${event.type}-${index}`} data-scope={current ? 'current' : 'history'}>
+                  {current ? null : <span className="dev-scope-tag" title={copy.cards.trace.history}>{scopeLabel(entry.scope)}</span>}
+                  <time>{new Date(event.timestamp).toLocaleTimeString()}</time>
+                  <code>{event.type}</code>
+                  {event.status === undefined ? null : <span>{event.status}</span>}
+                  {event.stage === undefined ? null : <span>{event.stage}</span>}
+                  {event.requestId === undefined ? null : <span>#{event.requestId}</span>}
+                  {event.sourceRevision === undefined ? null : <span>rev {event.sourceRevision}</span>}
+                  {event.durationMs === undefined ? null : <span>{event.durationMs} ms</span>}
+                </li>;
+              })}
+            </ol> : <p className="dev-empty">{copy.cards.trace.empty}</p>}
+            {panelDiagnostics.length ? <ul className="dev-trace-events" aria-label={copy.cards.runtime.diagnostics}>
+              {panelDiagnostics.map((entry, index) => {
+                const current = sameDiagnosticScope(entry.scope, props.scope);
+                return <li key={`${entry.diagnostic.code}-${index}`} data-scope={current ? 'current' : 'history'}>
+                  {current ? null : <span className="dev-scope-tag" title={copy.cards.trace.history}>{scopeLabel(entry.scope)}</span>}
+                  <code>{entry.diagnostic.code}</code>
+                  <span>{formatLocalDiagnostic(entry.diagnostic, props.language)}</span>
+                </li>;
+              })}
+            </ul> : null}
+          </>}
         </DevCard>
 
         <DevCard title={copy.cards.api.title}
           icon={<CodeIcon />} tone="green" badge={String(totalApis)}>
-          {API_GROUPS.map(group => {
+          {() => API_GROUPS.map(group => {
             const open = openGroups.has(group.id);
             return <div className="dev-api-group" key={group.id}>
               <button type="button" className="dev-api-group-head" aria-expanded={open}
@@ -609,7 +611,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
         onChange={async event => {
           const control = event.currentTarget;
           const selected = control.files?.[0];
-          if (selected) props.onImport(await selected.text());
+          if (selected) props.onImport(await selected.text(), editorApi.ReactiveMarkdownEditor);
           control.value = '';
         }} />
     </div>

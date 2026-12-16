@@ -44,6 +44,16 @@ const scopeA = createDiagnosticScope('document:a', 'Alpha', SOURCE_A, COMPILE_KE
 const scopeB = createDiagnosticScope('document:b', 'Beta', SOURCE_B, COMPILE_KEY);
 
 describe('diagnostic scope identity', () => {
+  it('retains both original 32-bit hashes across UTF-16 and chunk boundaries', () => {
+    for (const text of ['', '💡\r\n中文', '\ud800', '1'.repeat(512), 'x\0𝄞'.repeat(15_000)]) {
+      const original = (seed: number) => {
+        let hash = seed >>> 0;
+        for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+        return hash.toString(16).padStart(8, '0');
+      };
+      expect(digestSource(text)).toBe(original(0x811c9dc5) + original(0x9e3779b9));
+    }
+  });
   it('separates documents, source generations and compile configurations but ignores the display name', () => {
     // The engine omits redundant option values, so only the narrowed key is
     // known to differ from the default.

@@ -204,14 +204,14 @@ export default function App() {
   const [WorkbenchEditor, setWorkbenchEditor] = useState<WorkbenchEditorComponent | null>(null);
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
   useEffect(() => {
-    if (!editorActivated) return;
+    if (!editorActivated || WorkbenchEditor) return;
     let active = true;
     void import('./workbench-editor').then(
       ({ WorkbenchEditor: Editor }) => { if (active) setWorkbenchEditor(() => Editor); },
       () => { if (active) setEditorLoadFailed(true); },
     );
     return () => { active = false; };
-  }, [editorActivated]);
+  }, [editorActivated, WorkbenchEditor]);
   const [editorActions, setEditorActions] = useState<EditorAction[]>([]);
   const setEditorView = useCallback((mode: EditorViewMode) => {
     if (mode !== 'preview') setEditorActivated(true);
@@ -293,7 +293,9 @@ export default function App() {
     currentDocumentKey.current = documentKey;
     const saved = previewScroll.current;
     if (!saved) return;
-    if (saved.documentKey !== documentKey) {
+    // A newly mounted scroller already starts at zero. Reading its geometry
+    // here would synchronously lay out CodeMirror before its own measurement.
+    if (saved.documentKey !== documentKey || saved.top === 0) {
       previewScroll.current = null;
       return;
     }
@@ -560,13 +562,16 @@ export default function App() {
 
   // Imports always become a new personal document. The current example or
   // document is left untouched.
-  const importSource = useCallback((next: string) => {
+  const importSource = useCallback((next: string, Editor: WorkbenchEditorComponent) => {
     imageTask.current += 1;
     flushSourceWrite();
     const documents = library.getSnapshot().documents;
     const name = uniqueDocumentName(documents.map((item) => item.name), treeCopy.importedName);
     const document = library.createDocument({ name, source: next });
     if (!document) return;
+    // Developer tools already import the real editor for their public API
+    // inventory. Reuse that component instead of fetching its re-export.
+    setWorkbenchEditor(() => Editor);
     setEditorView('split');
     setLibraryMode('documents');
     writeLibraryMode('documents');
@@ -916,6 +921,7 @@ export default function App() {
 
   return (
     <LanguageProvider language={language}>
+      {compilation.dispatch}
       <div className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
         <header className="masthead">
           <div className="masthead-lead">

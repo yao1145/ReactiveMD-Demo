@@ -56,20 +56,16 @@ export type ScopedObservation =
     readonly event: LocalTraceEvent;
   };
 
-function hash32(text: string, seed: number): number {
-  let hash = seed >>> 0;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash;
-}
-
-/** Stable, synchronous source identity for scoping observations. */
+/** One UTF-16 scan for both existing FNV lanes. Math.imul already wraps at
+ * 32 bits; only the final hexadecimal conversion needs unsigned integers. */
 export function digestSource(source: string): string {
-  const high = hash32(source, 0x811c9dc5);
-  const low = hash32(source, 0x9e3779b9);
-  return `${high.toString(16).padStart(8, '0')}${low.toString(16).padStart(8, '0')}`;
+  let high = 0x811c9dc5 | 0, low = 0x9e3779b9 | 0;
+  for (let index = 0; index < source.length; index++) {
+    const unit = source.charCodeAt(index);
+    high = Math.imul(high ^ unit, 0x01000193);
+    low = Math.imul(low ^ unit, 0x01000193);
+  }
+  return (high >>> 0).toString(16).padStart(8, '0') + (low >>> 0).toString(16).padStart(8, '0');
 }
 
 export function createDiagnosticScope(

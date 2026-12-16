@@ -32,8 +32,10 @@ export function PreviewWorkbenchFrame({ source, theme, preview, loading, onViewC
   const copy = useCopy();
   const language = useLanguage();
   const count = useMemo(() => {
-    let length = 0;
-    for (const _character of source) length++;
+    // Count code points without iterating every BMP character at import.
+    const pairs = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
+    let length = source.length;
+    while (pairs.test(source)) length--;
     return length;
   }, [source]);
   return <div className="reactive-md-editor rmd-cm6" data-mobile-bar="" data-editor-theme={theme}

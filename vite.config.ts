@@ -1,3 +1,4 @@
+import { codeHighlightAliases } from './vite.code-highlights.ts';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { reactiveMd } from 'reactive-md/vite';
@@ -27,6 +28,9 @@ function earlyWorker(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   appType: 'mpa',
+  // Keep optional highlight grammars out of the compiler's initial bundle.
+  worker: { format: 'es' },
+  resolve: { alias: codeHighlightAliases },
   plugins: [react(), earlyWorker(), precompiledExamples(), reactiveMd({
     includeMinimal: true, fonts: playgroundFonts,
     // Keep acceptance-only SDK examples out of the production registry.

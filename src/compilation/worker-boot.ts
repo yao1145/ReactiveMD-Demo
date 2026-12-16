@@ -1,5 +1,4 @@
 import { prefetchExample } from './early-example';
-import type { LocalCompileWorker } from 'reactive-md';
 
 export type CompilerBackend = 'v2' | 'v3';
 export const initialBackend: CompilerBackend = typeof window !== 'undefined'
@@ -34,7 +33,7 @@ if (typeof window !== 'undefined') {
   prefetchExample(spare);
 }
 
-export function createCompileWorker(backend: CompilerBackend = initialBackend): LocalCompileWorker {
+export function createCompileWorker(backend: CompilerBackend = initialBackend): Worker {
   if (backend !== initialBackend) discard();
   if (!spare) return createWorker(backend);
   const worker = spare;

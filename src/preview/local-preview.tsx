@@ -42,22 +42,11 @@ export function PreviewSourceFallback({ source }: { source: string }) {
 
 const PreviewDocument = memo(LocalDocumentView);
 
-// Start decoding the Playground's bundled math fonts while the first viewport
-// is interactive. Waiting for offscreen formula layout causes a second reflow.
+// Start decoding bundled fonts in parallel with the first React commit.
+// Waiting for offscreen formula layout can force a second style/layout pass.
 // Never block the preview or fetch a font by a document-supplied URL.
-function queueDisplayMathFonts(doc: LocalCompiledDocument) {
-  if (doc.nodes.length < 200 || typeof window.requestAnimationFrame !== 'function') return;
-  // Give the initial viewport its two frames before requesting optional font work.
-  // The rest of the article can render concurrently. A new document cancels it.
-  let frame = window.requestAnimationFrame(() => {
-    frame = window.requestAnimationFrame(() => {
-      frame = window.requestAnimationFrame(() => prepareDisplayMathFonts(doc));
-    });
-  });
-  return () => window.cancelAnimationFrame(frame);
-}
-
 function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
+  if (doc.nodes.length < 200) return;
   const fonts = window.document.fonts;
   if (!fonts || typeof fonts.forEach !== 'function') return;
   let display = false, delimiters = false;
@@ -112,7 +101,6 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
   useLayoutEffect(() => {
     try {
       const started = performance.now();
-      let cancelFonts: (() => void) | undefined;
       let active = activeRef.current;
       if (!active || active.session !== session || !active.lease.update(document)) {
         // The replacement runtime reads stored progress while it is created;
@@ -134,11 +122,10 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
         active = {session,lease};
         activeRef.current = active;
         previous?.lease.release();
-        cancelFonts = queueDisplayMathFonts(document);
+        prepareDisplayMathFonts(document);
       }
       setInstance({ document, runtime: active.lease.runtime, session, started });
       setInitError(null);
-      return cancelFonts;
     } catch (error) {
       setInitError(error instanceof Error ? error.message : String(error));
       reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
