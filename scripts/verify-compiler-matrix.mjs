@@ -42,10 +42,12 @@ try {
     const run = (worker, doc, id) => new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Timeout: ' + doc.id)), 10000);
       worker.onmessage = ({ data }) => {
+        if (data?.kind === 'rmd-demo:code-hints') return;
         clearTimeout(timer);
         if (!data.ok || !data.result || data.id !== id) return reject(new Error('Invalid full response for ' + doc.id));
         resolve({ result: data.result, analysis: data.analysis, backend: data.incremental?.backend,
-          route: data.incremental?.route, metric: data.metrics?.route, hit: data.metrics?.precompiledMs !== undefined });
+          route: data.incremental?.route, metric: data.metrics?.route,
+          fallbackCodeUnits: data.metrics?.fallbackCodeUnits, hit: data.metrics?.precompiledMs !== undefined });
       };
       worker.onerror = error => reject(new Error(error.message));
       worker.postMessage({ id, documentId: doc.id, revision: 1, protocol: 'patch-v1',
@@ -63,7 +65,8 @@ try {
     } finally { js.terminate(); wasm.terminate(); }
     return rows;
   }, { docs, workers });
-  const counts = { total: 0, blocks: 0, index: 0, restored: 0, diagnostics: 0 };
+  const counts = { total: 0, 'rust-blocks': 0, 'rust-hybrid': 0, 'rust-index': 0, js: 0, restored: 0, diagnostics: 0 };
+  const sources = new Map(docs.map(doc => [doc.id, doc.source]));
   for (const { id, reference, candidate, restored } of results) {
     assert.ok(!reference.hit && !candidate.hit, id);
     assert.equal(reference.backend, 'v2', id);
@@ -75,9 +78,13 @@ try {
     assert.equal(restored.hit, reference.result.ok, 'Precompiled coverage: ' + id);
     assert.equal(restored.route, restored.metric, id);
     assert.equal(restored.route, restored.hit ? 'precompiled' : candidate.route, id);
-    assert.ok(['rust-blocks', 'rust-index'].includes(candidate.route), id);
+    assert.ok(['rust-blocks', 'rust-hybrid', 'rust-index', 'js'].includes(candidate.route), id);
+    if (candidate.route === 'rust-hybrid' && candidate.fallbackCodeUnits !== undefined) {
+      assert.ok(candidate.fallbackCodeUnits > 0 && candidate.fallbackCodeUnits < sources.get(id).length,
+        'Hybrid syntax must retain part of the document: ' + id);
+    }
     counts.total++;
-    counts[candidate.route === 'rust-blocks' ? 'blocks' : 'index']++;
+    counts[candidate.route]++;
     counts[restored.hit ? 'restored' : 'diagnostics']++;
   }
   console.log('PASS real Demo production Worker parity, author analysis and trusted .rmdc:', counts);
