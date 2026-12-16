@@ -166,6 +166,7 @@ async function playIntro(label, { viewport, storage } = {}) {
     });
   }
   await page.goto(`${baseURL}/?intro=1`, { waitUntil: 'commit' });
+  const navigated = Date.now();
 
   // The static splash in index.html holds the wordmark until the app takes over.
   const boot = page.locator('#intro-boot');
@@ -177,11 +178,10 @@ async function playIntro(label, { viewport, storage } = {}) {
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.intro-boot-mark'), '::after').content)).toBe('none');
   }
 
-  const started = Date.now();
   const { phases, states } = await watchIntro(page, label);
   // The version the intro recorded for this visitor.
   const seen = await page.evaluate(() => localStorage.getItem('reactive-md:intro-seen'));
-  return { page, errors, workers, phases, states, started, ended: Date.now(), seen };
+  return { page, errors, workers, phases, states, navigated, ended: Date.now(), seen };
 }
 
 try {
@@ -191,7 +191,7 @@ try {
     ['mobile', { width: 390, height: 844 }],
     ['landscape', { width: 844, height: 390 }],
   ]) {
-    const { page, errors, workers, phases, states, started, ended } = await playIntro(label, { viewport });
+    const { page, errors, workers, phases, states, navigated, ended } = await playIntro(label, { viewport });
 
     expect(phases.filter(phase => ORDER.includes(phase))).toEqual(
       ORDER.filter(phase => phases.includes(phase)),
@@ -204,8 +204,10 @@ try {
     expect(phases).toContain('fade');
 
     // The playground rendered its first document, and its compile worker booted, while the intro played.
+    // Production starts the worker from the early boot-splash entry before React mounts, so count
+    // from navigation rather than from the first visible boot splash.
     expect(states.filter(state => state.appReady).length).toBeGreaterThan(0);
-    expect(workers.filter(time => time >= started && time <= ended).length).toBeGreaterThan(0);
+    expect(workers.filter(time => time >= navigated && time <= ended).length).toBeGreaterThan(0);
 
     // The typed source grew, and the reading progress ended on a full 100%.
     expect(Math.max(...states.map(state => state.typed))).toBeGreaterThan(100);
