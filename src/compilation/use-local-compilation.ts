@@ -1,6 +1,7 @@
 import { createCompileWorker, type CompilerBackend } from './worker-boot';
 import { listenForCodeHints } from './code-hints';
 import { RECENT_DOCUMENTS } from './recent-documents';
+import { createEditorAnalysisChannel, type EditorAnalysisEnvelope } from './editor-analysis';
 import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState, type EffectCallback, type ReactElement } from 'react';
 import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
 import type {
@@ -8,7 +9,7 @@ import type {
   LocalCompileOptions,
   LocalCompileOutcome,
   LocalCompileResult,
-  AuthorAnalysis, LocalCompileEditHint,
+  LocalCompileEditHint,
 } from 'reactive-md';
 import type { LocalObserver } from 'reactive-md/observability';
 
@@ -30,7 +31,9 @@ export interface LocalCompilation {
   /** Mount once before the workbench, including when it is inactive. */
   dispatch: ReactElement;
   sourceRevision: number;
-  analysis: {source:string;optionsKey:string;analysis:AuthorAnalysis;documentKey:string;revision:number}|null;
+  analysis: EditorAnalysisEnvelope | null;
+  analysisChannel: ReturnType<typeof createEditorAnalysisChannel>;
+  analysisScope: Pick<EditorAnalysisEnvelope, 'source' | 'documentKey' | 'revision' | 'optionsKey'> | null;
   /** Compile result for the exact source and routing options in use, once it exists. */
   result: LocalCompileResult | null;
   duration: number;
@@ -61,6 +64,7 @@ interface CompilationRequest {
   scope: CompilationScope;
   source: string;
   includeAuthorAnalysis: boolean;
+  optionsKey: string;
 }
 
 interface PublishedCompilation {
@@ -121,10 +125,12 @@ export function useLocalCompilation({
   const sourceRevision = useMemo(() => committedRevision.current + 1, [scope, source, editSerial]);
   useLayoutEffect(() => { committedRevision.current = sourceRevision; }, [sourceRevision]);
   const request = useMemo<CompilationRequest | null>(
-    () => scope && source !== null ? { scope, source, includeAuthorAnalysis, active, revision: sourceRevision } : null,
-    [scope, source, includeAuthorAnalysis, active, sourceRevision],
+    () => scope && source !== null ? { scope, source, includeAuthorAnalysis, optionsKey, active, revision: sourceRevision } : null,
+    [scope, source, includeAuthorAnalysis, optionsKey, active, sourceRevision],
   );
-  const [recent, setRecent] = useState<PublishedCompilation[]>([]);
+  const [analysisChannel] = useState(createEditorAnalysisChannel);
+  const recentRef = useRef<PublishedCompilation[]>([]);
+  const recent = recentRef.current;
   const entry = recent.find(item => item.request.scope.documentKey === documentKey);
   const previousScope = entry?.request.scope;
   // Scope identity changes across document visits. Reuse a successful result
@@ -136,8 +142,9 @@ export function useLocalCompilation({
     && (entry.outcome.result.ok || previousScope === scope && entry.request.revision === sourceRevision);
   // Only completed jobs enter the reusable document cache. A preview is
   // valid for one request, even when an undo returns to identical text.
-  const [early, setEarly] = useState<{ request: CompilationRequest; outcome: LocalCompileOutcome } | null>(null);
-  const outcome = matches ? entry.outcome : early && early.request === request ? early.outcome : null;
+  const [live, setLive] = useState<{ request: CompilationRequest; outcome: LocalCompileOutcome } | null>(null);
+  const publishedPreview = useRef<typeof live>(null);
+  const outcome = matches ? entry.outcome : live?.request === request ? live.outcome : null;
   const [transport, setTransport] = useState<CompileTransport>({
     mode: 'worker',
     failure: null,
@@ -189,22 +196,35 @@ export function useLocalCompilation({
         if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
           window.__rmdPreviewProbe?.('accepted', request.source, outcome.metrics);
         }
-        setEarly({ request, outcome });
+        const preview = { request, outcome };
+        publishedPreview.current = preview;
+        setLive(preview);
       },
       onResult: outcome => {
         const request = accepted(outcome);
         if (!request) return;
-        setEarly(null);
         if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
           window.__rmdPreviewProbe?.('accepted', request.source, outcome.metrics);
         }
-        setRecent(entries => {
-          const last = entries.find(item => item.request.scope.documentKey === request.scope.documentKey);
-          const compatible = last?.request.scope.previewKey === request.scope.previewKey
-            && last.request.scope.backend === request.scope.backend;
-          const preview = outcome.result.ok ? outcome.result.document : compatible ? last.preview : null;
-          return mostRecent(entries, { request, outcome, preview });
-        });
+        const entries = recentRef.current;
+        const last = entries.find(item => item.request.scope.documentKey === request.scope.documentKey);
+        const compatible = last?.request.scope.previewKey === request.scope.previewKey
+          && last.request.scope.backend === request.scope.backend;
+        const preview = outcome.result.ok ? outcome.result.document : compatible ? last.preview : null;
+        recentRef.current = mostRecent(entries, { request, outcome, preview });
+        const early = publishedPreview.current;
+        publishedPreview.current = null;
+        // The split transport delivers the exact same compiled document, now
+        // with editor analysis. Publish that enrichment to the editor without
+        // invalidating the preview tree or the application's other panes.
+        if (early?.request === request && early.outcome.result === outcome.result) {
+          analysisChannel.publish(request.includeAuthorAnalysis && outcome.analysis ? {
+            analysis: outcome.analysis, source: request.source, optionsKey: request.optionsKey,
+            documentKey: request.scope.documentKey, revision: request.revision,
+          } : null);
+        } else {
+          setLive({ request, outcome });
+        }
       },
       onModeChange: (mode, detail) => setTransport({ mode, failure: detail ?? null }),
     });
@@ -212,9 +232,10 @@ export function useLocalCompilation({
     return () => {
       schedulerRef.current = null;
       scheduledRequest.current = null;
+      publishedPreview.current = null;
       scheduler.dispose();
     };
-  }, [backend]);
+  }, [backend, analysisChannel]);
 
   const send = useCallback(() => {
     const scheduler = schedulerRef.current;
@@ -225,9 +246,8 @@ export function useLocalCompilation({
         scheduler.cancel();
         scheduledRequest.current = null;
       }
-      if (entry !== recent[0]) {
-        setRecent(entries => entries.includes(entry) ? mostRecent(entries, entry) : entries);
-      }
+      const entries = recentRef.current;
+      if (entry !== entries[0] && entries.includes(entry)) recentRef.current = mostRecent(entries, entry);
       return;
     }
     const previous = scheduledRequest.current;
@@ -244,7 +264,7 @@ export function useLocalCompilation({
       immediate: transport.mode === 'worker' || previous?.scope !== request.scope || analysisChanged,
       includeAuthorAnalysis: request.includeAuthorAnalysis,
     });
-  }, [request, options, editHint, transport.mode, matches, entry, recent]);
+  }, [request, options, editHint, transport.mode, matches, entry]);
 
   // A capability-only change can keep the current preview under the new
   // mount grants. Never surface a different document's preview on a miss.
@@ -257,6 +277,9 @@ export function useLocalCompilation({
     sourceRevision,
     analysis: includeAuthorAnalysis && source !== null && outcome?.analysis
       ? { source, optionsKey, analysis: outcome.analysis, documentKey, revision: sourceRevision } : null,
+    analysisChannel,
+    analysisScope: includeAuthorAnalysis && source !== null
+      ? { source, documentKey, revision: sourceRevision, optionsKey } : null,
     result: outcome?.result ?? null,
     duration: outcome?.duration ?? 0,
     cached: Boolean(matches && entry.request !== request),

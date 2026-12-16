@@ -74,6 +74,7 @@ import {
   type Language,
 } from '../ui/i18n';
 import { useLocalCompilation } from '../compilation/use-local-compilation';
+import { EditorAnalysisBridge } from '../compilation/editor-analysis';
 import { initialBackend, type CompilerBackend } from '../compilation/worker-boot';
 import { PreviewStateSession } from '../compilation/preview-state';
 import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './preview-workbench';
@@ -567,17 +568,21 @@ export default function App() {
     flushSourceWrite();
     const documents = library.getSnapshot().documents;
     const name = uniqueDocumentName(documents.map((item) => item.name), treeCopy.importedName);
-    const document = library.createDocument({ name, source: next });
-    if (!document) return;
-    // Developer tools already import the real editor for their public API
-    // inventory. Reuse that component instead of fetching its re-export.
-    setWorkbenchEditor(() => Editor);
-    setEditorView('split');
-    setLibraryMode('documents');
-    writeLibraryMode('documents');
-    resetHtmlOptions();
-    setRuntimeDiagnostics([]);
-    beginPreviewSession();
+    // The external library snapshot is a synchronous React update. Publish
+    // the mode, source editor and new preview session in that same commit so
+    // the intermediate view doesn't lay out the old document.
+    flushSync(() => {
+      const document = library.createDocument({ name, source: next });
+      if (!document) return;
+      // Developer tools already imported the editor for their API inventory.
+      setWorkbenchEditor(() => Editor);
+      setEditorView('split');
+      setLibraryMode('documents');
+      writeLibraryMode('documents');
+      resetHtmlOptions();
+      setRuntimeDiagnostics([]);
+      beginPreviewSession();
+    });
   }, [
     flushSourceWrite,
     library,
@@ -1167,10 +1172,14 @@ export default function App() {
                 event.preventDefault();
                 void addImages(files);
               }}>
-              {sourceReady ? (WorkbenchEditor ? <WorkbenchEditor
+              {sourceReady ? (WorkbenchEditor ? <EditorAnalysisBridge
+                channel={compilation.analysisChannel}
+                cached={compilation.analysis}
+                scope={compilation.analysisScope}
+              >{analysis => <WorkbenchEditor
                 compileOptions={compileOptions}
                 ref={registerEditor}
-                analysis={compilation.analysis}
+                analysis={analysis}
                 sourceRevision={sourceRevision}
                 onTransaction={onEditorTransaction}
                 id="source-editor"
@@ -1192,7 +1201,7 @@ export default function App() {
                 mobileBar
                 toolbarLeading={editorView === 'preview' ? undefined : sidebarToggle(sidebarOpen)}
                 toolbarStatus={editorView === 'preview' ? undefined : statusChip}
-              /> : <>
+              />}</EditorAnalysisBridge> : <>
                 {editorLoadFailed ? <ContentLoadError /> : null}
                 <PreviewWorkbenchFrame source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
                   loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
