@@ -2,7 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the npm releases `reactive-md@0.11.2` and `reactive-md-editor@0.4.1`. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the npm releases `reactive-md@0.11.3` and `reactive-md-editor@0.4.2`. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
