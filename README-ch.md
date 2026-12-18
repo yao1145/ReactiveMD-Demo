@@ -6,6 +6,8 @@ Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 
+构建还会发布 `/llms.txt`、`/llms-full.txt` 和 `/robots.txt`，并在 `/llms/` 下生成用户指南与示例源文的静态 Markdown 副本。这些文件由 `vite.llms.ts` 从 `content/` 生成，开发服务器和 `dist/` 都可直接访问。
+
 ## 添加主题或组件
 
 Vite 启用 `reactiveMd()`。主题放入 `theme/<名称>/theme.css`；组件在 `plugin/<名称>/index.ts` 默认导出组件包。`component.css` 与本地 CSS 资源自动收集，站点直接运行这些目录。各目录的文件清单与添加步骤见 [plugin/README-ch.md](plugin/README-ch.md) 与 [theme/README-ch.md](theme/README-ch.md)。从组件定义到预览、SSR 与导出的完整路径见[扩展编写指南](docs/extension-authoring-ch.md)。`extensions.ts` 保留示例元数据与供测试使用的兼容 host 导出。

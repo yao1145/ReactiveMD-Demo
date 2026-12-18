@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f3f1" />
     <title>Reactive MD · Interactive Document Lab</title>
+    <meta name="description" content="Interactive Markdown documents that run on the reader’s device. Edit controls, live calculations, charts, diagrams and quizzes in the browser, then export offline HTML or PDF." />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable content index" />
     <style>
       /* Reserve the scrollbar gutter from the first paint, so the page never
          changes width when a scrollbar appears. The gutter shows the root
@@ -201,6 +203,12 @@
   </head>
   <body class="reactive-md-theme">
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>Reactive MD</h1>
+        <p>Interactive Markdown documents that run on the reader’s device. Enable JavaScript to use the Playground, or read the <a href="/llms.txt">llms.txt index</a> and <a href="/llms-full.txt">full text guide and examples</a>.</p>
+      </main>
+    </noscript>
     <div class="intro-boot" id="intro-boot" aria-hidden="true">
       <div class="intro-boot-brand">
         <span class="intro-boot-mark">Reactive MD</span>

@@ -6,6 +6,8 @@ The Reactive MD Playground includes an editor, live preview, a document library,
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
+The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus static Markdown copies of the user guide and example sources under `/llms/`. `vite.llms.ts` generates them from `content/` for both the dev server and `dist/`.
+
 ## Requirements
 
 - Node.js 22.12 or newer. CI uses Node 24.
