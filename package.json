@@ -12,6 +12,8 @@
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "check": "npm run check:docs && npm test && npm run build",
+    "check:docs": "node scripts/check-docs.mjs",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
     "test:browser": "npm run test:editor && npm run test:export",

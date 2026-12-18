@@ -16,8 +16,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --strict-peer-deps
-      - run: npm test
-      - run: npm run build
+      - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser:smoke
       - run: npm run test:compiler-v3
