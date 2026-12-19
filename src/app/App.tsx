@@ -937,6 +937,7 @@ export default function App() {
                 type="button"
                 className="language-toggle"
                 data-testid="language-toggle"
+                data-language={language}
                 aria-label={copy.languageToggle.ariaLabel}
                 title={copy.languageToggle.ariaLabel}
                 lang={copy.languageToggle.labelLang}
@@ -945,7 +946,7 @@ export default function App() {
                 <span className={language === 'zh' ? 'is-active' : ''} lang="zh-CN">中文</span>
                 <span className={language === 'en' ? 'is-active' : ''} lang="en">EN</span>
               </button>
-              <div className="theme-toggle" role="group" aria-label={copy.masthead.theme}>
+              <div className="theme-toggle" role="group" data-theme-mode={themeMode} aria-label={copy.masthead.theme}>
                 <button
                   type="button"
                   aria-pressed={themeMode === 'system'}
@@ -1005,6 +1006,7 @@ export default function App() {
                       <button
                         type="button"
                         className="language-toggle"
+                        data-language={language}
                         aria-label={copy.languageToggle.ariaLabel}
                         title={copy.languageToggle.ariaLabel}
                         lang={copy.languageToggle.labelLang}
