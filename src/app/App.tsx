@@ -144,6 +144,12 @@ function exampleNetwork(exampleId: string): NetworkConfig | undefined {
 
 export default function App() {
   const [view, setView] = useState<'playground' | 'streaming' | 'guide'>('playground');
+  const previousView = useRef(view);
+  useLayoutEffect(() => {
+    if (previousView.current === view) return;
+    previousView.current = view;
+    window.scrollTo(0, 0);
+  }, [view]);
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [library] = useState(() => new DocumentLibrary({
     storage: browserStorage,
