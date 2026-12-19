@@ -938,6 +938,29 @@ export default function App() {
           <div className="masthead-lead">
             <h1>Reactive MD</h1>
             {!editorToolbar ? sidebarToggle(sidebarOpen) : null}
+            <nav className="view-switch" aria-label={copy.masthead.viewSwitcher}>
+              <button
+                type="button"
+                aria-pressed={view === 'playground'}
+                onClick={() => setView('playground')}
+              >
+                {copy.masthead.playground}
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'streaming'}
+                onClick={() => setView('streaming')}
+              >
+                {copy.streaming.nav}
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'guide'}
+                onClick={() => setView('guide')}
+              >
+                {copy.masthead.guide}
+              </button>
+            </nav>
             <div className="masthead-actions">
               <button
                 type="button"
@@ -1056,29 +1079,6 @@ export default function App() {
               </div>
             </div>
           </div>
-          <nav className="view-switch" aria-label={copy.masthead.viewSwitcher}>
-            <button
-              type="button"
-              aria-pressed={view === 'playground'}
-              onClick={() => setView('playground')}
-            >
-              {copy.masthead.playground}
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'streaming'}
-              onClick={() => setView('streaming')}
-            >
-              {copy.streaming.nav}
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'guide'}
-              onClick={() => setView('guide')}
-            >
-              {copy.masthead.guide}
-            </button>
-          </nav>
         </header>
 
         {view !== 'playground' ? (

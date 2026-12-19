@@ -93,6 +93,7 @@ body {
 
 .masthead-lead {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
@@ -104,6 +105,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
+  margin-left: auto;
 }
 
 /* Low-frequency mobile entries live behind the masthead menu. */
@@ -201,7 +203,7 @@ body {
 
   .masthead-actions > .language-toggle,
   .masthead-actions > .github-link,
-  .masthead > .view-switch {
+  .masthead-lead > .view-switch {
     display: none;
   }
 
