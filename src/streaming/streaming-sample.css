@@ -5,47 +5,62 @@
   margin-top: var(--space-5);
 }
 
-.streaming-hero {
-  display: flex;
-  flex-wrap: wrap;
+.status-chip.streaming-status,
+.status-chip.streaming-status.is-pending,
+.status-chip.streaming-status.is-error {
+  gap: 6px;
+  margin-left: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  animation: none;
+}
+
+.streaming-status-dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--success);
+}
+
+.status-chip.streaming-status.is-pending .streaming-status-dot {
+  background: var(--ink-muted);
+  animation: rmd-chrome-chip-pulse 1.6s var(--ease-standard) infinite;
+}
+
+.status-chip.streaming-status.is-error .streaming-status-dot {
+  background: var(--danger);
+}
+
+.streaming-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-5);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
 }
 
-.streaming-hero h2 {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
-  line-height: var(--leading-tight);
-}
-
-.status-chip.streaming-status {
-  margin-left: 0;
-  white-space: nowrap;
-}
-
-.streaming-toolbar {
+.streaming-toolbar-meta {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-5);
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
+  justify-content: flex-end;
+  gap: var(--space-3);
+  justify-self: end;
+  min-width: 0;
 }
 
 .streaming-controls {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  justify-self: start;
 }
 
 .streaming-meta {
@@ -65,6 +80,7 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-2);
+  justify-self: center;
   color: var(--ink);
   font-size: var(--text-sm);
 }
@@ -89,6 +105,7 @@
   flex: 0 0 auto;
   width: clamp(120px, 16vw, 220px);
   min-inline-size: 0;
+  margin: 0;
   block-size: var(--control-height);
   appearance: none;
   background: 0 0;
@@ -259,7 +276,6 @@
   animation: rmd-chrome-rise var(--motion-slow) var(--ease-standard) 120ms backwards;
 }
 
-.streaming-hero,
 .streaming-toolbar {
   animation: rmd-chrome-fade var(--motion-base) var(--ease-standard) 160ms backwards;
 }
@@ -269,14 +285,44 @@
   animation: rmd-chrome-fade var(--motion-slow) var(--ease-standard) 120ms backwards;
 }
 
-@media (max-width: 760px) {
-  .streaming-hero {
-    gap: var(--space-2) var(--space-3);
+@media (max-width: 1099px) {
+  .streaming-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "controls meta"
+      "speed speed";
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
   }
 
-  .streaming-hero,
+  .streaming-controls {
+    grid-area: controls;
+  }
+
+  .streaming-speed {
+    grid-area: speed;
+  }
+
+  .streaming-toolbar-meta {
+    grid-area: meta;
+  }
+}
+
+@media (max-width: 960px) {
+  .streaming-grid,
+  .streaming-diagnostics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
   .streaming-toolbar {
-    padding: var(--space-3) var(--space-4);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "controls"
+      "speed"
+      "meta";
+    gap: var(--space-2) var(--space-3);
   }
 
   .streaming-controls {
@@ -293,6 +339,7 @@
   }
 
   .streaming-speed {
+    justify-self: stretch;
     width: 100%;
     min-width: 0;
   }
@@ -302,11 +349,10 @@
     width: auto;
     min-inline-size: 0;
   }
-}
 
-@media (max-width: 960px) {
-  .streaming-grid,
-  .streaming-diagnostics {
-    grid-template-columns: minmax(0, 1fr);
+  .streaming-toolbar-meta {
+    justify-self: stretch;
+    justify-content: space-between;
+    width: 100%;
   }
 }

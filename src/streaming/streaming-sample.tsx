@@ -148,20 +148,7 @@ export function StreamingSample({ strict, colorScheme }: { strict: boolean; colo
 
   return (
     <section className="streaming-view" aria-label={copy.region}>
-      <header className="streaming-hero">
-        <h2>{copy.title}</h2>
-        <span
-          className={`status-chip streaming-status${chipState}`}
-          role="status"
-          aria-live="polite"
-          aria-label={`${copy.statusLabel}: ${statusLabels[state.status]}`}
-          data-testid="streaming-status"
-        >
-          {copy.statusLabel} · {statusLabels[state.status]}
-        </span>
-      </header>
-
-      <div className="streaming-toolbar">
+      <header className="streaming-toolbar">
         <div className="streaming-controls" role="group" aria-label={copy.controls}>
           <button type="button" className="button button-primary" onClick={controller.start}
             disabled={state.running || !state.targetSource} data-testid="streaming-start">
@@ -192,10 +179,22 @@ export function StreamingSample({ strict, colorScheme }: { strict: boolean; colo
             data-testid="streaming-speed" />
           <output data-testid="streaming-speed-value">{copy.speedValue(state.speedTps)}</output>
         </label>
-        <ul className="streaming-meta">
-          <li>{copy.progress(state.revealedTokens, state.totalTokens)}</li>
-        </ul>
-      </div>
+        <div className="streaming-toolbar-meta">
+          <span
+            className={`status-chip streaming-status${chipState}`}
+            role="status"
+            aria-live="polite"
+            aria-label={`${copy.statusLabel}: ${statusLabels[state.status]}`}
+            data-testid="streaming-status"
+          >
+            <span className="streaming-status-dot" aria-hidden="true" />
+            {statusLabels[state.status]}
+          </span>
+          <ul className="streaming-meta">
+            <li>{copy.progress(state.revealedTokens, state.totalTokens)}</li>
+          </ul>
+        </div>
+      </header>
 
       <div className="streaming-grid">
         <article className="streaming-panel" aria-labelledby="streaming-source-heading">
